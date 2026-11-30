@@ -379,7 +379,7 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>من تطوير الناظر د. زكرياء <span style="opacity:.55;font-weight:400">· V27</span></footer>
+<footer>من تطوير الناظر د. زكرياء <span style="opacity:.55;font-weight:400">· V28 · <span id="env"></span></span></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -503,11 +503,15 @@ function verifierEntree(c){
       if(!r){ k.msg('الرمز غير صحيح، أو التطبيق مقفل مؤقتًا'); return; }
       k.msg('');
       CODE = c;
-      if(r.mode === 'profs'){ afficherEtat(r.d); montrer('profs'); }
-      else { ELEVES = r.liste || []; montrer('home'); chargerMouvements(); }
-    }, function(){
+      try {
+        if(r.mode === 'profs'){ afficherEtat(r.d); montrer('profs'); }
+        else { ELEVES = r.liste || []; montrer('home'); chargerMouvements(); }
+      } catch(err){
+        k.msg('خطأ في العرض: ' + (err && err.message ? err.message : err));
+      }
+    }, function(err){
       k.saisie = ''; k.occupe = false; k.maj();
-      k.msg('تعذّر الاتصال، حاول مرة أخرى');
+      k.msg('تعذّر الاتصال، حاول مرة أخرى' + (err && err.message ? ' (' + err.message + ')' : ''));
     });
 }
 function sortir(){
@@ -845,7 +849,7 @@ function installer(){
   DEFERRED.prompt();
   DEFERRED.userChoice.then(function(){ DEFERRED = null; $('install').style.display = 'none'; });
 }
-if('serviceWorker' in navigator){
+if(!HAS_GAS && 'serviceWorker' in navigator){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
 
@@ -1150,6 +1154,8 @@ function toast(t){
   clearTimeout(TT); TT = setTimeout(function(){ e.style.display = 'none'; }, 2200);
 }
 
+$('env').textContent = HAS_GAS ? 'Apps Script' : 'GitHub';
+window.addEventListener('error', function(e){ try{ toast('خطأ: ' + e.message); }catch(_){} });
 creerClavier('a', 'clavier', 'cases', 'pinmsg', verifierEntree);
 creerClavier('b', 'clavier2', 'cases2', 'pinmsg2', verifierProf);
 </script>
