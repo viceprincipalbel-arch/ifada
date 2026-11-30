@@ -152,6 +152,55 @@ h2{font-family:'Aref Ruqaa',serif;font-size:28px;text-align:center}
   .clavier button{font-size:19px}
   footer{padding:8px}
 }
+
+/* ===== espace profs : حجز النقاط ===== */
+#notes{max-width:760px}
+.avis{border:1px solid #ecd9a6;background:#fdf6e0;border-radius:18px;padding:14px 16px;margin-bottom:16px;font-size:13.5px;line-height:1.9}
+.avis b{display:block;font-family:'Aref Ruqaa',serif;font-size:20px;color:var(--or);margin-bottom:4px}
+.avis p{margin-top:4px}
+.bloc{border:1px solid var(--ligne);border-radius:20px;padding:16px;margin-bottom:16px;background:#fff}
+.bloc h3{font-family:'Aref Ruqaa',serif;font-size:22px;margin-bottom:12px;color:var(--vert)}
+select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);background:#fff;color:var(--txt);font-family:inherit;font-size:16px;padding:0 12px;margin-bottom:12px}
+.resume{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;margin-bottom:8px}
+.resume b{font-size:26px;color:#1d6b3a}
+.pg{height:12px;border-radius:8px;background:#e2dbc6;overflow:hidden;margin-bottom:6px}
+.pg i{display:block;height:100%;width:0;background:var(--vert);transition:width .3s}
+.pg2{font-size:12px;color:var(--mut);margin-bottom:14px}
+.pr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;margin-bottom:8px;font-weight:700;font-size:14px}
+.pr span:last-child{font-weight:800;direction:ltr}
+.pr.vert{background:#e3f4e3;border:1px solid #9fd2a8;color:#1d6b2b}
+.pr.rouge{background:#fbe3e3;border:1px solid #efb6b6;color:#a42222}
+.pr.gris{background:#efece1;border:1px solid var(--ligne);color:var(--mut)}
+.ppin{text-align:center;font-weight:800;font-size:18px;margin-bottom:4px}
+.nbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.nbar .retour{margin:0}
+.sv{font-size:12px;font-weight:800;border-radius:20px;padding:5px 12px;border:1px solid var(--ligne);background:#fff}
+.sv.ok{color:#1d6b2b;border-color:#9fd2a8}
+.sv.save{color:var(--or);border-color:#ecd9a6}
+.sv.err{color:#a42222;border-color:#efb6b6;cursor:pointer}
+.nprof{font-weight:800;font-size:17px}
+.nclasse{font-size:12px;color:var(--or);margin-bottom:10px;font-weight:700}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;position:sticky;top:-16px;background:#f6f3ea;z-index:3}
+.tabs button{flex:none;border:1.5px solid var(--bord);background:#fff;border-radius:14px;padding:9px 13px;font-size:13px;font-weight:800;white-space:nowrap}
+.tabs button.on{background:var(--vert);border-color:var(--vert);color:#fff}
+.tabs button small{display:block;font-size:10px;font-weight:700;opacity:.85;direction:ltr}
+.tabs button.fini{border-color:#2f9a5f}
+.nc{border:1px solid var(--ligne);border-radius:16px;padding:12px;margin-bottom:10px;background:#fff}
+.nt{display:flex;gap:10px;align-items:center;margin-bottom:10px;font-weight:800;font-size:15px}
+.nt .num{color:var(--or)}
+.ng{display:grid;gap:8px}
+.ng.g1{grid-template-columns:96px 1fr}
+.ng.gn .io{grid-column:1/-1}
+.nf{display:flex;flex-direction:column;gap:4px;min-width:0}
+.nl{font-size:10.5px;color:var(--mut);line-height:1.3;min-height:27px}
+.in,.io{height:46px;border-radius:12px;border:1.5px solid var(--bord);background:#fff;color:var(--txt);font-family:inherit;font-size:17px;font-weight:800;padding:0 8px;width:100%}
+.in{direction:ltr;text-align:center}
+.io{font-size:14px;font-weight:700}
+.ng.g1 .nf .nl{min-height:0}
+.ng.g1 .io{align-self:end}
+.in.bad{border-color:#c0392b;background:#fbe3e3}
+.in.rempli{border-color:#2f9a5f}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#a42222;color:#fff;border-radius:14px;padding:10px 16px;font-size:13px;font-weight:700;display:none;z-index:9}
 </style>
 </head>
 <body>
@@ -278,7 +327,54 @@ h2{font-family:'Aref Ruqaa',serif;font-size:28px;text-align:center}
       </div>
     </div>
   </div>
+  <!-- Écran 5 : espace profs (code 2027) -->
+  <div id="profs" class="screen">
+    <button class="retour" onclick="sortir()"><svg><use href="#i-back"/></svg> رجوع</button>
+    <h2 style="margin-bottom:14px">حجز النقاط</h2>
+    <div class="avis">
+      <b>كلمة من الناظر</b>
+      <p>هذا العمل من اجتهاد الناظر، أُنجز لتسهيل مهمة الأساتذة، وهو يتطلب جهدًا كبيرًا وساعات طويلة من العمل والصيانة المستمرة.</p>
+      <p>وليس الناظر ملزَمًا بتوفيره دائمًا، فاستفيدوا منه ما دام يعمل، وإن تعطّل عدنا إلى الطريقة القديمة.</p>
+      <p>ولا تنسوا أن تدعوا لنا بالتوفيق.</p>
+    </div>
+    <div class="bloc">
+      <h3>دخول الأستاذ(ة) لإدخال النقاط</h3>
+      <select id="selprof"></select>
+      <button class="go" onclick="choisirProf()">متابعة</button>
+    </div>
+    <div class="bloc">
+      <h3>متابعة التقدم <small id="tri" style="font-size:13px;color:var(--mut)"></small></h3>
+      <div id="etat"></div>
+      <button class="lien" style="margin:10px 0 0" onclick="majEtat()"><svg><use href="#i-refresh"/></svg> تحديث</button>
+    </div>
+  </div>
+
+  <!-- Écran 6 : code personnel du prof -->
+  <div id="profpin" class="screen">
+    <button class="retour" onclick="montrer('profs')"><svg><use href="#i-back"/></svg> رجوع</button>
+    <div class="cadenas"><svg><use href="#i-lock"/></svg></div>
+    <p class="ppin" id="ppnom"></p>
+    <p class="aide">أدخل رمزك الشخصي (4 أرقام)</p>
+    <div class="cases" id="cases2"><i></i><i></i><i></i><i></i></div>
+    <div class="pm" id="pinmsg2"></div>
+    <div class="clavier" id="clavier2"></div>
+  </div>
+
+  <!-- Écran 7 : saisie des notes -->
+  <div id="notes" class="screen">
+    <div class="nbar">
+      <button class="retour" onclick="quitterNotes()"><svg><use href="#i-back"/></svg> خروج</button>
+      <span class="nprof" id="nprof"></span>
+      <span class="sv ok" id="sv" onclick="envoyer()">✓</span>
+    </div>
+    <div class="nclasse" id="nclasse"></div>
+    <div class="resume" style="margin-bottom:6px"><span>تقدّمك</span><b id="nprogtxt" style="font-size:20px">0%</b></div>
+    <div class="pg"><i id="nprogbar"></i></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="nliste"></div>
+  </div>
 </main>
+<div class="toast" id="toast"></div>
 
 <footer>من تطوير الناظر د. زكرياء</footer>
 
@@ -303,8 +399,9 @@ function appel(params){
 }
 
 function montrer(nom){
-  ['pin','home','ecole','classes'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
+  ['pin','home','ecole','classes','profs','profpin','notes'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
   document.querySelector('main').scrollTop = 0;
+  if(nom === 'profpin' && KB) KB.reset();
 }
 
 /* ---------- code secret ---------- */
@@ -339,12 +436,16 @@ function verifier(){
   $('pinmsg').style.color = '#5b6760';
   $('pinmsg').textContent = '...جارٍ التحقق';
   var c = SAISIE;
-  appel({ action: 'liste', code: c })
-    .then(function(liste){
+  appel({ action: 'entree', code: c })
+    .then(function(r){
       OCCUPE = false; SAISIE = ''; majCases();
       $('pinmsg').style.color = '#c0392b';
+      if(!r){ $('pinmsg').textContent = 'الرمز غير صحيح، أو التطبيق مقفل مؤقتًا'; return; }
+      $('pinmsg').textContent = '';
+      if(r.mode === 'profs'){ CODE = c; afficherEtat(r.d); montrer('profs'); return; }
+      var liste = (r.mode === 'admin') ? r.liste : null;
       if(!liste){ $('pinmsg').textContent = 'الرمز غير صحيح، أو التطبيق مقفل مؤقتًا'; return; }
-      CODE = c; ELEVES = liste; $('pinmsg').textContent = '';
+      CODE = c; ELEVES = liste;
       montrer('home');
       chargerMouvements();
     })
@@ -355,6 +456,11 @@ function verifier(){
     });
 }
 document.addEventListener('keydown', function(e){
+  if($('profpin').classList.contains('on') && KB){
+    if(/^[0-9]$/.test(e.key)) KB.touche(e.key);
+    else if(e.key === 'Backspace') KB.touche('eff');
+    return;
+  }
   if(!$('pin').classList.contains('on')) return;
   if(/^[0-9]$/.test(e.key)) touche(e.key);
   else if(e.key === 'Backspace') touche('eff');
@@ -694,7 +800,352 @@ if('serviceWorker' in navigator){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
 
+/* =====================================================
+   ESPACE PROFS : حجز النقاط
+   ===================================================== */
+var PROF = '', PIN = '', KB = null;
+function el(tag, cls){ var e = document.createElement(tag); if(cls) e.className = cls; return e; }
+
+/* envoi (POST) : les notes sont trop longues pour l'adresse */
+function appelPost(obj){
+  var ctl = new AbortController();
+  var t = setTimeout(function(){ ctl.abort(); }, 60000);
+  return fetch(API, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(obj), signal: ctl.signal })
+    .then(function(r){ clearTimeout(t); if(!r.ok) throw new Error('http'); return r.json(); })
+    .then(function(j){ return j.r; });
+}
+
+function sortir(){
+  CODE = ''; ELEVES = []; PROFS = []; PROF = ''; PIN = '';
+  montrer('pin');
+}
+
+function messageErreur(e){
+  if(e === 'faux') return 'الرمز غير صحيح';
+  if(e === 'bloque') return 'تم حظر المحاولات لمدة 15 دقيقة';
+  if(e === 'aucun_fichier') return 'لم يُعثر على ملف النقاط الخاص بك';
+  if(e === 'aucun_dossier') return 'مجلد الملفات غير موجود في Google Drive';
+  return 'حدث خطأ، حاول مرة أخرى';
+}
+
+/* ---- clavier du code personnel ---- */
+function creerClavierProf(){
+  var k = KB = { saisie:'', occupe:false };
+  var c = $('clavier2');
+  ['1','2','3','4','5','6','7','8','9','مسح','0','eff'].forEach(function(t){
+    var b = document.createElement('button');
+    b.type = 'button';
+    if(t === 'eff'){ b.innerHTML = '<svg><use href="#i-del"/></svg>'; b.setAttribute('aria-label','حذف'); } else { b.textContent = t; }
+    if(t === 'مسح') b.style.fontSize = '15px';
+    b.onclick = function(){ k.touche(t); };
+    c.appendChild(b);
+  });
+  k.maj = function(){
+    var is = $('cases2').children;
+    for(var i = 0; i < 4; i++) is[i].className = (i < k.saisie.length) ? 'plein' : '';
+  };
+  k.msg = function(t, couleur){ var m = $('pinmsg2'); m.style.color = couleur || '#c0392b'; m.textContent = t || ''; };
+  k.reset = function(){ k.saisie = ''; k.occupe = false; k.maj(); k.msg(''); };
+  k.touche = function(t){
+    if(k.occupe) return;
+    if(t === 'مسح') k.saisie = '';
+    else if(t === 'eff') k.saisie = k.saisie.slice(0, -1);
+    else if(k.saisie.length < 4) k.saisie += t;
+    k.msg(''); k.maj();
+    if(k.saisie.length === 4){ var code = k.saisie; k.occupe = true; verifierProf(code); }
+  };
+}
+
+/* ---- avancement ---- */
+function afficherEtat(d){
+  var box = $('etat'), sel = $('selprof');
+  box.innerHTML = ''; sel.innerHTML = '';
+  var o0 = el('option'); o0.value = ''; o0.textContent = '— اختر اسمك —'; sel.appendChild(o0);
+  if(!d || d.err){
+    var v = el('div', 'vide'); v.textContent = messageErreur(d && d.err); box.appendChild(v);
+    return;
+  }
+  $('tri').textContent = d.tri ? '(' + d.tri + ')' : '';
+  (d.choix || []).forEach(function(n){ var o = el('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+  var r = el('div', 'resume');
+  var a = el('span'); a.textContent = 'أنهى ' + d.fait + ' من ' + d.total + ' أستاذ(ة)';
+  var b = el('b'); b.textContent = d.pct + '%';
+  r.appendChild(a); r.appendChild(b); box.appendChild(r);
+  var pg = el('div', 'pg'), i = el('i'); i.style.width = d.pct + '%'; pg.appendChild(i); box.appendChild(pg);
+  var m = el('div', 'pg2'); m.textContent = 'متوسط الإنجاز: ' + d.moy + '%'; box.appendChild(m);
+  var ordre = { rouge:0, nofile:1, vert:2 };
+  d.profs.slice().sort(function(x, y){
+    if(ordre[x.s] !== ordre[y.s]) return ordre[x.s] - ordre[y.s];
+    return x.p - y.p;
+  }).forEach(function(p){
+    var row = el('div', 'pr ' + (p.s === 'nofile' ? 'gris' : p.s));
+    var n = el('span'); n.textContent = p.n;
+    var t = el('span'); t.textContent = p.s === 'nofile' ? 'لا يوجد ملف' : (p.s === 'vert' ? '✓ 100%' : p.p + '%');
+    row.appendChild(n); row.appendChild(t); box.appendChild(row);
+  });
+}
+function majEtat(){
+  appel({ action: 'etat_profs', code: CODE })
+    .then(function(d){ var cur = $('selprof').value; afficherEtat(d); $('selprof').value = cur; })
+    .catch(function(){ toast('تعذّر الاتصال'); });
+}
+
+/* ---- choix du nom puis code personnel ---- */
+function choisirProf(){
+  var n = $('selprof').value;
+  if(!n){ toast('اختر اسمك أولاً'); return; }
+  PROF = n;
+  $('ppnom').textContent = n;
+  montrer('profpin');
+}
+function verifierProf(c){
+  var k = KB;
+  k.msg('...جارٍ فتح الملف', '#5b6760');
+  appel({ action: 'ouvrir_notes', code: CODE, prof: PROF, pin: c })
+    .then(function(r){
+      k.saisie = ''; k.occupe = false; k.maj();
+      if(!r || r.err){ k.msg(messageErreur(r && r.err)); return; }
+      k.msg('');
+      PIN = c;
+      ouvrirFichier(r);
+    })
+    .catch(function(){
+      k.saisie = ''; k.occupe = false; k.maj();
+      k.msg('تعذّر الاتصال، حاول مرة أخرى');
+    });
+}
+
+/* ---- saisie des notes ---- */
+var NT = null, FI = 0, DIRTY = {}, ENVOI = false, TMR = null, IDLE = null;
+
+// observation automatique selon la note (sur 10). Modifie les paliers ici si besoin.
+var PALIERS = [
+  [10, 'عمل ممتاز'],
+  [9,  'ممتاز'],
+  [8,  'جيد جدا'],
+  [7,  'جيد'],
+  [6,  'عمل حسن'],
+  [5,  'عمل متوسط'],
+  [4,  'عمل دون المتوسط'],
+  [2,  'ضعيف، يجب بذل مجهود أكبر'],
+  [0,  'ضعيف جدا، يحتاج إلى دعم ومتابعة']
+];
+function obsAuto(n, max){
+  var s = n * 10 / (max || 10);
+  for(var i = 0; i < PALIERS.length; i++){ if(s >= PALIERS[i][0]) return PALIERS[i][1]; }
+  return '';
+}
+function derniere(fe){ return fe.cols.length - 1; }
+function autoDe(fe, lg){
+  var j = derniere(fe), v = lg.v[j];
+  return v === '' ? '' : obsAuto(Number(v), fe.cols[j].max);
+}
+
+function ouvrirFichier(r){
+  NT = r; FI = 0; DIRTY = {}; ENVOI = false;
+  NT.feuilles.forEach(function(fe){
+    fe.lignes.forEach(function(lg){
+      lg.v = lg.v.map(function(x){ return x === '' ? '' : String(Number(x)); });
+      lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
+    });
+  });
+  $('nprof').textContent = r.nom;
+  $('nclasse').textContent = r.classe ? ('القسم: ' + r.classe) : '';
+  statut('ok');
+  montrer('notes');
+  dessinerTabs(); dessinerFeuille(); majProg();
+  activite();
+}
+
+function cpt(fe){
+  var f = 0, t = 0;
+  fe.lignes.forEach(function(lg){ lg.v.forEach(function(x){ t++; if(x !== '') f++; }); });
+  return { f:f, t:t };
+}
+function majProg(){
+  var F = 0, T = 0;
+  NT.feuilles.forEach(function(fe, i){
+    var c = cpt(fe); F += c.f; T += c.t;
+    var b = $('tabs').children[i];
+    if(b){ b.lastChild.textContent = c.f + '/' + c.t; b.classList.toggle('fini', c.f === c.t); }
+  });
+  var p = T ? Math.floor(F * 100 / T) : 0;
+  $('nprogtxt').textContent = p + '%';
+  $('nprogbar').style.width = p + '%';
+}
+
+function dessinerTabs(){
+  var box = $('tabs'); box.innerHTML = '';
+  NT.feuilles.forEach(function(fe, i){
+    var b = el('button'); b.type = 'button';
+    b.appendChild(document.createTextNode(fe.nom));
+    b.appendChild(el('small'));
+    if(i === FI) b.classList.add('on');
+    b.onclick = function(){
+      FI = i;
+      for(var k = 0; k < box.children.length; k++) box.children[k].classList.toggle('on', k === i);
+      dessinerFeuille();
+      document.querySelector('main').scrollTop = 0;
+    };
+    box.appendChild(b);
+  });
+}
+
+function dessinerFeuille(){
+  var fe = NT.feuilles[FI], box = $('nliste'), refs = [];
+  box.innerHTML = '';
+  fe.lignes.forEach(function(lg, i){
+    var card = el('div', 'nc'), top = el('div', 'nt');
+    var num = el('span', 'num'); num.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
+    var nom = el('span'); nom.textContent = lg.n;
+    top.appendChild(num); top.appendChild(nom); card.appendChild(top);
+
+    var g = el('div', 'ng ' + (fe.cols.length === 1 ? 'g1' : 'gn')), ins = [];
+    fe.cols.forEach(function(c, j){
+      var w = el('label', 'nf'), l = el('span', 'nl'), inp = el('input', 'in');
+      l.textContent = c.l;
+      inp.type = 'text'; inp.setAttribute('inputmode', 'decimal'); inp.setAttribute('autocomplete', 'off');
+      inp.value = lg.v[j];
+      if(lg.v[j] !== '') inp.classList.add('rempli');
+      w.appendChild(l); w.appendChild(inp); g.appendChild(w);
+      ins.push(inp);
+    });
+    var obs = el('input', 'io');
+    obs.type = 'text'; obs.placeholder = 'الملاحظة'; obs.setAttribute('autocomplete', 'off'); obs.maxLength = 150;
+    obs.value = lg.o;
+    g.appendChild(obs);
+    card.appendChild(g); box.appendChild(card);
+    refs.push({ ins: ins, obs: obs });
+
+    ins.forEach(function(inp, j){
+      inp.addEventListener('input', function(){ surNote(fe, lg, j, inp, obs); });
+      inp.addEventListener('blur', function(){
+        if(inp.classList.contains('bad')){ inp.value = lg.v[j]; inp.classList.remove('bad'); }
+      });
+      inp.addEventListener('keydown', function(e){
+        if(e.key === 'Enter'){
+          e.preventDefault();
+          var nx = refs[i + 1];
+          if(nx) nx.ins[j].focus(); else inp.blur();
+        }
+      });
+    });
+    obs.addEventListener('input', function(){
+      lg.o = obs.value;
+      lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
+      marquer(fe, lg);
+    });
+    obs.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); var nx = refs[i + 1]; if(nx) nx.obs.focus(); else obs.blur(); }
+    });
+  });
+}
+
+function chiffres(s){
+  return s.replace(/[\u0660-\u0669]/g, function(d){ return String(d.charCodeAt(0) - 0x0660); })
+          .replace(/[\u06F0-\u06F9]/g, function(d){ return String(d.charCodeAt(0) - 0x06F0); })
+          .replace(/[,،٫]/g, '.').replace(/\s+/g, '');
+}
+function surNote(fe, lg, j, inp, obs){
+  var raw = chiffres(inp.value), max = fe.cols[j].max;
+  if(inp.value !== raw) inp.value = raw;
+  var ok = raw === '' || (/^\d{1,2}(\.\d{0,2})?$/.test(raw) && Number(raw) <= max);
+  if(!ok){
+    inp.classList.add('bad');
+    toast('الرجاء إدخال نقطة بين 0 و ' + max);
+    return;
+  }
+  inp.classList.remove('bad');
+  lg.v[j] = raw === '' ? '' : String(Number(raw));
+  inp.classList.toggle('rempli', raw !== '');
+  if(j === derniere(fe) && lg.auto){
+    lg.o = autoDe(fe, lg);
+    obs.value = lg.o;
+  }
+  marquer(fe, lg);
+  majProg();
+}
+
+function marquer(fe, lg){
+  DIRTY[FI + '|' + lg.r] = { fi: FI, fe: fe, lg: lg };
+  statut('save');
+  clearTimeout(TMR);
+  TMR = setTimeout(envoyer, 1500);
+  activite();
+}
+
+function statut(s){
+  var e = $('sv');
+  e.className = 'sv ' + s;
+  e.textContent = s === 'ok' ? '✓ تم الحفظ' : (s === 'save' ? '...جارٍ الحفظ' : '⚠ لم يُحفظ — اضغط للمحاولة');
+}
+function enAttente(){ return ENVOI || Object.keys(DIRTY).length > 0; }
+
+function envoyer(){
+  clearTimeout(TMR);
+  if(ENVOI || !NT) return;
+  var cles = Object.keys(DIRTY);
+  if(!cles.length){ statut('ok'); return; }
+  var fi = cles[0].split('|')[0], lot = [], pris = {};
+  cles.forEach(function(k){
+    if(k.split('|')[0] !== fi) return;
+    var e = DIRTY[k], v = {};
+    e.fe.cols.forEach(function(c, j){ v[c.c] = e.lg.v[j]; });
+    lot.push({ r: e.lg.r, id: e.lg.id, v: v, o: e.lg.o });
+    pris[k] = e; delete DIRTY[k];
+  });
+  var feuille = NT.feuilles[Number(fi)].nom;
+  ENVOI = true; statut('save');
+  function echec(){
+    ENVOI = false;
+    Object.keys(pris).forEach(function(k){ if(!DIRTY[k]) DIRTY[k] = pris[k]; });
+    statut('err');
+    clearTimeout(TMR); TMR = setTimeout(envoyer, 6000);
+  }
+  appelPost({ action: 'sauver_notes', code: CODE, prof: PROF, pin: PIN, feuille: feuille, lignes: lot })
+    .then(function(r){
+      if(r && r.ok){
+        ENVOI = false;
+        if(Object.keys(DIRTY).length){ statut('save'); envoyer(); } else statut('ok');
+      } else if(r && (r.err === 'faux' || r.err === 'bloque')){
+        ENVOI = false; DIRTY = {}; NT = null; toast(messageErreur(r.err)); montrer('profs');
+      } else { echec(); }
+    })
+    .catch(echec);
+}
+
+function quitterNotes(){
+  if(enAttente() && !confirm('هناك تغييرات لم تُحفظ بعد. هل تريد الخروج؟')) return;
+  fermerNotes();
+}
+function fermerNotes(){
+  clearTimeout(TMR); clearTimeout(IDLE);
+  NT = null; DIRTY = {}; ENVOI = false; PIN = '';
+  majEtat();
+  montrer('profs');
+}
+// déconnexion automatique après 10 min sans activité (si tout est enregistré)
+function activite(){
+  clearTimeout(IDLE);
+  IDLE = setTimeout(function(){
+    if(!NT) return;
+    if(enAttente()){ envoyer(); activite(); return; }
+    fermerNotes();
+  }, 10 * 60 * 1000);
+}
+document.addEventListener('visibilitychange', function(){ if(document.hidden && NT) envoyer(); });
+window.addEventListener('beforeunload', function(e){
+  if(NT && enAttente()){ e.preventDefault(); e.returnValue = ''; }
+});
+
+var TT = null;
+function toast(t){
+  var e = $('toast'); e.textContent = t; e.style.display = 'block';
+  clearTimeout(TT); TT = setTimeout(function(){ e.style.display = 'none'; }, 2200);
+}
+
 construireClavier();
+creerClavierProf();
 </script>
 </body>
 </html>
