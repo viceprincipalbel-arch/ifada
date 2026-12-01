@@ -233,6 +233,11 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 .sel{width:100%;padding:14px;font-size:17px;border-radius:14px;border:1.5px solid var(--bord);background:#fff;margin-bottom:10px;font-family:inherit}
 .statabs{background:#fdecec;border-radius:20px;padding:14px;margin-bottom:14px;text-align:center;font-size:15px;line-height:1.8}
 .statabs b{display:block;font-size:34px;color:#d62828}
+.sug{display:block;margin-top:8px;width:100%;padding:12px;border-radius:14px;border:2px dashed #e0a800;background:#fff8e1;color:#7a5a00;font-size:17px;font-weight:800}
+.sug[hidden]{display:none}
+.gm{margin-inline-start:auto;border:1.5px solid #c98a00;background:#fff8e1;color:#7a5a00;border-radius:12px;padding:6px 12px;font-size:15px;font-weight:800}
+.gm.on{background:#c98a00;color:#fff}
+.nsport{background:#fff8e1;border:1.5px solid #e0a800;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:15px;line-height:1.9;color:#5c4400}
 </style>
 </head>
 <body>
@@ -418,7 +423,7 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير : دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V28 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V28 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -1016,14 +1021,14 @@ function obsAuto(n, max){
 function derniere(fe){ return fe.cols.length - 1; }
 function autoDe(fe, lg){
   var j = derniere(fe), v = lg.v[j];
-  return v === '' ? '' : obsAuto(Number(v), fe.cols[j].max);
+  return (v === '' || v === GM) ? '' : obsAuto(Number(v), fe.cols[j].max);
 }
 
 function ouvrirFichier(r){
   NT = r; FI = 0; DIRTY = {}; ENVOI = false;
   NT.feuilles.forEach(function(fe){
     fe.lignes.forEach(function(lg){
-      lg.v = lg.v.map(function(x){ return x === '' ? '' : String(Number(x)); });
+      lg.v = lg.v.map(function(x){ return (x === '' || x === GM) ? x : String(Number(x)); });
       lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
     });
   });
@@ -1072,14 +1077,52 @@ function dessinerTabs(){
   });
 }
 
+/* saisie rapide : 'fin' = passer à la case suivante tout de suite, 'att' = peut encore s'allonger (on attend 0,7 s), 'stop' = chiffre en cours (ex. "9.") */
+var GM = 'غ.م';
+function estSport(){ return !!(ESP && ESP.m === 'sp'); }
+function etatSaisie(raw, max){
+  if(/\.$/.test(raw)) return 'stop';
+  var p = raw.split('.');
+  if(p.length === 2) return p[1].length >= 2 ? 'fin' : 'att';
+  if(raw.length >= 2) return 'fin';
+  return Number(raw) * 10 > max ? 'fin' : 'att';
+}
+/* note la plus fréquente de la colonne (au moins 3 fois) ; à égalité : la plus récente */
+function suggestion(fe, j){
+  var c = {}, last = {}, best = null;
+  fe.lignes.forEach(function(lg, i){ var v = lg.v[j]; if(v === '' || v === undefined || v === GM) return; c[v] = (c[v] || 0) + 1; last[v] = i; });
+  for(var v in c){ if(c.hasOwnProperty(v) && c[v] >= 3 && (best === null || c[v] > c[best] || (c[v] === c[best] && last[v] > last[best]))) best = v; }
+  return best;
+}
+function cacherSug(){ var l = document.querySelectorAll('.sug'); for(var i = 0; i < l.length; i++) l[i].hidden = true; }
+
 function dessinerFeuille(){
   var fe = NT.feuilles[FI], box = $('nliste'), refs = [];
   box.innerHTML = '';
+  if(estSport()){ var ns = el('div', 'nsport'); ns.textContent = 'ملاحظة: التلميذ المعفى من ممارسة الرياضة، اكتب له «غ.م» بدل النقطة (أو اضغط على زر «غ.م» بجانب اسمه).'; box.appendChild(ns); }
+  function suivant(i, j){
+    var r = refs[i], nx = null;
+    if(r.ins[j + 1]) nx = r.ins[j + 1]; else if(refs[i + 1]) nx = refs[i + 1].ins[0];
+    if(nx){ nx.focus(); try{ nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} return; }
+    if(FI + 1 < NT.feuilles.length){
+      $('tabs').children[FI + 1].click();
+      toast('انتقلت إلى مادة: ' + NT.feuilles[FI].nom);
+      var all = document.querySelectorAll('#nliste input.in'), t = null;
+      for(var k = 0; k < all.length; k++){ if(all[k].value === ''){ t = all[k]; break; } }
+      t = t || all[0]; if(t) t.focus();
+    } else { if(document.activeElement) document.activeElement.blur(); toast('أنهيت جميع المواد ✓'); }
+  }
   fe.lignes.forEach(function(lg, i){
     var card = el('div', 'nc'), top = el('div', 'nt');
     var num = el('span', 'num'); num.textContent = (i + 1 < 10 ? '0' : '') + (i + 1);
     var nom = el('span'); nom.textContent = lg.n;
     top.appendChild(num); top.appendChild(nom); card.appendChild(top);
+    var gmb = null;
+    if(estSport()){
+      gmb = el('button', 'gm'); gmb.type = 'button'; gmb.textContent = 'غ.م';
+      if(lg.v.length && lg.v.every(function(x){ return x === GM; })) gmb.classList.add('on');
+      top.appendChild(gmb);
+    }
 
     var g = el('div', 'ng ' + (fe.cols.length === 1 ? 'g1' : 'gn')), ins = [];
     fe.cols.forEach(function(c, j){
@@ -1095,13 +1138,31 @@ function dessinerFeuille(){
     obs.type = 'text'; obs.placeholder = 'الملاحظة'; obs.setAttribute('autocomplete', 'off'); obs.maxLength = 150;
     obs.value = lg.o;
     g.appendChild(obs);
-    card.appendChild(g); box.appendChild(card);
+    var sg = el('button', 'sug'); sg.type = 'button'; sg.hidden = true;
+    card.appendChild(g); card.appendChild(sg); box.appendChild(card);
     refs.push({ ins: ins, obs: obs });
 
     ins.forEach(function(inp, j){
-      inp.addEventListener('input', function(){ surNote(fe, lg, j, inp, obs); });
+      var tm = null;
+      inp.addEventListener('focus', function(){
+        cacherSug(); try{ inp.select(); }catch(e){}
+        if(inp.value === ''){
+          var s = suggestion(fe, j);
+          if(s !== null){ sg.textContent = '💡 اقتراح: ' + s + ' — اضغط للتأكيد'; sg._v = s; sg._j = j; sg.hidden = false; }
+        }
+      });
+      inp.addEventListener('input', function(){
+        clearTimeout(tm); sg.hidden = true;
+        surNote(fe, lg, j, inp, obs);
+        if(inp.classList.contains('bad') || inp.value === '') return;
+        if(estSport() && GM.indexOf(inp.value) === 0){ if(inp.value === GM) suivant(i, j); return; }
+        var e = etatSaisie(inp.value, fe.cols[j].max);
+        if(e === 'fin') suivant(i, j);
+        else if(e === 'att') tm = setTimeout(function(){ if(document.activeElement === inp) suivant(i, j); }, 700);
+      });
       inp.addEventListener('blur', function(){
-        if(inp.classList.contains('bad')){ inp.value = lg.v[j]; inp.classList.remove('bad'); }
+        clearTimeout(tm);
+        if(inp.classList.contains('bad') || inp.value === 'غ' || inp.value === 'غ.'){ inp.value = lg.v[j]; inp.classList.remove('bad'); }
       });
       inp.addEventListener('keydown', function(e){
         if(e.key === 'Enter'){
@@ -1111,6 +1172,25 @@ function dessinerFeuille(){
         }
       });
     });
+    if(gmb){
+      gmb.addEventListener('pointerdown', function(e){
+        e.preventDefault();
+        var tous = lg.v.every(function(x){ return x === GM; }), val = tous ? '' : GM;
+        fe.cols.forEach(function(c, j){ lg.v[j] = val; ins[j].value = val; ins[j].classList.toggle('rempli', val !== ''); });
+        gmb.classList.toggle('on', !tous);
+        if(lg.auto){ lg.o = ''; obs.value = ''; }
+        marquer(fe, lg); majProg();
+        if(!tous) suivant(i, fe.cols.length - 1);
+      });
+      gmb.addEventListener('mousedown', function(e){ e.preventDefault(); });
+      gmb.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive: false });
+    }
+    sg.addEventListener('pointerdown', function(e){
+      e.preventDefault(); if(sg.hidden) return;
+      var jj = sg._j, x = ins[jj]; x.value = sg._v; surNote(fe, lg, jj, x, obs); sg.hidden = true; suivant(i, jj);
+    });
+    sg.addEventListener('mousedown', function(e){ e.preventDefault(); });
+    sg.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive: false });
     obs.addEventListener('input', function(){
       lg.o = obs.value;
       lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
@@ -1130,6 +1210,13 @@ function chiffres(s){
 function surNote(fe, lg, j, inp, obs){
   var raw = chiffres(inp.value), max = fe.cols[j].max;
   if(inp.value !== raw) inp.value = raw;
+  if(estSport() && raw !== '' && GM.indexOf(raw) === 0){          // « غ.م » en cours de frappe ou complet
+    inp.classList.remove('bad');
+    if(raw !== GM) return;
+    lg.v[j] = GM; inp.classList.add('rempli');
+    if(j === derniere(fe) && lg.auto){ lg.o = ''; obs.value = ''; }
+    marquer(fe, lg); majProg(); return;
+  }
   var ok = raw === '' || (/^\d{1,2}(\.\d{0,2})?$/.test(raw) && Number(raw) <= max);
   if(!ok){
     inp.classList.add('bad');
@@ -1289,6 +1376,7 @@ function afficherProf(d){
 
   /* rubrique 1 : حجز النقاط */
   var s1 = sous('rnotes', '📝', 'حجز النقاط');
+  if(d.m === 'sp'){ var ns = el('div', 'nsport'); ns.textContent = 'ملاحظة خاصة بأستاذ التربية البدنية: بالنسبة للتلاميذ المعفيين من ممارسة الرياضة، اكتب «غ.م» بدل النقطة.'; s1.appendChild(ns); }
   var n = bloc(s1, 'ملف النقاط ' + (d.tri ? '(' + d.tri + ')' : ''), 'املأ نقاط تلاميذ أقسامك مباشرة من هاتفك؛ يُحفظ كل تغيير تلقائيًا في ملفك الخاص.');
   var r = el('div', 'resume'), a = el('span'), pb = el('b');
   a.textContent = 'تقدّمك في حجز النقاط'; pb.textContent = d.s === 'nofile' ? '—' : d.p + '%';
