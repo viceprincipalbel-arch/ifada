@@ -970,9 +970,32 @@ var PALIERS = [
   [2,  'ضعيف، يجب بذل مجهود أكبر'],
   [0,  'ضعيف جدا، يحتاج إلى دعم ومتابعة']
 ];
+var PALIERS_FR = [
+  [10, 'Travail excellent'],
+  [9,  'Excellent'],
+  [8,  'Très bien'],
+  [7,  'Bien'],
+  [6,  'Assez bien'],
+  [5,  'Passable'],
+  [4,  'Insuffisant'],
+  [2,  'Faible, doit fournir plus d\'efforts'],
+  [0,  'Très faible, a besoin de soutien']
+];
+var PALIERS_EN = [
+  [10, 'Outstanding work'],
+  [9,  'Excellent'],
+  [8,  'Very good'],
+  [7,  'Good'],
+  [6,  'Fairly good'],
+  [5,  'Average'],
+  [4,  'Below average'],
+  [2,  'Weak, needs more effort'],
+  [0,  'Very weak, needs support']
+];
 function obsAuto(n, max){
   var s = n * 10 / (max || 10);
-  for(var i = 0; i < PALIERS.length; i++){ if(s >= PALIERS[i][0]) return PALIERS[i][1]; }
+  var P = (ESP && ESP.m === 'fr') ? PALIERS_FR : ((ESP && ESP.m === 'en') ? PALIERS_EN : PALIERS);
+  for(var i = 0; i < P.length; i++){ if(s >= P[i][0]) return P[i][1]; }
   return '';
 }
 function derniere(fe){ return fe.cols.length - 1; }
@@ -1277,7 +1300,7 @@ function afficherProf(d){
   l.appendChild(ch);
   var bp = el('button', 'go'); bp.type = 'button'; bp.textContent = '⬇ تحميل القائمة PDF'; bp.onclick = function(){ telechargerPdf(bp); };
   l.appendChild(bp);
-  var l2 = bloc(s2, 'الطباعة في المدرسة', 'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها عند مكتب الناظر.');
+  var l2 = bloc(s2, 'الطباعة في المدرسة', 'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها عند مكتب المديرة.');
   var lb = el('p', 'lab'); lb.textContent = 'عدد النسخ'; l2.appendChild(lb);
   l2.appendChild(copiesBtns(function(){ return COP_P; }, function(k){ COP_P = k; }));
   var dg = el('div', 'deuxgo');
