@@ -218,6 +218,12 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 .dc summary{font-weight:800;font-size:19px;padding:13px 0;cursor:pointer}
 .dl{border:1.5px solid var(--vert);color:var(--vert);background:#fff;border-radius:12px;padding:6px 12px;font-size:14px;font-weight:700;margin-inline-start:8px}
 .rowm{display:flex;gap:8px;margin-bottom:10px}.rowm .go{margin:0}
+.rub{display:flex;align-items:center;gap:14px;width:100%;padding:18px 16px;border-radius:22px;margin-bottom:14px;background:#fff;border:1px solid var(--ligne);text-align:right;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.ei{width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:34px;flex:none}
+.e-vert{background:#d9f1e3}.e-bleu{background:#d6e6fa}.e-or{background:#fbe6b0}
+.rub b{display:block;font-size:21px;line-height:1.4}.rub small{display:block;font-size:14px;color:var(--mut);line-height:1.7;margin-top:4px}
+.avis p{font-size:15px;line-height:1.9;margin-top:8px}.avis b{font-size:19px}
+.note{font-size:15px;line-height:1.8}
 </style>
 </head>
 <body>
@@ -346,6 +352,9 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
   </div>
 
   <div id="prof" class="screen"></div>
+  <div id="rnotes" class="screen"></div>
+  <div id="rlistes" class="screen"></div>
+  <div id="rattest" class="screen"></div>
   <div id="dir" class="screen"></div>
 
   <!-- Écran 5 : espace profs (code 2027) : choix du nom + avancement -->
@@ -426,7 +435,8 @@ var GAS_FN = {
   ouvrir_notes:     ['ouvrirNotes',   ['code','prof','pin']],
   classe_prof:      ['classeProf',    ['code','classe']],
   imprimer_prof_classes: ['imprimerClassesProf', ['code','classes','copies','cachet']],
-  fichier_dir:      ['fichierDir',    ['code','prof']]
+  fichier_dir:      ['fichierDir',    ['code','prof']],
+  imprimer_attestation: ['imprimerAttestation', ['code','copies']]
 };
 
 /* appel du moteur Google : renvoie la valeur "r" de la réponse */
@@ -462,7 +472,7 @@ function appelPost(d){
 }
 
 function montrer(nom){
-  ['pin','home','ecole','classes','profs','profpin','notes','prof','dir'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
+  ['pin','home','ecole','classes','profs','profpin','notes','prof','dir','rnotes','rlistes','rattest'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
   $('main').scrollTop = 0;
   if(nom === 'pin') KP.a.reset();
   if(nom === 'profpin') KP.b.reset();
@@ -1153,7 +1163,7 @@ function quitterNotes(){
 function fermerNotes(){
   clearTimeout(TMR); clearTimeout(IDLE);
   NT = null; DIRTY = {}; ENVOI = false;
-  montrer('prof');
+  montrer('rnotes');
   majEtat();
 }
 // déconnexion automatique après 10 min sans activité (si tout est enregistré)
@@ -1196,49 +1206,57 @@ function ligneProf(n, m, p, s){
   t.textContent = s === 'nofile' ? 'لا يوجد ملف' : (s === 'vert' ? '✓ 100%' : p + '%');
   row.appendChild(a); row.appendChild(t); return row;
 }
+function rub(parent, ico, cls, titre, desc, fn){
+  var b = el('button', 'rub'); b.type = 'button';
+  var i = el('span', 'ei ' + cls), t = el('span'), x = el('b'), s = el('small');
+  i.textContent = ico; x.textContent = titre; s.textContent = desc; t.appendChild(x); t.appendChild(s);
+  b.appendChild(i); b.appendChild(t); b.onclick = fn; parent.appendChild(b);
+}
+function sous(id, ico, titre){
+  var s = $(id); s.innerHTML = '';
+  var r = el('button', 'retour'); r.type = 'button'; r.innerHTML = '<svg><use href="#i-back"/></svg> رجوع';
+  r.onclick = function(){ montrer('prof'); }; s.appendChild(r);
+  var t = el('h2'); t.style.margin = '6px 0 14px'; t.textContent = ico + ' ' + titre; s.appendChild(t);
+  return s;
+}
+function copiesBtns(get, set){
+  var cp = el('div', 'copies'); cp.style.marginBottom = '12px';
+  [1, 2, 3, 4].forEach(function(k){
+    var x = el('button'); x.type = 'button'; x.textContent = k; if(k === get()) x.className = 'on';
+    x.onclick = function(){ set(k); for(var i = 0; i < cp.children.length; i++) cp.children[i].className = (i + 1 === k ? 'on' : ''); };
+    cp.appendChild(x);
+  });
+  return cp;
+}
 function afficherProf(d){
   ESP = d; MODEUI = 'prof';
-  var keep = SELP; SELP = {}; d.cl.forEach(function(c){ SELP[c] = (keep[c] === undefined ? true : keep[c]); });
+  var keep = SELP; SELP = {}; d.cl.forEach(function(c){ SELP[c] = !!keep[c]; });
   setSub('فضاء الأستاذ(ة): ملفاتك ونقاطك وقوائم أقسامك');
-  var b = $('prof'); b.innerHTML = '';
+  var h = $('prof'); h.innerHTML = '';
   var g = el('div', 'greet'), gh = el('div', 'gh'), gs = el('div', 'gs');
   gh.textContent = salut() + '، ' + (d.f ? 'أستاذة ' : 'أستاذ ') + d.pre;
   gs.textContent = MATS[d.m] + ' · ' + d.cl.join(' ، ');
-  g.appendChild(gh); g.appendChild(gs); b.appendChild(g);
+  g.appendChild(gh); g.appendChild(gs); h.appendChild(g);
+  rub(h, '📝', 'e-vert', 'حجز النقاط', 'املأ نقاط تلاميذ أقسامك، وتابع تقدّمك وتقدّم زملائك في الأقسام نفسها' + (d.s === 'nofile' ? '' : ' · ' + d.p + '%'), function(){ montrer('rnotes'); });
+  rub(h, '🖨️', 'e-bleu', 'تحميل و طباعة قوائم قسمي أو أقسامي', 'حمّل قائمة التلاميذ PDF على هاتفك، أو اطبعها في طابعة الإدارة', function(){ montrer('rlistes'); });
+  rub(h, '💼', 'e-or', 'طباعة شهادة عمل', 'اطبع شهادة العمل الخاصة بك بعدد النسخ الذي تريده', function(){ montrer('rattest'); });
+  var av = el('div', 'avis'), ab = el('b'); ab.textContent = 'كلمة من الناظر'; av.appendChild(ab);
+  ['هذا التطبيق ثمرة اجتهاد شخصي، استغرق إنجازه وتطويره أكثر من ثلاثة أشهر من العمل والجهد، وقد أُنجز بمبادرة تطوعية لتسهيل عمل الأساتذة وتوفير وقتهم وجهدهم، دون أي مقابل مادي، وخارج نطاق المهام الوظيفية.',
+   'ويظل توفيره وصيانته مبادرة تطوعية لا التزامًا دائمًا، لذا يُرجى الاستفادة منه ما دام متاحًا، وإن تعطّل عدنا إلى الطريقة القديمة.',
+   'نسأل الله أن يجعل فيه النفع والفائدة للجميع.'].forEach(function(t){ var p = el('p'); p.textContent = t; av.appendChild(p); });
+  h.appendChild(av);
+  var o = el('button', 'lien'); o.type = 'button'; o.style.marginTop = '10px'; o.textContent = 'تسجيل الخروج'; o.onclick = sortir; h.appendChild(o);
 
-  var n = bloc(b, 'ملف النقاط ' + (d.tri ? '(' + d.tri + ')' : ''), 'املأ نقاط تلاميذ أقسامك مباشرة من هاتفك؛ يُحفظ كل تغيير تلقائيًا في ملفك الخاص.');
+  /* rubrique 1 : حجز النقاط */
+  var s1 = sous('rnotes', '📝', 'حجز النقاط');
+  var n = bloc(s1, 'ملف النقاط ' + (d.tri ? '(' + d.tri + ')' : ''), 'املأ نقاط تلاميذ أقسامك مباشرة من هاتفك؛ يُحفظ كل تغيير تلقائيًا في ملفك الخاص.');
   var r = el('div', 'resume'), a = el('span'), pb = el('b');
   a.textContent = 'تقدّمك في حجز النقاط'; pb.textContent = d.s === 'nofile' ? '—' : d.p + '%';
   r.appendChild(a); r.appendChild(pb); n.appendChild(r); n.appendChild(barre(d.s === 'nofile' ? 0 : d.p));
   var bn = el('button', 'go'); bn.id = 'btnnotes'; bn.type = 'button'; bn.style.marginTop = '14px';
   bn.textContent = 'فتح ملف النقاط'; bn.onclick = ouvrirMesNotes; n.appendChild(bn);
-
-  var l = bloc(b, 'قوائم تلاميذ أقسامي', 'اختر القسم (أو الأقسام) ثم حمّل القائمة بصيغة PDF على هاتفك، أو أرسل أمر الطباعة عن بُعد إلى مكتب المدرسة، بختم الناظر أو بدونه.');
-  var ch = el('div', 'chips');
-  d.cl.forEach(function(c){
-    var x = el('button', 'chip' + (SELP[c] ? ' on' : '')); x.type = 'button'; x.textContent = c;
-    x.onclick = function(){ SELP[c] = !SELP[c]; x.classList.toggle('on', SELP[c]); };
-    ch.appendChild(x);
-  });
-  l.appendChild(ch);
-  var cp = el('div', 'copies'); cp.style.marginBottom = '12px';
-  [1, 2, 3, 4].forEach(function(k){
-    var x = el('button'); x.type = 'button'; x.textContent = k; if(k === COP_P) x.className = 'on';
-    x.onclick = function(){ COP_P = k; for(var i = 0; i < cp.children.length; i++) cp.children[i].className = (i + 1 === k ? 'on' : ''); };
-    cp.appendChild(x);
-  });
-  var lb = el('p', 'lab'); lb.textContent = 'عدد النسخ (للطباعة)'; l.appendChild(lb); l.appendChild(cp);
-  var bp = el('button', 'go'); bp.type = 'button'; bp.textContent = 'تحميل القائمة PDF'; bp.onclick = function(){ telechargerPdf(bp); };
-  l.appendChild(bp);
-  var dg = el('div', 'deuxgo'); dg.style.marginTop = '10px';
-  [['طباعة بدون ختم', 0], ['طباعة مع ختم الناظر', 1]].forEach(function(z){
-    var x = el('button', 'go' + (z[1] ? ' cach' : '')); x.type = 'button'; x.textContent = z[0];
-    x.onclick = function(){ imprimerMesClasses(z[1], x); }; dg.appendChild(x);
-  });
-  l.appendChild(dg);
-
   if(d.col && d.col.length){
-    var c = bloc(b, 'تقدّم زملائك في الأقسام نفسها', 'للاطلاع فقط: نسبة حجز النقاط لدى الأساتذة الذين يدرّسون الأقسام نفسها.');
+    var c = bloc(s1, 'تقدّم زملائك في الأقسام نفسها', 'للاطلاع فقط: نسبة حجز النقاط لدى الأساتذة الذين يدرّسون الأقسام نفسها.');
     d.cl.forEach(function(cn){
       var li = d.col.filter(function(x){ return x.c.indexOf(cn) > -1; });
       if(!li.length) return;
@@ -1246,7 +1264,43 @@ function afficherProf(d){
       li.forEach(function(x){ c.appendChild(ligneProf(x.n, x.m, x.p, x.s)); });
     });
   }
-  var o = el('button', 'lien'); o.type = 'button'; o.style.marginTop = '4px'; o.textContent = 'تسجيل الخروج'; o.onclick = sortir; b.appendChild(o);
+
+  /* rubrique 2 : listes */
+  var s2 = sous('rlistes', '🖨️', 'تحميل و طباعة قوائم قسمي أو أقسامي');
+  var l = bloc(s2, 'اختر القسم', 'اضغط على القسم (أو الأقسام) الذي تريده، ثم اختر: تحميل PDF على هاتفك، أو طباعة.');
+  var ch = el('div', 'chips');
+  d.cl.forEach(function(cn){
+    var x = el('button', 'chip'); x.type = 'button'; x.textContent = cn;
+    x.onclick = function(){ SELP[cn] = !SELP[cn]; x.classList.toggle('on', SELP[cn]); };
+    ch.appendChild(x);
+  });
+  l.appendChild(ch);
+  var bp = el('button', 'go'); bp.type = 'button'; bp.textContent = '⬇ تحميل القائمة PDF'; bp.onclick = function(){ telechargerPdf(bp); };
+  l.appendChild(bp);
+  var l2 = bloc(s2, 'الطباعة في المدرسة', 'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها عند مكتب الناظر.');
+  var lb = el('p', 'lab'); lb.textContent = 'عدد النسخ'; l2.appendChild(lb);
+  l2.appendChild(copiesBtns(function(){ return COP_P; }, function(k){ COP_P = k; }));
+  var dg = el('div', 'deuxgo');
+  [['طباعة بدون ختم', 0], ['طباعة مع ختم الناظر', 1]].forEach(function(z){
+    var x = el('button', 'go' + (z[1] ? ' cach' : '')); x.type = 'button'; x.textContent = z[0];
+    x.onclick = function(){ imprimerMesClasses(z[1], x); }; dg.appendChild(x);
+  });
+  l2.appendChild(dg);
+
+  /* rubrique 3 : شهادة عمل */
+  var s3 = sous('rattest', '💼', 'طباعة شهادة عمل');
+  var w = bloc(s3, 'شهادة العمل الخاصة بك', 'ستُطبع الشهادة في المدرسة باسمك، اختر عدد النسخ ثم اضغط «طباعة».');
+  var fi = el('div', 'fiche'), fs = el('small'), fb = el('b'); fs.textContent = 'الأستاذ(ة)'; fb.textContent = d.nom; fi.appendChild(fs); fi.appendChild(fb); w.appendChild(fi);
+  var lb2 = el('p', 'lab'); lb2.textContent = 'عدد النسخ'; w.appendChild(lb2);
+  w.appendChild(copiesBtns(function(){ return COP_A; }, function(k){ COP_A = k; }));
+  var ba = el('button', 'go'); ba.type = 'button'; ba.textContent = 'طباعة'; ba.onclick = function(){ imprimerAttest(ba); }; w.appendChild(ba);
+}
+var COP_A = 1;
+function imprimerAttest(btn){
+  btn.disabled = true;
+  appel({ action: 'imprimer_attestation', code: CODE, copies: COP_A })
+    .then(function(r){ btn.disabled = false; toast(r === 'ok' ? 'تم إرسال الطلب، ستجد الشهادة في طابعة الإدارة ✓' : 'تعذّر إرسال الطلب'); },
+          function(){ btn.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 function ouvrirMesNotes(){
   var b = $('btnnotes'); b.disabled = true; b.textContent = '...جارٍ فتح الملف';
@@ -1269,38 +1323,32 @@ function imprimerMesClasses(cachet, btn){
 /* PDF sur le téléphone : la page dessine la liste (écriture arabe correcte) puis l'enveloppe dans un PDF */
 function u8(dataUrl){ var s = atob(dataUrl.split(',')[1]), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 function pagesClasse(d){
-  var W = 1240, H = 1754, M = 70, RH = 50, per = 27, rows = d.lignes, np = Math.max(1, Math.ceil(rows.length / per)), out = [];
-  var cols = [['الرقم', 90], ['اللقب والاسم', 580], ['تاريخ الازدياد', 230], ['ملاحظات', 200]];
+  var W = 1240, H = 1754, M = 70, rows = d.lignes, n = rows.length, top = 330, bot = H - 90;
+  var RH = Math.max(24, Math.min(50, Math.floor((bot - top) / (n + 1)))), fs = Math.max(14, Math.floor(RH * 0.5));
+  var cols = [['الرقم', 80], ['اللقب والاسم', 460], ['تاريخ الازدياد', 200], ['رقم القيد', 190], ['ملاحظات', 170]];
   var F = function(px, b){ return (b ? 'bold ' : '') + px + 'px Tajawal, Tahoma, Arial, sans-serif'; };
-  for(var p = 0; p < np; p++){
-    var c = document.createElement('canvas'); c.width = W; c.height = H;
-    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-    x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#111';
-    x.font = F(30, 1); x.fillText(d.direction || '', W / 2, 90);
-    x.font = F(27, 0); x.fillText(d.ecole || '', W / 2, 137);
-    x.font = F(42, 1); x.fillText('قائمة تلاميذ القسم: ' + d.classe, W / 2, 215);
-    x.font = F(25, 0); x.fillText('السنة الدراسية: ' + (d.annee || '') + '   ·   عدد التلاميذ: ' + rows.length, W / 2, 268);
-    var y = 320;
-    for(var i = -1; i < per; i++){
-      var idx = p * per + i, lg = i < 0 ? null : rows[idx];
-      if(i >= 0 && !lg) break;
-      var xr = W - M;
-      x.fillStyle = i < 0 ? '#e6f4ea' : '#fff'; x.fillRect(M, y, W - 2 * M, RH);
-      x.strokeStyle = '#555'; x.lineWidth = 1.5; x.fillStyle = '#111';
-      cols.forEach(function(cl, j){
-        x.strokeRect(xr - cl[1], y, cl[1], RH);
-        var t = i < 0 ? cl[0] : (j === 0 ? String(idx + 1) : (j === 1 ? lg.n : (j === 2 ? lg.b : '')));
-        x.font = F(i < 0 ? 26 : 25, i < 0);
-        if(j === 1 && i >= 0){ x.textAlign = 'right'; x.fillText(t, xr - 14, y + RH / 2 + 2); } else { x.textAlign = 'center'; x.fillText(t, xr - cl[1] / 2, y + RH / 2 + 2); }
-        xr -= cl[1];
-      });
-      y += RH;
-    }
-    x.textAlign = 'center'; x.fillStyle = '#555'; x.font = F(22, 0);
-    x.fillText((p + 1) + ' / ' + np, W / 2, H - 50);
-    out.push(u8(c.toDataURL('image/jpeg', 0.9)));
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.direction = 'rtl'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#111';
+  x.font = F(30, 1); x.fillText(d.direction || '', W / 2, 90);
+  x.font = F(27, 0); x.fillText(d.ecole || '', W / 2, 137);
+  x.font = F(42, 1); x.fillText('قائمة تلاميذ القسم: ' + d.classe, W / 2, 215);
+  x.font = F(25, 0); x.fillText('السنة الدراسية: ' + (d.annee || '') + '   ·   عدد التلاميذ: ' + n, W / 2, 268);
+  var y = top;
+  for(var i = -1; i < n; i++){
+    var lg = i < 0 ? null : rows[i], xr = W - M;
+    x.fillStyle = i < 0 ? '#e6f4ea' : '#fff'; x.fillRect(M, y, W - 2 * M, RH);
+    x.strokeStyle = '#555'; x.lineWidth = 1.5; x.fillStyle = '#111';
+    cols.forEach(function(cl, j){
+      x.strokeRect(xr - cl[1], y, cl[1], RH);
+      var t = i < 0 ? cl[0] : (j === 0 ? String(i + 1) : (j === 1 ? lg.n : (j === 2 ? lg.b : (j === 3 ? lg.r : ''))));
+      x.font = F(i < 0 ? fs + 2 : fs, i < 0);
+      if(j === 1 && i >= 0){ x.textAlign = 'right'; x.fillText(t, xr - 12, y + RH / 2 + 1); } else { x.textAlign = 'center'; x.fillText(t, xr - cl[1] / 2, y + RH / 2 + 1); }
+      xr -= cl[1];
+    });
+    y += RH;
   }
-  return out;
+  return [u8(c.toDataURL('image/jpeg', 0.9))];
 }
 function pdfDe(jpgs){
   var enc = new TextEncoder(), parts = [], off = 0, xr = [], N = jpgs.length, kids = [], i;
