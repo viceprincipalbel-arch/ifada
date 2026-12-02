@@ -449,7 +449,7 @@ body.padon #main{padding-bottom:50vh}
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V30 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V31</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -465,7 +465,7 @@ function el(tag, cls){ var e = document.createElement(tag); if(cls) e.className 
    - hébergée sur GitHub         -> appels fetch vers le lien /exec */
 var HAS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
 var GAS_FN = {
-  entree:           ['entree',        ['code']],
+  entree:           ['entree',        ['code', 'dev']],
   liste:            ['listeEleves',   ['code']],
   imprimer:         ['imprimer',      ['code','eleve','copies']],
   liste_profs:      ['listeProfs',    ['code']],
@@ -571,7 +571,7 @@ document.addEventListener('keydown', function(e){
 function verifierEntree(c){
   var k = KP.a;
   k.msg('...جارٍ التحقق', '#5b6760');
-  appel({ action: 'entree', code: c })
+  appel({ action: 'entree', code: c, dev: devId() })
     .then(function(r){
       if(r && r.mode) return r;
       if(HAS_GAS) return r;
@@ -582,6 +582,12 @@ function verifierEntree(c){
     })
     .then(function(r){
       k.saisie = ''; k.occupe = false; k.maj();
+      if(r && r.mode === 'bloque'){ k.msg('محاولات خاطئة كثيرة على هذا الجهاز. أعد المحاولة بعد 15 دقيقة'); return; }
+      if(r && r.mode === 'faux'){
+        var rs = Number(r.reste || 0);
+        k.msg('الرمز غير صحيح' + (rs > 0 ? (rs === 1 ? '، بقيت محاولة واحدة' : (rs === 2 ? '، بقيت محاولتان' : '، بقيت ' + rs + ' محاولات')) : ''));
+        return;
+      }
       if(!r){ k.msg('الرمز غير صحيح، أو التطبيق مقفل مؤقتًا'); return; }
       k.msg('');
       CODE = c;
@@ -1016,6 +1022,12 @@ var TR = {
   'لم يُعثر على ملف النقاط الخاص بك': ['Your marks file was not found', 'Votre fichier de notes est introuvable'],
   'مجلد الملفات غير موجود في Google Drive': ['The files folder was not found in Google Drive', 'Le dossier des fichiers est introuvable dans Google Drive'],
   'حدث خطأ، حاول مرة أخرى': ['An error occurred, please try again', 'Une erreur s\'est produite, réessayez'],
+  '🔄 نسخة جديدة متوفرة — المس هنا للتحديث': ['🔄 A new version is available — tap here to update', '🔄 Nouvelle version disponible — touchez ici pour actualiser'],
+  'ملخص سريع': ['Quick summary', 'Résumé rapide'],
+  'المتوسط {m} · نسبة 5/10 فأكثر {p}% · ({f}/{t})': ['Average {m} · {p}% at 5/10 or above · ({f}/{t})', 'Moyenne {m} · {p} % à 5/10 ou plus · ({f}/{t})'],
+  '⚠ {n} : {v} في «{c}» بينما معدل بقية نقاطه {m}/10 — تأكد من النقطة': ['⚠ {n}: {v} in “{c}”, while the other marks average {m}/10 — please check', '⚠ {n} : {v} en « {c} », alors que ses autres notes ont pour moyenne {m}/10 — vérifiez'],
+  '⚠ كل النقاط في «{c}» متطابقة ({v}) — تأكد أنك لم تكرر النقطة نفسها': ['⚠ All the marks in “{c}” are identical ({v}) — check that you did not repeat the same mark', '⚠ Toutes les notes de « {c} » sont identiques ({v}) — vérifiez que vous n\'avez pas répété la même note'],
+  'تم استرجاع {n} تعديلًا لم يُرسل سابقًا، جارٍ إرساله': ['{n} unsent change(s) recovered, sending them now', '{n} modification(s) non envoyée(s) retrouvée(s), envoi en cours'],
   /* écran de saisie des notes */
   'تقدّمك': ['Your progress', 'Votre avancement'],
   'القسم: ': ['Class: ', 'Classe : '],
@@ -1065,6 +1077,302 @@ function trStatique(){
     x.nodeValue = x._ar.replace(ar, T(ar));
   });
 }
+
+/* ===== V31 : langue au choix, résumé de saisie, file d'attente hors-ligne, nouveautés, mise à jour ===== */
+
+/* >>> À CHAQUE NOUVELLE VERSION : changer APP_VERSION et réécrire NOUVEAUTES ci-dessous.
+
+       Les profs verront le message une seule fois (par appareil). */
+
+var APP_VERSION = 'V31';
+
+var NOUVEAUTES = {
+
+  ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
+
+    '🌐 اختيار لغة الواجهة: العربية أو English أو Français (الأزرار في أعلى الصفحة).',
+
+    '📊 ملخص فوري أثناء إدخال النقاط: المتوسط، نسبة 5/10 فأكثر، وتنبيه عند وجود نقطة تبدو غريبة.',
+
+    '💾 نقاطك لا تضيع حتى لو انقطع الاتصال: تُحفظ في هاتفك وتُرسل تلقائيًا عند عودة الشبكة.',
+
+    '🔄 يظهر إشعار تلقائي عندما تتوفر نسخة جديدة من التطبيق.',
+
+    '🔒 حماية أفضل: محاولات الرمز الخاطئة تُحسب لكل جهاز على حدة، فلا يتأثر بقية الأساتذة.'] },
+
+  en: { t: 'What\'s new in this version', ok: 'Got it', p: [
+
+    '🌐 Choose your language: العربية, English or Français (buttons at the top of the page).',
+
+    '📊 Instant summary while you enter marks: average, percentage at 5/10 or above, and a warning when a mark looks odd.',
+
+    '💾 Your marks are never lost, even if the connection drops: they are kept on your phone and sent automatically when the network is back.',
+
+    '🔄 A message appears automatically when a new version of the app is available.',
+
+    '🔒 Better protection: wrong-code attempts are counted per device, so your colleagues are not affected.'] },
+
+  fr: { t: 'Nouveautés de cette version', ok: 'J\'ai compris', p: [
+
+    '🌐 Choisissez votre langue : العربية, English ou Français (boutons en haut de la page).',
+
+    '📊 Résumé instantané pendant la saisie : moyenne, pourcentage à 5/10 ou plus, et alerte quand une note semble bizarre.',
+
+    '💾 Vos notes ne sont jamais perdues, même si la connexion coupe : elles sont gardées sur votre téléphone et envoyées automatiquement au retour du réseau.',
+
+    '🔄 Un message apparaît automatiquement quand une nouvelle version de l\'application est disponible.',
+
+    '🔒 Meilleure protection : les essais de code erroné sont comptés par appareil, vos collègues ne sont donc pas bloqués.'] }
+
+};
+
+try { $('vapp').textContent = APP_VERSION; } catch(e){}
+
+
+
+/* mémoire du téléphone (avec secours si elle est interdite, par exemple dans Apps Script) */
+
+var MEM_LS = {};
+
+function lsGet(k){ try { var v = localStorage.getItem(k); if(v !== null) return v; } catch(e){} return MEM_LS[k] === undefined ? null : MEM_LS[k]; }
+
+function lsSet(k, v){ MEM_LS[k] = v; try { localStorage.setItem(k, v); } catch(e){} }
+
+function lsDel(k){ delete MEM_LS[k]; try { localStorage.removeItem(k); } catch(e){} }
+
+function devId(){
+
+  var d = lsGet('ifada_dev');
+
+  if(!d){ d = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); lsSet('ifada_dev', d); }
+
+  return d;
+
+}
+
+/* texte traduit avec des trous {a} {b} */
+
+function TP(s, o){ var t = T(s); for(var k in o){ if(o.hasOwnProperty(k)) t = t.split('{' + k + '}').join(o[k]); } return t; }
+
+
+
+/* langue choisie par le prof (sinon : selon sa matière) */
+
+function langPref(d){
+
+  var v = lsGet('ifada_lang_' + d.nom);
+
+  if(v === 'ar' || v === 'en' || v === 'fr') return v;
+
+  return d.m === 'en' ? 'en' : (d.m === 'fr' ? 'fr' : 'ar');
+
+}
+
+function changerLangue(l){
+
+  if(!ESP) return;
+
+  lsSet('ifada_lang_' + ESP.nom, l);
+
+  afficherProf(ESP); montrer('prof');
+
+}
+
+
+
+/* message « nouveautés » : une seule fois par version et par prof */
+
+var NOUV_OUVERT = false;
+
+function montrerNouveautes(d){
+
+  if(NOUV_OUVERT || lsGet('ifada_vu_' + d.nom) === APP_VERSION) return;
+
+  var N = NOUVEAUTES[LANG_UI] || NOUVEAUTES.ar;
+
+  NOUV_OUVERT = true;
+
+  var ov = el('div');
+
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(20,30,25,.55);display:flex;align-items:center;justify-content:center;padding:18px';
+
+  var cd = el('div'); cd.dir = (LANG_UI !== 'ar' && LTR_POUR_EN_FR) ? 'ltr' : 'rtl';
+
+  cd.style.cssText = 'background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+
+  var h = el('h2'); h.style.fontSize = '22px'; h.style.marginBottom = '12px'; h.textContent = '🎉 ' + N.t + ' · ' + APP_VERSION; cd.appendChild(h);
+
+  N.p.forEach(function(t){ var p = el('p'); p.style.cssText = 'font-size:14.5px;line-height:1.8;margin:0 0 9px'; p.textContent = t; cd.appendChild(p); });
+
+  var b = el('button', 'go'); b.type = 'button'; b.style.marginTop = '8px'; b.textContent = N.ok;
+
+  b.onclick = function(){ lsSet('ifada_vu_' + d.nom, APP_VERSION); document.body.removeChild(ov); NOUV_OUVERT = false; };
+
+  cd.appendChild(b); ov.appendChild(cd); document.body.appendChild(ov);
+
+}
+
+
+
+/* nouvelle version disponible (page hébergée sur GitHub) */
+
+var VER_T = 0, VER_BANNER = false;
+
+function verifierVersion(){
+
+  if(HAS_GAS || VER_BANNER || Date.now() - VER_T < 60000) return;
+
+  VER_T = Date.now();
+
+  fetch('index.html', { cache: 'reload' })
+
+    .then(function(r){ return r.ok ? r.text() : ''; })
+
+    .then(function(t){ var m = /var APP_VERSION = '([^']+)'/.exec(t); if(m && m[1] !== APP_VERSION) bandeauVersion(); })
+
+    .catch(function(){});
+
+}
+
+function bandeauVersion(){
+
+  VER_BANNER = true;
+
+  var b = el('button'); b.type = 'button'; b.textContent = T('🔄 نسخة جديدة متوفرة — المس هنا للتحديث');
+
+  b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9998;border:0;padding:13px 14px;background:#a06c10;color:#fff;font-weight:800;font-size:14px;text-align:center';
+
+  b.onclick = function(){ b.disabled = true; attendreSauvegarde(function(){ location.reload(); }); };
+
+  document.body.appendChild(b);
+
+}
+
+setTimeout(verifierVersion, 4000);
+
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) verifierVersion(); });
+
+window.addEventListener('online', function(){ if(NT && enAttente()) envoyer(); });
+
+
+
+/* file d'attente : chaque modification est gardée dans le téléphone jusqu'à ce que le serveur la confirme */
+
+var PEND = {}, PEND_PROF = '';
+
+function pendSig(l){ return JSON.stringify([l.v, l.o]); }
+
+function pendSave(){
+
+  if(!PEND_PROF) return;
+
+  try {
+
+    var k = Object.keys(PEND);
+
+    if(k.length) lsSet('ifada_pend_' + PEND_PROF, JSON.stringify({ items: k.map(function(x){ return PEND[x]; }) }));
+
+    else lsDel('ifada_pend_' + PEND_PROF);
+
+  } catch(e){}
+
+}
+
+function pendSet(fe, lg){
+
+  var v = {}; fe.cols.forEach(function(c, j){ v[c.c] = lg.v[j]; });
+
+  var it = { f: fe.nom, r: lg.r, id: lg.id, v: v, o: lg.o }; it.sig = pendSig(it);
+
+  PEND[fe.nom + '|' + lg.r] = it; pendSave();
+
+}
+
+function pendOk(feuille, lot){
+
+  lot.forEach(function(l){ var k = feuille + '|' + l.r; if(PEND[k] && PEND[k].sig === pendSig(l)) delete PEND[k]; });
+
+  pendSave();
+
+}
+
+
+
+/* résumé de la feuille ouverte : moyenne, pourcentage >= 5/10, notes suspectes */
+
+function majStats(){
+
+  var box = $('nstat'); if(!box) return;
+
+  var fe = NT && NT.feuilles[FI];
+
+  box.innerHTML = '';
+
+  if(!fe || !fe.cols.length){ box.style.display = 'none'; return; }
+
+  var sc = fe.lignes.map(function(lg){
+
+    return lg.v.map(function(x, j){ return (x === '' || x === GM || isNaN(Number(x))) ? null : Number(x) * 10 / fe.cols[j].max; });
+
+  });
+
+  var lignes = [], alertes = [];
+
+  fe.cols.forEach(function(c, j){
+
+    var vals = [], bruts = [];
+
+    fe.lignes.forEach(function(lg, i){ if(sc[i][j] !== null){ vals.push(sc[i][j]); bruts.push(Number(lg.v[j])); } });
+
+    if(vals.length < 3) return;
+
+    var moy = bruts.reduce(function(a, b){ return a + b; }, 0) / bruts.length;
+
+    var ok = vals.filter(function(x){ return x >= 5; }).length;
+
+    lignes.push({ l: T(c.l), txt: TP('المتوسط {m} · نسبة 5/10 فأكثر {p}% · ({f}/{t})', { m: Math.round(moy * 100) / 100, p: Math.round(ok * 100 / vals.length), f: vals.length, t: fe.lignes.length }) });
+
+    if(vals.length >= 8 && bruts.every(function(x){ return x === bruts[0]; })) alertes.push(TP('⚠ كل النقاط في «{c}» متطابقة ({v}) — تأكد أنك لم تكرر النقطة نفسها', { c: T(c.l), v: bruts[0] }));
+
+  });
+
+  fe.lignes.forEach(function(lg, i){
+
+    sc[i].forEach(function(v, j){
+
+      if(v === null) return;
+
+      var autres = sc[i].filter(function(w, k){ return k !== j && w !== null; });
+
+      if(autres.length < 2) return;
+
+      var m = autres.reduce(function(a, b){ return a + b; }, 0) / autres.length;
+
+      if(Math.abs(v - m) >= 5) alertes.push(TP('⚠ {n} : {v} في «{c}» بينما معدل بقية نقاطه {m}/10 — تأكد من النقطة', { n: lg.n, v: lg.v[j], c: T(fe.cols[j].l), m: Math.round(m * 10) / 10 }));
+
+    });
+
+  });
+
+  if(!lignes.length){ box.style.display = 'none'; return; }
+
+  box.style.display = 'block';
+
+  var h = el('h3'); h.textContent = '📊 ' + T('ملخص سريع'); h.style.fontSize = '17px'; h.style.marginBottom = '8px'; box.appendChild(h);
+
+  lignes.forEach(function(x){
+
+    var d = el('div', 'chd'); d.textContent = x.l; box.appendChild(d);
+
+    var p = el('p', 'bdesc'); p.textContent = x.txt; p.style.margin = '0 0 8px'; box.appendChild(p);
+
+  });
+
+  alertes.slice(0, 5).forEach(function(t){ var w = el('div', 'nsport'); w.textContent = t; box.appendChild(w); });
+
+}
+
+
 
 /* ===== ESPACE PROFS (code 2027) ===== */
 var PROF = '', PIN = '';
@@ -1201,6 +1509,24 @@ function ouvrirFichier(r){
       lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
     });
   });
+  PEND = {}; PEND_PROF = r.nom;
+  var restes = 0;
+  try {
+    var raw = lsGet('ifada_pend_' + r.nom), st = raw ? JSON.parse(raw) : null;
+    if(st && st.items && st.items.length){
+      st.items.forEach(function(it){
+        NT.feuilles.forEach(function(fe, fi){
+          if(fe.nom !== it.f) return;
+          fe.lignes.forEach(function(lg){
+            if(Number(lg.r) !== Number(it.r) || String(lg.id) !== String(it.id)) return;
+            fe.cols.forEach(function(c, j){ if(it.v && it.v[c.c] !== undefined) lg.v[j] = it.v[c.c]; });
+            lg.o = it.o === undefined ? '' : it.o; lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
+            DIRTY[fi + '|' + lg.r] = { fi: fi, fe: fe, lg: lg }; PEND[it.f + '|' + it.r] = it; restes++;
+          });
+        });
+      });
+    }
+  } catch(e){}
   $('nprof').textContent = r.nom;
   majClasseLabel();
   $('p1bar').style.display = r.p1 ? 'block' : 'none';
@@ -1208,6 +1534,7 @@ function ouvrirFichier(r){
   montrer('notes');
   dessinerTabs(); dessinerFeuille(); majProg();
   activite();
+  if(restes){ statut('save'); clearTimeout(TMR); TMR = setTimeout(envoyer, 1000); toast(TP('تم استرجاع {n} تعديلًا لم يُرسل سابقًا، جارٍ إرساله', { n: restes })); }
 }
 
 function cpt(fe){
@@ -1231,6 +1558,7 @@ function majProg(){
   var p = T ? Math.floor(F * 100 / T) : 0;
   $('nprogtxt').textContent = p + '%';
   $('nprogbar').style.width = p + '%';
+  majStats();
 }
 
 function dessinerTabs(){
@@ -1276,7 +1604,7 @@ function majPad(){
   P.innerHTML = '';
   if(c.mode === 'obs'){
     var go = el('div', 'pad-o');
-    (estSport() ? OBS_SPORT : (LANG_UI === 'en' ? OBS_EN : (LANG_UI === 'fr' ? OBS_FR : OBS_PRE))).forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
+    (estSport() ? OBS_SPORT : (ESP && ESP.m === 'en' ? OBS_EN : (ESP && ESP.m === 'fr' ? OBS_FR : OBS_PRE))).forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
     P.appendChild(go);
     var to = el('div', 'pad-t');
     to.appendChild(pk(T('✕ مسح'), '', function(){ c.obs.value = ''; c.lg.o = ''; marquer(c.fe, c.lg); majProg(); }));
@@ -1440,6 +1768,7 @@ function dessinerFeuille(){
       if(e.key === 'Enter'){ e.preventDefault(); var nx = refs[i + 1]; if(nx) nx.obs.focus(); else obs.blur(); }
     });
   });
+  var stb = el('div', 'bloc'); stb.id = 'nstat'; stb.style.marginTop = '14px'; box.appendChild(stb); majStats();
 }
 
 function chiffres(s){
@@ -1476,6 +1805,7 @@ function surNote(fe, lg, j, inp, obs){
 
 function marquer(fe, lg){
   DIRTY[FI + '|' + lg.r] = { fi: FI, fe: fe, lg: lg };
+  pendSet(fe, lg);
   statut('save');
   clearTimeout(TMR);
   TMR = setTimeout(envoyer, 1500);
@@ -1513,7 +1843,7 @@ function envoyer(){
   appelPost({ action: 'sauver_notes', code: CODE, prof: PROF, pin: PIN, feuille: feuille, lignes: lot })
     .then(function(r){
       if(r && r.ok){
-        ENVOI = false;
+        ENVOI = false; pendOk(feuille, lot);
         if(Object.keys(DIRTY).length){ statut('save'); envoyer(); } else statut('ok');
       } else if(r && (r.err === 'faux' || r.err === 'bloque')){
         ENVOI = false; DIRTY = {}; NT = null; toast(messageErreur(r.err)); sortir();
@@ -1594,7 +1924,7 @@ function copiesBtns(get, set){
   return cp;
 }
 function afficherProf(d){
-  ESP = d; MODEUI = 'prof'; choisirLangue(d.m);
+  ESP = d; MODEUI = 'prof'; choisirLangue(langPref(d));
   var keep = SELP; SELP = {}; d.cl.forEach(function(c){ SELP[c] = !!keep[c]; });
   setSub('فضاء الأستاذ(ة): ملفاتك ونقاطك وقوائم أقسامك');
   var h = $('prof'); h.innerHTML = '';
@@ -1602,6 +1932,12 @@ function afficherProf(d){
   gh.textContent = salut() + (LANG_UI === 'ar' ? '، ' : ', ') + T(d.f ? 'أستاذة ' : 'أستاذ ') + d.pre;
   gs.textContent = T(MATS[d.m]) + ' · ' + d.cl.join(LANG_UI === 'ar' ? ' ، ' : ', ');
   g.appendChild(gh); g.appendChild(gs); h.appendChild(g);
+  var lgb = el('div', 'chips'); lgb.style.margin = '0 0 12px'; lgb.style.justifyContent = 'center';
+  [['ar', 'العربية'], ['en', 'English'], ['fr', 'Français']].forEach(function(z){
+    var x = el('button', 'chip' + (LANG_UI === z[0] ? ' on' : '')); x.type = 'button'; x.textContent = z[1];
+    x.onclick = function(){ changerLangue(z[0]); }; lgb.appendChild(x);
+  });
+  h.appendChild(lgb);
   var gr = el('div', 'grid'); h.appendChild(gr);
   rub(gr, '📝', 'e-vert', 'حجز النقاط', T('املأ نقاط تلاميذك وتابع تقدّمك وتقدّم زملائك') + (d.s === 'nofile' ? '' : ' · ' + d.p + '%'), function(){ montrer('rnotes'); });
   rub(gr, '🖨️', 'e-bleu', 'تحميل و طباعة قوائم قسمي أو أقسامي', 'حمّل القائمة PDF أو اطبعها في طابعة الإدارة', function(){ montrer('rlistes'); });
@@ -1674,6 +2010,7 @@ function afficherProf(d){
   var lb2 = el('p', 'lab'); lb2.textContent = T('عدد النسخ'); w.appendChild(lb2);
   w.appendChild(copiesBtns(function(){ return COP_A; }, function(k){ COP_A = k; }));
   var ba = el('button', 'go'); ba.type = 'button'; ba.textContent = T('طباعة'); ba.onclick = function(){ imprimerAttest(ba); }; w.appendChild(ba);
+  montrerNouveautes(d);
 }
 var COP_A = 1;
 function chargerAbs(){
