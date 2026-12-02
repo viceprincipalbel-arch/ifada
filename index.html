@@ -449,7 +449,7 @@ body.padon #main{padding-bottom:50vh}
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V29 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V30 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -598,7 +598,7 @@ function verifierEntree(c){
     });
 }
 function sortir(){
-  CODE = ''; PIN = ''; ELEVES = []; PROFS = []; PROF = ''; setSub(SUB0);
+  CODE = ''; PIN = ''; ELEVES = []; PROFS = []; PROF = ''; setSub(SUB0); choisirLangue('ar');
   montrer('pin');
 }
 
@@ -936,15 +936,145 @@ if(!HAS_GAS && 'serviceWorker' in navigator){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }
 
+/* ===== LANGUE DE L'INTERFACE DES PROFS : ar (défaut) / fr / en ===== */
+/* Le code personnel du prof donne sa matière (m) : 'en' -> anglais, 'fr' -> français, le reste -> arabe. */
+var LANG_UI = 'ar';
+var LTR_POUR_EN_FR = true;   // true = sens de lecture gauche->droite en anglais/français (mettre false pour garder le sens arabe)
+/* observations proposées quand la feuille n'a pas de colonnes de notes (3e année pour l'anglais) */
+var OBS_EN = ['Excellent', 'Good', 'Average', 'Fair', 'Needs to work harder', 'Needs support and remedial work'];
+var OBS_FR = ['Excellent', 'Bien', 'Moyen', 'Passable', 'Doit fournir plus d\'efforts', 'A besoin de soutien et de remédiation'];
+/* dictionnaire : texte arabe -> [anglais, français]. Un texte absent du dictionnaire reste en arabe. */
+var TR = {
+  'رجوع': ['Back', 'Retour'],
+  'صباح الخير': ['Good morning', 'Bonjour'],
+  'مساء الخير': ['Good afternoon', 'Bon après-midi'],
+  'أستاذة ': ['Mrs ', 'Madame '],
+  'أستاذ ': ['Mr ', 'Monsieur '],
+  'اللغة العربية': ['Arabic', 'Arabe'],
+  'اللغة الفرنسية': ['French', 'Français'],
+  'اللغة الإنجليزية': ['English', 'Anglais'],
+  'التربية البدنية': ['Physical education', 'Éducation physique'],
+  'الفصل الأول': ['First term', '1er trimestre'],
+  'الفصل الثاني': ['Second term', '2e trimestre'],
+  'الفصل الثالث': ['Third term', '3e trimestre'],
+  'حجز النقاط': ['Enter marks', 'Saisie des notes'],
+  'املأ نقاط تلاميذك وتابع تقدّمك وتقدّم زملائك': ['Fill in your pupils\' marks and follow your progress and your colleagues\'', 'Remplissez les notes de vos élèves et suivez votre avancement et celui de vos collègues'],
+  'تحميل و طباعة قوائم قسمي أو أقسامي': ['Download & print my class lists', 'Télécharger et imprimer mes listes de classes'],
+  'حمّل القائمة PDF أو اطبعها في طابعة الإدارة': ['Download the list as a PDF or print it on the office printer', 'Téléchargez la liste en PDF ou imprimez-la sur l\'imprimante de l\'administration'],
+  'تسجيل غياب تلميذ': ['Record a pupil\'s absence', 'Enregistrer l\'absence d\'un élève'],
+  'سجّل غياب اليوم، يراه كل أساتذة القسم': ['Record today\'s absences; all the teachers of the class can see them', 'Enregistrez les absences du jour ; tous les enseignants de la classe les voient'],
+  'طباعة شهادة عمل': ['Print a work certificate', 'Imprimer une attestation de travail'],
+  'اطبع شهادتك بعدد النسخ الذي تريده': ['Print your certificate in as many copies as you want', 'Imprimez votre attestation en autant d\'exemplaires que vous voulez'],
+  'كلمة من الناظر': ['A word from the principal', 'Un mot du directeur'],
+  'هذا التطبيق ثمرة اجتهاد شخصي، استغرق إنجازه وتطويره أكثر من ثلاثة أشهر من العمل والجهد، وقد أُنجز بمبادرة تطوعية لتسهيل عمل الأساتذة وتوفير وقتهم وجهدهم، دون أي مقابل مادي، وخارج نطاق المهام الوظيفية.': ['This application is the fruit of personal effort. It took more than three months of work to build and develop, and it was done as a voluntary initiative to make teachers\' work easier and save their time and effort, without any payment and outside of my official duties.', 'Cette application est le fruit d\'un effort personnel. Sa réalisation et son développement ont demandé plus de trois mois de travail ; elle a été faite à titre bénévole pour faciliter le travail des enseignants et leur faire gagner du temps et de l\'énergie, sans aucune contrepartie et en dehors des missions professionnelles.'],
+  'ويظل توفيره وصيانته مبادرة تطوعية لا التزامًا دائمًا، لذا يُرجى الاستفادة منه ما دام متاحًا، وإن تعطّل عدنا إلى الطريقة القديمة.': ['Providing and maintaining it remains a voluntary initiative, not a permanent commitment, so please make use of it while it is available; if it stops working, we will go back to the old way.', 'Sa mise à disposition et sa maintenance restent une initiative bénévole et non un engagement permanent ; profitez-en donc tant qu\'elle est disponible, et si elle tombe en panne nous reviendrons à l\'ancienne méthode.'],
+  'نسأل الله أن يجعل فيه النفع والفائدة للجميع.': ['We ask God to make it beneficial to everyone.', 'Nous demandons à Dieu qu\'elle soit utile à tous.'],
+  'تسجيل الخروج': ['Log out', 'Se déconnecter'],
+  'ملف النقاط ': ['Marks file ', 'Fichier de notes '],
+  'املأ نقاط تلاميذ أقسامك مباشرة من هاتفك؛ يُحفظ كل تغيير تلقائيًا في ملفك الخاص.': ['Enter your pupils\' marks directly from your phone; every change is saved automatically in your own file.', 'Saisissez les notes de vos élèves directement depuis votre téléphone ; chaque modification est enregistrée automatiquement dans votre fichier.'],
+  'تقدّمك في حجز النقاط': ['Your progress', 'Votre avancement'],
+  'فتح ملف النقاط': ['Open the marks file', 'Ouvrir le fichier de notes'],
+  'تقدّم زملائك في الأقسام نفسها': ['Your colleagues\' progress in the same classes', 'Avancement de vos collègues dans les mêmes classes'],
+  'للاطلاع فقط: نسبة حجز النقاط لدى الأساتذة الذين يدرّسون الأقسام نفسها.': ['For information only: percentage of marks entered by the teachers who teach the same classes.', 'À titre d\'information : pourcentage de notes saisies par les enseignants des mêmes classes.'],
+  'لا يوجد ملف': ['No file', 'Aucun fichier'],
+  'اختر القسم': ['Choose the class', 'Choisissez la classe'],
+  'اضغط على القسم (أو الأقسام) الذي تريده، ثم اختر: تحميل PDF على هاتفك، أو طباعة.': ['Tap the class (or classes) you want, then choose: download a PDF on your phone, or print.', 'Touchez la classe (ou les classes) voulue, puis choisissez : télécharger un PDF sur votre téléphone, ou imprimer.'],
+  '⬇ تحميل القائمة PDF': ['⬇ Download the list (PDF)', '⬇ Télécharger la liste (PDF)'],
+  'تحميل القائمة PDF': ['Download the list (PDF)', 'Télécharger la liste (PDF)'],
+  'الطباعة في المدرسة': ['Printing at school', 'Impression à l\'école'],
+  'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها عند مكتب الناظر.': ['When you press “Print”, the sheet is ready on the administration printer, at the principal\'s office.', 'Quand vous appuyez sur « Imprimer », la feuille est prête dans l\'imprimante de l\'administration, au bureau du directeur.'],
+  'عدد النسخ': ['Number of copies', 'Nombre d\'exemplaires'],
+  'طباعة بدون ختم': ['Print without stamp', 'Imprimer sans cachet'],
+  'طباعة مع ختم الناظر': ['Print with the principal\'s stamp', 'Imprimer avec le cachet du directeur'],
+  'غياب اليوم': ['Today\'s absences', 'Absences du jour'],
+  'اختر القسم ثم التلميذ الغائب. يظهر الغياب لكل أساتذة القسم نفسه، ويُمسح تلقائيًا في اليوم الموالي (إن بقي غائبًا سجّله من جديد).': ['Choose the class, then the absent pupil. The absence is visible to all the teachers of the same class and is erased automatically the next day (if the pupil is still absent, record it again).', 'Choisissez la classe puis l\'élève absent. L\'absence est visible par tous les enseignants de la même classe et s\'efface automatiquement le lendemain (si l\'élève reste absent, enregistrez-le à nouveau).'],
+  'تسجيل الغياب': ['Record absence', 'Enregistrer l\'absence'],
+  'الغائبون اليوم': ['Absent today', 'Absents aujourd\'hui'],
+  'تحديث': ['Refresh', 'Actualiser'],
+  'شهادة العمل الخاصة بك': ['Your work certificate', 'Votre attestation de travail'],
+  'ستُطبع الشهادة في المدرسة باسمك، اختر عدد النسخ ثم اضغط «طباعة».': ['The certificate will be printed at school in your name; choose the number of copies, then press “Print”.', 'L\'attestation sera imprimée à l\'école à votre nom ; choisissez le nombre d\'exemplaires puis appuyez sur « Imprimer ».'],
+  'الأستاذ(ة)': ['Teacher', 'Enseignant(e)'],
+  'طباعة': ['Print', 'Imprimer'],
+  'تعذّر الاتصال، حاول مرة أخرى': ['Connection failed, please try again', 'Connexion impossible, réessayez'],
+  'تعذّر تحميل القائمة': ['Could not load the list', 'Impossible de charger la liste'],
+  'نسبة الغياب خلال الشهر الحالي': ['Absence rate this month', 'Taux d\'absence ce mois-ci'],
+  'اختر التلميذ…': ['Choose the pupil…', 'Choisissez l\'élève…'],
+  'لا يوجد غائبون مسجَّلون اليوم': ['No absences recorded today', 'Aucune absence enregistrée aujourd\'hui'],
+  '✕ إلغاء': ['✕ Cancel', '✕ Annuler'],
+  'اختر التلميذ أولًا': ['Choose the pupil first', 'Choisissez d\'abord l\'élève'],
+  'تم إرسال الطلب، ستجد الشهادة في طابعة الإدارة ✓': ['Request sent, you will find the certificate on the administration printer ✓', 'Demande envoyée, vous trouverez l\'attestation dans l\'imprimante de l\'administration ✓'],
+  'تعذّر إرسال الطلب': ['Could not send the request', 'Impossible d\'envoyer la demande'],
+  '...جارٍ فتح الملف': ['Opening the file...', 'Ouverture du fichier...'],
+  'اختر قسمًا واحدًا على الأقل': ['Choose at least one class', 'Choisissez au moins une classe'],
+  'تم إرسال أمر الطباعة إلى المدرسة ✓': ['Print order sent to the school ✓', 'Ordre d\'impression envoyé à l\'école ✓'],
+  'أُرسلت بعض القوائم فقط': ['Only some of the lists were sent', 'Seules certaines listes ont été envoyées'],
+  '...جارٍ إعداد الملف': ['Preparing the file...', 'Préparation du fichier...'],
+  'تم تحميل الملف ✓': ['File downloaded ✓', 'Fichier téléchargé ✓'],
+  'تعذّر إعداد القائمة، حاول مرة أخرى': ['Could not prepare the list, please try again', 'Impossible de préparer la liste, réessayez'],
+  'الرمز غير صحيح': ['Incorrect code', 'Code incorrect'],
+  'تم حظر المحاولات لمدة 15 دقيقة': ['Attempts blocked for 15 minutes', 'Tentatives bloquées pendant 15 minutes'],
+  'لم يُعثر على ملف النقاط الخاص بك': ['Your marks file was not found', 'Votre fichier de notes est introuvable'],
+  'مجلد الملفات غير موجود في Google Drive': ['The files folder was not found in Google Drive', 'Le dossier des fichiers est introuvable dans Google Drive'],
+  'حدث خطأ، حاول مرة أخرى': ['An error occurred, please try again', 'Une erreur s\'est produite, réessayez'],
+  /* écran de saisie des notes */
+  'تقدّمك': ['Your progress', 'Votre avancement'],
+  'القسم: ': ['Class: ', 'Classe : '],
+  '🔢 العودة إلى اللوحة السريعة': ['🔢 Back to the quick keypad', '🔢 Retour au clavier rapide'],
+  '⌨️ الكتابة بلوحة المفاتيح': ['⌨️ Type with the keyboard', '⌨️ Saisir au clavier'],
+  'انتقلت إلى مادة: ': ['Moved to subject: ', 'Passage à la matière : '],
+  'أنهيت جميع المواد ✓': ['You have finished all subjects ✓', 'Vous avez terminé toutes les matières ✓'],
+  'الملاحظة': ['Remark', 'Observation'],
+  'اختر الملاحظة أو اكتبها': ['Choose a remark or type one', 'Choisissez une observation ou écrivez-la'],
+  '💡 اقتراح: ': ['💡 Suggestion: ', '💡 Suggestion : '],
+  ' — اضغط للتأكيد': [' — tap to confirm', ' — touchez pour confirmer'],
+  '✕ مسح': ['✕ Clear', '✕ Effacer'],
+  '✍️ كتابة ملاحظة': ['✍️ Write a remark', '✍️ Écrire une observation'],
+  'تخطّي ↓': ['Skip ↓', 'Passer ↓'],
+  'الرجاء إدخال نقطة بين 0 و ': ['Please enter a mark between 0 and ', 'Veuillez saisir une note entre 0 et '],
+  '✓ تم الحفظ': ['✓ Saved', '✓ Enregistré'],
+  '...جارٍ الحفظ': ['Saving...', 'Enregistrement...'],
+  '⚠ لم يُحفظ — اضغط للمحاولة': ['⚠ Not saved — tap to retry', '⚠ Non enregistré — touchez pour réessayer'],
+  'هناك تغييرات لم تُحفظ بعد. هل تريد الخروج؟': ['Some changes have not been saved yet. Do you want to leave?', 'Certaines modifications ne sont pas encore enregistrées. Voulez-vous quitter ?'],
+  /* intitulés de colonnes de notes (lus dans le fichier Excel) : à compléter si une colonne reste en arabe */
+  'التعبير والتواصل الشفهي /10': ['Oral expression and communication /10', 'Expression et communication orales /10'],
+  'القراءة و المحفوظات /10': ['Reading and recitation /10', 'Lecture et récitation /10'],
+  'الإنتاج الكتابي /10': ['Written production /10', 'Production écrite /10'],
+  'علامة الإختبار /10': ['Test mark /10', 'Note de l\'examen /10']
+};
+function T(s){
+  if(LANG_UI === 'ar') return s;
+  var e = TR[s];
+  return e ? e[LANG_UI === 'en' ? 0 : 1] : s;
+}
+/* appelée à chaque affichage de l'espace prof (langue du prof) et à chaque retour à l'arabe */
+function choisirLangue(m){
+  LANG_UI = (m === 'en' || m === 'fr') ? m : 'ar';
+  var mn = document.querySelector('main');
+  mn.dir = (LANG_UI !== 'ar' && LTR_POUR_EN_FR) ? 'ltr' : 'rtl';
+  mn.lang = LANG_UI;
+  trStatique();
+}
+/* textes écrits directement dans le HTML de l'écran de saisie (bouton retour, « تقدّمك ») */
+function trStatique(){
+  var w = document.createTreeWalker($('notes'), NodeFilter.SHOW_TEXT), n, l = [];
+  while((n = w.nextNode())) l.push(n);
+  l.forEach(function(x){
+    var t = x.nodeValue.replace(/^\s+|\s+$/g, '');
+    if(x._ar === undefined){ if(!TR.hasOwnProperty(t)) return; x._ar = x.nodeValue; }
+    var ar = x._ar.replace(/^\s+|\s+$/g, '');
+    x.nodeValue = x._ar.replace(ar, T(ar));
+  });
+}
+
 /* ===== ESPACE PROFS (code 2027) ===== */
 var PROF = '', PIN = '';
 
 function messageErreur(e){
-  if(e === 'faux') return 'الرمز غير صحيح';
-  if(e === 'bloque') return 'تم حظر المحاولات لمدة 15 دقيقة';
-  if(e === 'aucun_fichier') return 'لم يُعثر على ملف النقاط الخاص بك';
-  if(e === 'aucun_dossier') return 'مجلد الملفات غير موجود في Google Drive';
-  return 'حدث خطأ، حاول مرة أخرى';
+  if(e === 'faux') return T('الرمز غير صحيح');
+  if(e === 'bloque') return T('تم حظر المحاولات لمدة 15 دقيقة');
+  if(e === 'aucun_fichier') return T('لم يُعثر على ملف النقاط الخاص بك');
+  if(e === 'aucun_dossier') return T('مجلد الملفات غير موجود في Google Drive');
+  return T('حدث خطأ، حاول مرة أخرى');
 }
 
 /* ---- avancement ---- */
@@ -1051,11 +1181,11 @@ function obsAuto(n, max){
 }
 function derniere(fe){ return fe.cols.length - 1; }
 /* prof de sport : un onglet par classe -> on affiche le nom de la classe (pas le nom de la feuille) */
-function libFeuille(fe){ return (estSport() && fe.cl) ? fe.cl : fe.nom; }
+function libFeuille(fe){ return (estSport() && fe.cl) ? fe.cl : T(fe.nom); }
 function majClasseLabel(){
   var fe = NT && NT.feuilles[FI]; if(!fe) return;
   var c = fe.cl || NT.classe;
-  $('nclasse').textContent = c ? ('القسم: ' + c) : '';
+  $('nclasse').textContent = c ? (T('القسم: ') + c) : '';
 }
 function autoDe(fe, lg){
   if(!fe.cols.length) return '';
@@ -1146,12 +1276,12 @@ function majPad(){
   P.innerHTML = '';
   if(c.mode === 'obs'){
     var go = el('div', 'pad-o');
-    (estSport() ? OBS_SPORT : OBS_PRE).forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
+    (estSport() ? OBS_SPORT : (LANG_UI === 'en' ? OBS_EN : (LANG_UI === 'fr' ? OBS_FR : OBS_PRE))).forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
     P.appendChild(go);
     var to = el('div', 'pad-t');
-    to.appendChild(pk('✕ مسح', '', function(){ c.obs.value = ''; c.lg.o = ''; marquer(c.fe, c.lg); majProg(); }));
-    to.appendChild(pk('✍️ كتابة ملاحظة', '', function(){ KB = true; dessinerFeuille(); setTimeout(function(){ var l = document.querySelectorAll('#nliste .io'); if(l[c.i]) l[c.i].focus(); }, 50); }));
-    to.appendChild(pk('تخطّي ↓', '', function(){ c.suivant(c.i, -1); }));
+    to.appendChild(pk(T('✕ مسح'), '', function(){ c.obs.value = ''; c.lg.o = ''; marquer(c.fe, c.lg); majProg(); }));
+    to.appendChild(pk(T('✍️ كتابة ملاحظة'), '', function(){ KB = true; dessinerFeuille(); setTimeout(function(){ var l = document.querySelectorAll('#nliste .io'); if(l[c.i]) l[c.i].focus(); }, 50); }));
+    to.appendChild(pk(T('تخطّي ↓'), '', function(){ c.suivant(c.i, -1); }));
     P.appendChild(to);
     P.hidden = false; document.body.classList.add('padon'); return;
   }
@@ -1170,8 +1300,8 @@ function majPad(){
   }
   P.appendChild(g);
   var t = el('div', 'pad-t');
-  t.appendChild(pk('✕ مسح', '', function(){ c.inp.value = ''; surNote(c.fe, c.lg, c.j, c.inp, c.obs); }));
-  t.appendChild(pk('تخطّي ↓', '', function(){ c.suivant(c.i, c.j); }));
+  t.appendChild(pk(T('✕ مسح'), '', function(){ c.inp.value = ''; surNote(c.fe, c.lg, c.j, c.inp, c.obs); }));
+  t.appendChild(pk(T('تخطّي ↓'), '', function(){ c.suivant(c.i, c.j); }));
   if(estSport()) t.appendChild(pk('غ.م', 'gmk', function(){ c.gm(); }));
   P.appendChild(t);
   P.hidden = false; document.body.classList.add('padon');
@@ -1197,7 +1327,7 @@ function dessinerFeuille(){
   var fe = NT.feuilles[FI], box = $('nliste'), refs = [];
   box.innerHTML = '';
   PADCTX = null; majPad();
-  var kb = el('button', 'kbt'); kb.type = 'button'; kb.textContent = KB ? '🔢 العودة إلى اللوحة السريعة' : '⌨️ الكتابة بلوحة المفاتيح';
+  var kb = el('button', 'kbt'); kb.type = 'button'; kb.textContent = T(KB ? '🔢 العودة إلى اللوحة السريعة' : '⌨️ الكتابة بلوحة المفاتيح');
   kb.onclick = function(){ KB = !KB; dessinerFeuille(); }; box.appendChild(kb);
   if(estSport()){ var ns = el('div', 'nsport'); ns.textContent = 'ملاحظة: التلميذ المعفى من ممارسة الرياضة، اكتب له «غ.م» بدل النقطة (أو اضغط على زر «غ.م» بجانب اسمه).'; box.appendChild(ns); }
   function suivant(i, j){
@@ -1207,7 +1337,7 @@ function dessinerFeuille(){
     if(nx){ nx.focus(); try{ nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} return; }
     if(FI + 1 < NT.feuilles.length){
       $('tabs').children[FI + 1].click();
-      toast((estSport() ? 'انتقلت إلى القسم: ' : 'انتقلت إلى مادة: ') + libFeuille(NT.feuilles[FI]));
+      toast(estSport() ? 'انتقلت إلى القسم: ' + libFeuille(NT.feuilles[FI]) : T('انتقلت إلى مادة: ') + libFeuille(NT.feuilles[FI]));
       var all = document.querySelectorAll('#nliste ' + (NT.feuilles[FI].cols.length ? 'input.in' : 'input.io')), t = null;
       for(var k = 0; k < all.length; k++){ if(all[k].value === ''){ t = all[k]; break; } }
       t = t || all[0]; if(t) t.focus();
@@ -1228,7 +1358,7 @@ function dessinerFeuille(){
     var g = el('div', 'ng ' + (fe.cols.length === 1 ? 'g1' : 'gn')), ins = [];
     fe.cols.forEach(function(c, j){
       var w = el('label', 'nf'), l = el('span', 'nl'), inp = el('input', 'in');
-      l.textContent = c.l;
+      l.textContent = T(c.l);
       inp.type = 'text'; inp.setAttribute('inputmode', KB ? 'decimal' : 'none'); inp.setAttribute('autocomplete', 'off');
       inp.value = lg.v[j];
       if(lg.v[j] !== '') inp.classList.add('rempli');
@@ -1236,7 +1366,7 @@ function dessinerFeuille(){
       ins.push(inp);
     });
     var obs = el('input', 'io');
-    obs.type = 'text'; obs.placeholder = 'الملاحظة'; obs.setAttribute('autocomplete', 'off'); obs.maxLength = 150;
+    obs.type = 'text'; obs.placeholder = T('الملاحظة'); obs.setAttribute('autocomplete', 'off'); obs.maxLength = 150;
     obs.value = lg.o;
     g.appendChild(obs);
     var sg = el('button', 'sug'); sg.type = 'button'; sg.hidden = true;
@@ -1251,7 +1381,7 @@ function dessinerFeuille(){
         majPad();
         if(KB && inp.value === ''){
           var s = suggestion(fe, j);
-          if(s !== null){ sg.textContent = '💡 اقتراح: ' + s + ' — اضغط للتأكيد'; sg._v = s; sg._j = j; sg.hidden = false; }
+          if(s !== null){ sg.textContent = T('💡 اقتراح: ') + s + T(' — اضغط للتأكيد'); sg._v = s; sg._j = j; sg.hidden = false; }
         }
       });
       inp.addEventListener('input', function(){
@@ -1293,7 +1423,7 @@ function dessinerFeuille(){
     sg.addEventListener('mousedown', function(e){ e.preventDefault(); });
     sg.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive: false });
     if(!fe.cols.length){
-      obs.placeholder = 'اختر الملاحظة أو اكتبها'; obs.setAttribute('inputmode', KB ? 'text' : 'none');
+      obs.placeholder = T('اختر الملاحظة أو اكتبها'); obs.setAttribute('inputmode', KB ? 'text' : 'none');
       obs.addEventListener('focus', function(){
         cacherSug(); PADCTX = { mode: 'obs', fe: fe, i: i, lg: lg, obs: obs, suivant: suivant }; majPad();
       });
@@ -1330,7 +1460,7 @@ function surNote(fe, lg, j, inp, obs){
   var ok = raw === '' || (/^\d{1,2}(\.\d{0,2})?$/.test(raw) && Number(raw) <= max);
   if(!ok){
     inp.classList.add('bad');
-    toast('الرجاء إدخال نقطة بين 0 و ' + max);
+    toast(T('الرجاء إدخال نقطة بين 0 و ') + max);
     return;
   }
   inp.classList.remove('bad');
@@ -1355,7 +1485,7 @@ function marquer(fe, lg){
 function statut(s){
   var e = $('sv');
   e.className = 'sv ' + s;
-  e.textContent = s === 'ok' ? '✓ تم الحفظ' : (s === 'save' ? '...جارٍ الحفظ' : '⚠ لم يُحفظ — اضغط للمحاولة');
+  e.textContent = T(s === 'ok' ? '✓ تم الحفظ' : (s === 'save' ? '...جارٍ الحفظ' : '⚠ لم يُحفظ — اضغط للمحاولة'));
 }
 function enAttente(){ return ENVOI || Object.keys(DIRTY).length > 0; }
 
@@ -1392,7 +1522,7 @@ function envoyer(){
 }
 
 function quitterNotes(){
-  if(enAttente() && !confirm('هناك تغييرات لم تُحفظ بعد. هل تريد الخروج؟')) return;
+  if(enAttente() && !confirm(T('هناك تغييرات لم تُحفظ بعد. هل تريد الخروج؟'))) return;
   fermerNotes();
 }
 function fermerNotes(){
@@ -1417,7 +1547,7 @@ window.addEventListener('beforeunload', function(e){
 
 var TT = null;
 function toast(t){
-  var e = $('toast'); e.textContent = t; e.style.display = 'block';
+  var e = $('toast'); e.textContent = T(t); e.style.display = 'block';
   clearTimeout(TT); TT = setTimeout(function(){ e.style.display = 'none'; }, 2200);
 }
 
@@ -1428,30 +1558,30 @@ var MATS = { ar:'اللغة العربية', fr:'اللغة الفرنسية', e
 function setSub(t){ $('sub').textContent = t; }
 function salut(){
   var hh; try{ hh = new Date(new Date().toLocaleString('en-US', { timeZone:'Africa/Algiers' })).getHours(); }catch(e){ hh = new Date().getHours(); }
-  return hh < 12 ? 'صباح الخير' : 'مساء الخير';
+  return T(hh < 12 ? 'صباح الخير' : 'مساء الخير');
 }
 function bloc(parent, titre, desc){
   var b = el('div', 'bloc'), t = el('h3'), p = el('p', 'bdesc');
-  t.textContent = titre; p.textContent = desc; b.appendChild(t); b.appendChild(p); parent.appendChild(b); return b;
+  t.textContent = T(titre); p.textContent = T(desc); b.appendChild(t); b.appendChild(p); parent.appendChild(b); return b;
 }
 function barre(p){ var pg = el('div', 'pg'), i = el('i'); i.style.width = p + '%'; pg.appendChild(i); return pg; }
 function ligneProf(n, m, p, s){
   var row = el('div', 'pr ' + (s === 'nofile' ? 'gris' : s)), a = el('span'), t = el('span');
-  a.textContent = n + ' · ' + MATS[m];
-  t.textContent = s === 'nofile' ? 'لا يوجد ملف' : (s === 'vert' ? '✓ 100%' : p + '%');
+  a.textContent = n + ' · ' + T(MATS[m]);
+  t.textContent = s === 'nofile' ? T('لا يوجد ملف') : (s === 'vert' ? '✓ 100%' : p + '%');
   row.appendChild(a); row.appendChild(t); return row;
 }
 function rub(parent, ico, cls, titre, desc, fn){
   var b = el('button', 'rub'); b.type = 'button';
   var i = el('span', 'ei ' + cls), t = el('span'), x = el('b'), s = el('small');
-  i.textContent = ico; x.textContent = titre; s.textContent = desc; t.appendChild(x); t.appendChild(s);
+  i.textContent = ico; x.textContent = T(titre); s.textContent = T(desc); t.appendChild(x); t.appendChild(s);
   b.appendChild(i); b.appendChild(t); b.onclick = fn; parent.appendChild(b); return b;
 }
 function sous(id, ico, titre, back){
   var s = $(id); s.innerHTML = '';
-  var r = el('button', 'retour'); r.type = 'button'; r.innerHTML = '<svg><use href="#i-back"/></svg> رجوع';
+  var r = el('button', 'retour'); r.type = 'button'; r.innerHTML = '<svg><use href="#i-back"/></svg> ' + T('رجوع');
   r.onclick = function(){ montrer(back || 'prof'); if(back === 'dir') majEtat(); }; s.appendChild(r);
-  var t = el('h2'); t.style.margin = '6px 0 14px'; t.textContent = ico + ' ' + titre; s.appendChild(t);
+  var t = el('h2'); t.style.margin = '6px 0 14px'; t.textContent = ico + ' ' + T(titre); s.appendChild(t);
   return s;
 }
 function copiesBtns(get, set){
@@ -1464,35 +1594,35 @@ function copiesBtns(get, set){
   return cp;
 }
 function afficherProf(d){
-  ESP = d; MODEUI = 'prof';
+  ESP = d; MODEUI = 'prof'; choisirLangue(d.m);
   var keep = SELP; SELP = {}; d.cl.forEach(function(c){ SELP[c] = !!keep[c]; });
   setSub('فضاء الأستاذ(ة): ملفاتك ونقاطك وقوائم أقسامك');
   var h = $('prof'); h.innerHTML = '';
   var g = el('div', 'greet'), gh = el('div', 'gh'), gs = el('div', 'gs');
-  gh.textContent = salut() + '، ' + (d.f ? 'أستاذة ' : 'أستاذ ') + d.pre;
-  gs.textContent = MATS[d.m] + ' · ' + d.cl.join(' ، ');
+  gh.textContent = salut() + (LANG_UI === 'ar' ? '، ' : ', ') + T(d.f ? 'أستاذة ' : 'أستاذ ') + d.pre;
+  gs.textContent = T(MATS[d.m]) + ' · ' + d.cl.join(LANG_UI === 'ar' ? ' ، ' : ', ');
   g.appendChild(gh); g.appendChild(gs); h.appendChild(g);
   var gr = el('div', 'grid'); h.appendChild(gr);
-  rub(gr, '📝', 'e-vert', 'حجز النقاط', 'املأ نقاط تلاميذك وتابع تقدّمك وتقدّم زملائك' + (d.s === 'nofile' ? '' : ' · ' + d.p + '%'), function(){ montrer('rnotes'); });
+  rub(gr, '📝', 'e-vert', 'حجز النقاط', T('املأ نقاط تلاميذك وتابع تقدّمك وتقدّم زملائك') + (d.s === 'nofile' ? '' : ' · ' + d.p + '%'), function(){ montrer('rnotes'); });
   rub(gr, '🖨️', 'e-bleu', 'تحميل و طباعة قوائم قسمي أو أقسامي', 'حمّل القائمة PDF أو اطبعها في طابعة الإدارة', function(){ montrer('rlistes'); });
   rub(gr, '🤒', 'e-rose', 'تسجيل غياب تلميذ', 'سجّل غياب اليوم، يراه كل أساتذة القسم', function(){ montrer('rabs'); chargerAbs(); });
   rub(gr, '💼', 'e-or', 'طباعة شهادة عمل', 'اطبع شهادتك بعدد النسخ الذي تريده', function(){ montrer('rattest'); });
-  var av = el('div', 'avis'), ab = el('b'); ab.textContent = 'كلمة من الناظر'; av.appendChild(ab);
+  var av = el('div', 'avis'), ab = el('b'); ab.textContent = T('كلمة من الناظر'); av.appendChild(ab);
   ['هذا التطبيق ثمرة اجتهاد شخصي، استغرق إنجازه وتطويره أكثر من ثلاثة أشهر من العمل والجهد، وقد أُنجز بمبادرة تطوعية لتسهيل عمل الأساتذة وتوفير وقتهم وجهدهم، دون أي مقابل مادي، وخارج نطاق المهام الوظيفية.',
    'ويظل توفيره وصيانته مبادرة تطوعية لا التزامًا دائمًا، لذا يُرجى الاستفادة منه ما دام متاحًا، وإن تعطّل عدنا إلى الطريقة القديمة.',
-   'نسأل الله أن يجعل فيه النفع والفائدة للجميع.'].forEach(function(t){ var p = el('p'); p.textContent = t; av.appendChild(p); });
+   'نسأل الله أن يجعل فيه النفع والفائدة للجميع.'].forEach(function(t){ var p = el('p'); p.textContent = T(t); av.appendChild(p); });
   h.appendChild(av);
-  var o = el('button', 'lien'); o.type = 'button'; o.style.marginTop = '10px'; o.textContent = 'تسجيل الخروج'; o.onclick = sortir; h.appendChild(o);
+  var o = el('button', 'lien'); o.type = 'button'; o.style.marginTop = '10px'; o.textContent = T('تسجيل الخروج'); o.onclick = sortir; h.appendChild(o);
 
   /* rubrique 1 : حجز النقاط */
   var s1 = sous('rnotes', '📝', 'حجز النقاط');
   if(d.m === 'sp'){ var ns = el('div', 'nsport'); ns.textContent = 'ملاحظة خاصة بأستاذ التربية البدنية: بالنسبة للتلاميذ المعفيين من ممارسة الرياضة، اكتب «غ.م» بدل النقطة.'; s1.appendChild(ns); }
-  var n = bloc(s1, 'ملف النقاط ' + (d.tri ? '(' + d.tri + ')' : ''), 'املأ نقاط تلاميذ أقسامك مباشرة من هاتفك؛ يُحفظ كل تغيير تلقائيًا في ملفك الخاص.');
+  var n = bloc(s1, T('ملف النقاط ') + (d.tri ? '(' + T(d.tri) + ')' : ''), 'املأ نقاط تلاميذ أقسامك مباشرة من هاتفك؛ يُحفظ كل تغيير تلقائيًا في ملفك الخاص.');
   var r = el('div', 'resume'), a = el('span'), pb = el('b');
-  a.textContent = 'تقدّمك في حجز النقاط'; pb.textContent = d.s === 'nofile' ? '—' : d.p + '%';
+  a.textContent = T('تقدّمك في حجز النقاط'); pb.textContent = d.s === 'nofile' ? '—' : d.p + '%';
   r.appendChild(a); r.appendChild(pb); n.appendChild(r); n.appendChild(barre(d.s === 'nofile' ? 0 : d.p));
   var bn = el('button', 'go'); bn.id = 'btnnotes'; bn.type = 'button'; bn.style.marginTop = '14px';
-  bn.textContent = 'فتح ملف النقاط'; bn.onclick = ouvrirMesNotes; n.appendChild(bn);
+  bn.textContent = T('فتح ملف النقاط'); bn.onclick = ouvrirMesNotes; n.appendChild(bn);
   if(d.col && d.col.length){
     var c = bloc(s1, 'تقدّم زملائك في الأقسام نفسها', 'للاطلاع فقط: نسبة حجز النقاط لدى الأساتذة الذين يدرّسون الأقسام نفسها.');
     d.cl.forEach(function(cn){
@@ -1513,14 +1643,14 @@ function afficherProf(d){
     ch.appendChild(x);
   });
   l.appendChild(ch);
-  var bp = el('button', 'go'); bp.type = 'button'; bp.textContent = '⬇ تحميل القائمة PDF'; bp.onclick = function(){ telechargerPdf(bp); };
+  var bp = el('button', 'go'); bp.type = 'button'; bp.textContent = T('⬇ تحميل القائمة PDF'); bp.onclick = function(){ telechargerPdf(bp); };
   l.appendChild(bp);
   var l2 = bloc(s2, 'الطباعة في المدرسة', 'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها عند مكتب الناظر.');
-  var lb = el('p', 'lab'); lb.textContent = 'عدد النسخ'; l2.appendChild(lb);
+  var lb = el('p', 'lab'); lb.textContent = T('عدد النسخ'); l2.appendChild(lb);
   l2.appendChild(copiesBtns(function(){ return COP_P; }, function(k){ COP_P = k; }));
   var dg = el('div', 'deuxgo');
   [['طباعة بدون ختم', 0], ['طباعة مع ختم الناظر', 1]].forEach(function(z){
-    var x = el('button', 'go' + (z[1] ? ' cach' : '')); x.type = 'button'; x.textContent = z[0];
+    var x = el('button', 'go' + (z[1] ? ' cach' : '')); x.type = 'button'; x.textContent = T(z[0]);
     x.onclick = function(){ imprimerMesClasses(z[1], x); }; dg.appendChild(x);
   });
   l2.appendChild(dg);
@@ -1532,18 +1662,18 @@ function afficherProf(d){
   var sc = el('select', 'sel'); sc.id = 'abscl'; sc.onchange = chargerAbs;
   d.cl.forEach(function(c){ var o = el('option'); o.value = c; o.textContent = c; sc.appendChild(o); });
   var se = el('select', 'sel'); se.id = 'abseleve';
-  var bj = el('button', 'go'); bj.type = 'button'; bj.textContent = 'تسجيل الغياب'; bj.onclick = function(){ majAbsServeur(1, $('abseleve').value, bj); };
-  var ll = el('div', 'chd'); ll.textContent = 'الغائبون اليوم'; var li = el('div'); li.id = 'abslist';
-  var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث'; rf.onclick = chargerAbs;
+  var bj = el('button', 'go'); bj.type = 'button'; bj.textContent = T('تسجيل الغياب'); bj.onclick = function(){ majAbsServeur(1, $('abseleve').value, bj); };
+  var ll = el('div', 'chd'); ll.textContent = T('الغائبون اليوم'); var li = el('div'); li.id = 'abslist';
+  var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = T('تحديث'); rf.onclick = chargerAbs;
   [sc, se, bj, ll, li, rf].forEach(function(x){ ab.appendChild(x); });
 
   /* rubrique 3 : شهادة عمل */
   var s3 = sous('rattest', '💼', 'طباعة شهادة عمل');
   var w = bloc(s3, 'شهادة العمل الخاصة بك', 'ستُطبع الشهادة في المدرسة باسمك، اختر عدد النسخ ثم اضغط «طباعة».');
-  var fi = el('div', 'fiche'), fs = el('small'), fb = el('b'); fs.textContent = 'الأستاذ(ة)'; fb.textContent = d.nom; fi.appendChild(fs); fi.appendChild(fb); w.appendChild(fi);
-  var lb2 = el('p', 'lab'); lb2.textContent = 'عدد النسخ'; w.appendChild(lb2);
+  var fi = el('div', 'fiche'), fs = el('small'), fb = el('b'); fs.textContent = T('الأستاذ(ة)'); fb.textContent = d.nom; fi.appendChild(fs); fi.appendChild(fb); w.appendChild(fi);
+  var lb2 = el('p', 'lab'); lb2.textContent = T('عدد النسخ'); w.appendChild(lb2);
   w.appendChild(copiesBtns(function(){ return COP_A; }, function(k){ COP_A = k; }));
-  var ba = el('button', 'go'); ba.type = 'button'; ba.textContent = 'طباعة'; ba.onclick = function(){ imprimerAttest(ba); }; w.appendChild(ba);
+  var ba = el('button', 'go'); ba.type = 'button'; ba.textContent = T('طباعة'); ba.onclick = function(){ imprimerAttest(ba); }; w.appendChild(ba);
 }
 var COP_A = 1;
 function chargerAbs(){
@@ -1553,16 +1683,16 @@ function majAbs(r){
   if(!r){ toast('تعذّر تحميل القائمة'); return; }
   var st = $('absstat'); st.innerHTML = '';
   var t = el('span'), b = el('b'), j = el('span');
-  t.textContent = 'نسبة الغياب خلال الشهر الحالي'; b.textContent = r.pct + '%'; j.textContent = 'محسوبة على ' + r.jours + ' يوم دراسي';
+  t.textContent = T('نسبة الغياب خلال الشهر الحالي'); b.textContent = r.pct + '%'; j.textContent = (LANG_UI === 'en' ? 'based on ' + r.jours + ' school days' : (LANG_UI === 'fr' ? 'calculé sur ' + r.jours + ' jours de classe' : 'محسوبة على ' + r.jours + ' يوم دراسي'));
   st.appendChild(t); st.appendChild(b); st.appendChild(j);
   var se = $('abseleve'); se.innerHTML = '';
-  var p = el('option'); p.value = ''; p.textContent = 'اختر التلميذ…'; se.appendChild(p);
+  var p = el('option'); p.value = ''; p.textContent = T('اختر التلميذ…'); se.appendChild(p);
   r.eleves.forEach(function(n){ if(r.abs.indexOf(n) === -1){ var o = el('option'); o.value = n; o.textContent = n; se.appendChild(o); } });
   var li = $('abslist'); li.innerHTML = '';
-  if(!r.abs.length){ var v = el('p', 'bdesc'); v.textContent = 'لا يوجد غائبون مسجَّلون اليوم'; li.appendChild(v); }
+  if(!r.abs.length){ var v = el('p', 'bdesc'); v.textContent = T('لا يوجد غائبون مسجَّلون اليوم'); li.appendChild(v); }
   r.abs.forEach(function(n){
     var row = el('div', 'pr rouge'), a = el('span'), x = el('button', 'dl');
-    a.textContent = n; x.type = 'button'; x.textContent = '✕ إلغاء'; x.onclick = function(){ majAbsServeur(0, n, x); };
+    a.textContent = n; x.type = 'button'; x.textContent = T('✕ إلغاء'); x.onclick = function(){ majAbsServeur(0, n, x); };
     row.appendChild(a); row.appendChild(x); li.appendChild(row);
   });
 }
@@ -1579,8 +1709,8 @@ function imprimerAttest(btn){
           function(){ btn.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 function ouvrirMesNotes(){
-  var b = $('btnnotes'); b.disabled = true; b.textContent = '...جارٍ فتح الملف';
-  function fin(){ b.disabled = false; b.textContent = 'فتح ملف النقاط'; }
+  var b = $('btnnotes'); b.disabled = true; b.textContent = T('...جارٍ فتح الملف');
+  function fin(){ b.disabled = false; b.textContent = T('فتح ملف النقاط'); }
   appel({ action: 'ouvrir_notes', code: CODE, prof: '', pin: PIN })
     .then(function(r){ fin(); if(!r || r.err){ toast(messageErreur(r && r.err)); return; } ouvrirFichier(r); },
           function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
@@ -1655,8 +1785,8 @@ function enregistrer(blob, nom){
 }
 function telechargerPdf(btn){
   var cs = choisies(); if(!cs.length){ toast('اختر قسمًا واحدًا على الأقل'); return; }
-  btn.disabled = true; btn.textContent = '...جارٍ إعداد الملف';
-  function fin(){ btn.disabled = false; btn.textContent = 'تحميل القائمة PDF'; }
+  btn.disabled = true; btn.textContent = T('...جارٍ إعداد الملف');
+  function fin(){ btn.disabled = false; btn.textContent = T('تحميل القائمة PDF'); }
   var pages = [];
   (window.document.fonts ? document.fonts.load('700 26px Tajawal', 'ابج').catch(function(){}) : Promise.resolve())
     .then(function(){
@@ -1734,7 +1864,7 @@ function imprimerP1(btn){
 /* ===== TABLEAU DE BORD DU DIRECTEUR (code 6280) ===== */
 var OUVERTS = {};
 function afficherDir(d){
-  MODEUI = 'dir'; setSub('لوحة المتابعة · الإدارة');
+  MODEUI = 'dir'; choisirLangue('ar'); setSub('لوحة المتابعة · الإدارة');
   var h = $('dir'); h.innerHTML = '';
   var g = el('div', 'greet'), gh = el('div', 'gh'), gs = el('div', 'gs');
   gh.textContent = salut() + '، سيدي الناظر'; gs.textContent = 'لوحة المتابعة الخاصة بالإدارة';
