@@ -252,6 +252,10 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 body.padon #main{padding-bottom:50vh}
 .kbt{display:block;margin:0 0 10px auto;border:1.5px solid var(--bord);background:#fff;border-radius:14px;padding:8px 14px;font-size:14px;font-weight:700;color:var(--mut);font-family:inherit}
 .pad-o{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p1m{display:flex;gap:10px;align-items:baseline;font-size:14px;line-height:1.7;padding:5px 0;border-top:1px solid var(--ligne)}
+.p1m b{flex:none;width:112px;color:var(--vert);font-weight:800}
+.p1m.vide span{color:#a42222}
+.p1b{font-size:12px;color:var(--mut);font-weight:400;margin-inline-start:auto;direction:ltr}
 .pad-o .pk{font-size:17px;padding:14px 6px;line-height:1.5;background:#e6f4ea;border-color:#1f6b4f;color:#14503a}
 </style>
 </head>
@@ -389,6 +393,7 @@ body.padon #main{padding-bottom:50vh}
   <div id="dabs" class="screen"></div>
   <div id="dstat" class="screen"></div>
   <div id="dir" class="screen"></div>
+  <div id="p1" class="screen"></div>
 
   <!-- Écran 5 : espace profs (code 2027) : choix du nom + avancement -->
   <div id="profs" class="screen">
@@ -433,13 +438,18 @@ body.padon #main{padding-bottom:50vh}
     <div class="nclasse" id="nclasse"></div>
     <div class="resume" style="margin-bottom:6px"><span>تقدّمك</span><b id="nprogtxt" style="font-size:20px">0%</b></div>
     <div class="pg"><i id="nprogbar"></i></div>
+    <div class="bloc" id="p1bar" style="display:none;margin:12px 0">
+      <h3 style="font-size:18px;margin-bottom:6px">بطاقات ملاحظات القسم</h3>
+      <p class="bdesc" style="margin:0 0 10px;font-size:14px;line-height:1.7">اطّلع على ملاحظات كل التلاميذ (موادّك + التربية البدنية) ثم اطبع لكل تلميذ ورقة واحدة.</p>
+      <button class="go" id="btnp1" type="button" onclick="ouvrirP1()">👁 معاينة وطباعة ملاحظات القسم كله</button>
+    </div>
     <div class="tabs" id="tabs"></div>
     <div id="nliste"></div>
   </div>
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V28 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V29 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -474,7 +484,9 @@ var GAS_FN = {
   abs_marquer:      ['absMarquer',    ['code','classe','nom','etat']],
   abs_dir:          ['absDir',        ['code']],
   stats_dir:        ['statsDir',      ['code','force']],
-  stats_fichier:    ['fichierStats',  ['code']]
+  stats_fichier:    ['fichierStats',  ['code']],
+  apercu_p1:        ['apercuClasseP1', ['code','classe']],
+  imprimer_p1:      ['imprimerBulletinsP1', ['code','classe','copies']]
 };
 
 /* appel du moteur Google : renvoie la valeur "r" de la réponse */
@@ -511,7 +523,7 @@ function appelPost(d){
 
 function montrer(nom){
   if(nom !== 'notes') cacherPad();
-  ['pin','home','ecole','classes','profs','profpin','notes','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
+  ['pin','home','ecole','classes','profs','profpin','notes','p1','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
   $('main').scrollTop = 0;
   if(nom === 'pin') KP.a.reset();
   if(nom === 'profpin') KP.b.reset();
@@ -1038,6 +1050,13 @@ function obsAuto(n, max){
   return '';
 }
 function derniere(fe){ return fe.cols.length - 1; }
+/* prof de sport : un onglet par classe -> on affiche le nom de la classe (pas le nom de la feuille) */
+function libFeuille(fe){ return (estSport() && fe.cl) ? fe.cl : fe.nom; }
+function majClasseLabel(){
+  var fe = NT && NT.feuilles[FI]; if(!fe) return;
+  var c = fe.cl || NT.classe;
+  $('nclasse').textContent = c ? ('القسم: ' + c) : '';
+}
 function autoDe(fe, lg){
   if(!fe.cols.length) return '';
   var j = derniere(fe), v = lg.v[j];
@@ -1053,7 +1072,8 @@ function ouvrirFichier(r){
     });
   });
   $('nprof').textContent = r.nom;
-  $('nclasse').textContent = r.classe ? ('القسم: ' + r.classe) : '';
+  majClasseLabel();
+  $('p1bar').style.display = r.p1 ? 'block' : 'none';
   statut('ok');
   montrer('notes');
   dessinerTabs(); dessinerFeuille(); majProg();
@@ -1087,12 +1107,13 @@ function dessinerTabs(){
   var box = $('tabs'); box.innerHTML = '';
   NT.feuilles.forEach(function(fe, i){
     var b = el('button'); b.type = 'button';
-    b.appendChild(document.createTextNode(fe.nom));
+    b.appendChild(document.createTextNode(libFeuille(fe)));
     var s = el('small'); b.appendChild(s);
     if(i === FI) b.classList.add('on');
     b.onclick = function(){
       FI = i;
       for(var k = 0; k < box.children.length; k++) box.children[k].classList.toggle('on', k === i);
+      majClasseLabel();
       dessinerFeuille();
       $('main').scrollTop = 0;
     };
@@ -1104,6 +1125,8 @@ function dessinerTabs(){
 var GM = 'غ.م', KB = false, PADCTX = null;
 /* observations proposées pour les feuilles « observation seulement » (1ère année, 1er trimestre) : modifiables */
 var OBS_PRE = ['ممتاز', 'جيد', 'متوسط', 'مقبول', 'يحتاج إلى مزيد من الاجتهاد', 'يحتاج إلى دعم وعلاج'];
+/* propositions pour le prof de sport (1ère année) : modifiables */
+var OBS_SPORT = ['مشارك ونشيط', 'يحترم قواعد اللعب', 'يتحسن تدريجيًا', 'يحتاج إلى مزيد من المشاركة', 'يحتاج إلى تشجيع', 'يحتاج إلى دعم ومتابعة'];
 function cacherPad(){ var p = $('pad'); if(p) p.hidden = true; document.body.classList.remove('padon'); }
 function valPad(v){
   var c = PADCTX; if(!c) return;
@@ -1123,7 +1146,7 @@ function majPad(){
   P.innerHTML = '';
   if(c.mode === 'obs'){
     var go = el('div', 'pad-o');
-    OBS_PRE.forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
+    (estSport() ? OBS_SPORT : OBS_PRE).forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
     P.appendChild(go);
     var to = el('div', 'pad-t');
     to.appendChild(pk('✕ مسح', '', function(){ c.obs.value = ''; c.lg.o = ''; marquer(c.fe, c.lg); majProg(); }));
@@ -1184,7 +1207,7 @@ function dessinerFeuille(){
     if(nx){ nx.focus(); try{ nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} return; }
     if(FI + 1 < NT.feuilles.length){
       $('tabs').children[FI + 1].click();
-      toast('انتقلت إلى مادة: ' + NT.feuilles[FI].nom);
+      toast((estSport() ? 'انتقلت إلى القسم: ' : 'انتقلت إلى مادة: ') + libFeuille(NT.feuilles[FI]));
       var all = document.querySelectorAll('#nliste ' + (NT.feuilles[FI].cols.length ? 'input.in' : 'input.io')), t = null;
       for(var k = 0; k < all.length; k++){ if(all[k].value === ''){ t = all[k]; break; } }
       t = t || all[0]; if(t) t.focus();
@@ -1644,6 +1667,68 @@ function telechargerPdf(btn){
     })
     .then(function(){ enregistrer(pdfDe(pages), 'liste_' + cs.join('_').replace(/\s+/g, '') + '.pdf'); fin(); toast('تم تحميل الملف ✓'); })
     .catch(function(){ fin(); toast('تعذّر إعداد القائمة، حاول مرة أخرى'); });
+}
+
+
+/* ===== 1ère ANNÉE / 1er TRIMESTRE : aperçu + impression des cartes d'observations de toute la classe ===== */
+var P1D = null, COP_P1 = 1;
+function attendreSauvegarde(cb){
+  var n = 0;
+  (function t(){
+    if(!enAttente()){ cb(true); return; }
+    if(!ENVOI) envoyer();
+    if(++n > 60){ cb(false); return; }
+    setTimeout(t, 500);
+  })();
+}
+function ouvrirP1(){
+  if(!NT || !NT.p1) return;
+  var b = $('btnp1'), t0 = b.textContent;
+  b.disabled = true; b.textContent = '...جارٍ التحضير';
+  function fin(){ b.disabled = false; b.textContent = t0; }
+  attendreSauvegarde(function(ok){
+    if(!ok){ fin(); toast('لم تُحفظ كل التغييرات بعد، حاول مرة أخرى'); return; }
+    appel({ action: 'apercu_p1', code: CODE, classe: NT.p1 }).then(function(r){
+      fin();
+      if(!r || r.err){ toast(r && r.err === 'refuse' ? 'هذه الخاصية غير متاحة' : 'تعذّر تحميل الملاحظات، حاول مرة أخرى'); return; }
+      P1D = r; dessinerP1(); montrer('p1');
+    }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
+  });
+}
+function dessinerP1(){
+  var s = sous('p1', '📋', 'ملاحظات القسم: ' + P1D.classe, 'notes');
+  var tot = P1D.total, ok = P1D.rempli, pct = tot ? Math.floor(ok * 100 / tot) : 0;
+  var r = el('div', 'resume'), a = el('span'), b = el('b');
+  a.textContent = 'الملاحظات المسجّلة: ' + ok + ' من ' + tot; b.textContent = pct + '%';
+  r.appendChild(a); r.appendChild(b); s.appendChild(r); s.appendChild(barre(pct));
+  if(P1D.manque && P1D.manque.length){ var w = el('div', 'nsport'); w.textContent = 'تنبيه: لم يُعثر على ملف: ' + P1D.manque.join(' ، '); s.appendChild(w); }
+  if(ok < tot){ var w2 = el('div', 'nsport'); w2.textContent = 'الخانات الحمراء ما زالت فارغة. يمكنك الرجوع لإكمالها (أو انتظار زميلك)، أو الطباعة كما هي.'; s.appendChild(w2); }
+  P1D.eleves.forEach(function(e, i){
+    var card = el('div', 'nc'), top = el('div', 'nt'), num = el('span', 'num'), nm = el('span'), bd = el('span', 'p1b');
+    num.textContent = (i + 1 < 10 ? '0' : '') + (i + 1); nm.textContent = e.n; bd.textContent = e.b || '';
+    top.appendChild(num); top.appendChild(nm); top.appendChild(bd); card.appendChild(top);
+    P1D.matieres.forEach(function(m, j){
+      var row = el('div', 'p1m' + (e.o[j] ? '' : ' vide')), x = el('b'), y = el('span');
+      x.textContent = m; y.textContent = e.o[j] || '— فارغة —';
+      row.appendChild(x); row.appendChild(y); card.appendChild(row);
+    });
+    s.appendChild(card);
+  });
+  var ab = el('div', 'actionbar'), lb = el('p', 'lab'); lb.style.marginTop = '0'; lb.textContent = 'عدد النسخ لكل تلميذ'; ab.appendChild(lb);
+  ab.appendChild(copiesBtns(function(){ return COP_P1; }, function(k){ COP_P1 = k; }));
+  var go = el('button', 'go'); go.type = 'button'; go.textContent = '🖨️ طباعة بطاقات القسم كله (' + P1D.eleves.length + ' ورقة)';
+  go.onclick = function(){ imprimerP1(go); }; ab.appendChild(go);
+  s.appendChild(ab);
+}
+function imprimerP1(btn){
+  if(!P1D || !NT || !NT.p1) return;
+  var manq = P1D.total - P1D.rempli;
+  if(manq > 0 && !confirm('توجد ' + manq + ' خانة فارغة. هل تريد الطباعة رغم ذلك؟')) return;
+  btn.disabled = true;
+  appel({ action: 'imprimer_p1', code: CODE, classe: NT.p1, copies: COP_P1 }).then(function(r){
+    toast(r === 'ok' ? 'تم إرسال أمر الطباعة إلى المدرسة ✓ ستجد الأوراق في طابعة الإدارة' : (r === 'vide' ? 'لا يوجد تلاميذ في هذا القسم' : 'تعذّر إرسال الطلب'));
+    setTimeout(function(){ btn.disabled = false; }, 5000);
+  }, function(){ btn.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 
 /* ===== TABLEAU DE BORD DU DIRECTEUR (code 6280) ===== */
