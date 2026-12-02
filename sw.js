@@ -1,4 +1,4 @@
-var CACHE = 'ifada-v6';
+var CACHE = 'ifada-v7';
 var FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function(e){
@@ -15,7 +15,9 @@ self.addEventListener('activate', function(e){
   self.clients.claim();
 });
 
-/* Réseau d'abord (pour toujours avoir la dernière version), cache en secours.
+/* Réseau d'abord, en demandant TOUJOURS une revalidation au serveur (cache: 'no-cache') :
+   sans cela, GitHub Pages renvoie l'ancienne page pendant ~10 minutes après une mise à jour.
+   Le cache de l'application ne sert que de secours quand il n'y a pas de réseau.
    Les appels vers Google (liste des élèves, impression) ne sont jamais mis en cache. */
 self.addEventListener('fetch', function(e){
   var req = e.request;
@@ -23,7 +25,7 @@ self.addEventListener('fetch', function(e){
   var url = new URL(req.url);
   if(url.origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req).then(function(r){
+    fetch(req, { cache: 'no-cache' }).then(function(r){
       var copie = r.clone();
       caches.open(CACHE).then(function(c){ c.put(req, copie); });
       return r;
