@@ -230,6 +230,7 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 .e-rose{background:#fbd5d5}
 .rub b{font-size:17px}.rub small{font-size:13px;line-height:1.6}
 .bdg{position:absolute;top:10px;left:10px;background:#d62828;color:#fff;border-radius:16px;min-width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;padding:0 8px;box-shadow:0 2px 6px rgba(214,40,40,.5)}
+.e-violet{background:#e3d8f7}
 .sel{width:100%;padding:14px;font-size:17px;border-radius:14px;border:1.5px solid var(--bord);background:#fff;margin-bottom:10px;font-family:inherit}
 .statabs{background:#fdecec;border-radius:20px;padding:14px;margin-bottom:14px;text-align:center;font-size:15px;line-height:1.8}
 .statabs b{display:block;font-size:34px;color:#d62828}
@@ -250,6 +251,8 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
 .pad-t .pk.gmk{background:#fff8e1;border-color:#c98a00;color:#7a5a00}
 body.padon #main{padding-bottom:50vh}
 .kbt{display:block;margin:0 0 10px auto;border:1.5px solid var(--bord);background:#fff;border-radius:14px;padding:8px 14px;font-size:14px;font-weight:700;color:var(--mut);font-family:inherit}
+.pad-o{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pad-o .pk{font-size:17px;padding:14px 6px;line-height:1.5;background:#e6f4ea;border-color:#1f6b4f;color:#14503a}
 </style>
 </head>
 <body>
@@ -384,6 +387,7 @@ body.padon #main{padding-bottom:50vh}
   <div id="rabs" class="screen"></div>
   <div id="dnotes" class="screen"></div>
   <div id="dabs" class="screen"></div>
+  <div id="dstat" class="screen"></div>
   <div id="dir" class="screen"></div>
 
   <!-- Écran 5 : espace profs (code 2027) : choix du nom + avancement -->
@@ -435,7 +439,7 @@ body.padon #main{padding-bottom:50vh}
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير : دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V28 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· V28 · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -468,7 +472,9 @@ var GAS_FN = {
   imprimer_attestation: ['imprimerAttestation', ['code','copies']],
   abs_classe:       ['absClasse',     ['code','classe']],
   abs_marquer:      ['absMarquer',    ['code','classe','nom','etat']],
-  abs_dir:          ['absDir',        ['code']]
+  abs_dir:          ['absDir',        ['code']],
+  stats_dir:        ['statsDir',      ['code','force']],
+  stats_fichier:    ['fichierStats',  ['code']]
 };
 
 /* appel du moteur Google : renvoie la valeur "r" de la réponse */
@@ -505,7 +511,7 @@ function appelPost(d){
 
 function montrer(nom){
   if(nom !== 'notes') cacherPad();
-  ['pin','home','ecole','classes','profs','profpin','notes','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
+  ['pin','home','ecole','classes','profs','profpin','notes','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
   $('main').scrollTop = 0;
   if(nom === 'pin') KP.a.reset();
   if(nom === 'profpin') KP.b.reset();
@@ -1033,6 +1039,7 @@ function obsAuto(n, max){
 }
 function derniere(fe){ return fe.cols.length - 1; }
 function autoDe(fe, lg){
+  if(!fe.cols.length) return '';
   var j = derniere(fe), v = lg.v[j];
   return (v === '' || v === GM) ? '' : obsAuto(Number(v), fe.cols[j].max);
 }
@@ -1055,7 +1062,10 @@ function ouvrirFichier(r){
 
 function cpt(fe){
   var f = 0, t = 0;
-  fe.lignes.forEach(function(lg){ lg.v.forEach(function(x){ t++; if(x !== '') f++; }); });
+  fe.lignes.forEach(function(lg){
+    if(!fe.cols.length){ t++; if(lg.o !== '') f++; return; }          // observations seulement
+    lg.v.forEach(function(x){ t++; if(x !== '') f++; });
+  });
   return { f:f, t:t };
 }
 function majProg(){
@@ -1092,6 +1102,8 @@ function dessinerTabs(){
 
 /* saisie rapide : 'fin' = passer à la case suivante tout de suite, 'att' = peut encore s'allonger (on attend 0,7 s), 'stop' = chiffre en cours (ex. "9.") */
 var GM = 'غ.م', KB = false, PADCTX = null;
+/* observations proposées pour les feuilles « observation seulement » (1ère année, 1er trimestre) : modifiables */
+var OBS_PRE = ['ممتاز', 'جيد', 'متوسط', 'مقبول', 'يحتاج إلى مزيد من الاجتهاد', 'يحتاج إلى دعم وعلاج'];
 function cacherPad(){ var p = $('pad'); if(p) p.hidden = true; document.body.classList.remove('padon'); }
 function valPad(v){
   var c = PADCTX; if(!c) return;
@@ -1109,6 +1121,17 @@ function majPad(){
   var P = $('pad'), c = PADCTX;
   if(!c || KB){ cacherPad(); return; }
   P.innerHTML = '';
+  if(c.mode === 'obs'){
+    var go = el('div', 'pad-o');
+    OBS_PRE.forEach(function(t){ go.appendChild(pk(t, '', function(){ c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg(); c.suivant(c.i, -1); })); });
+    P.appendChild(go);
+    var to = el('div', 'pad-t');
+    to.appendChild(pk('✕ مسح', '', function(){ c.obs.value = ''; c.lg.o = ''; marquer(c.fe, c.lg); majProg(); }));
+    to.appendChild(pk('✍️ كتابة ملاحظة', '', function(){ KB = true; dessinerFeuille(); setTimeout(function(){ var l = document.querySelectorAll('#nliste .io'); if(l[c.i]) l[c.i].focus(); }, 50); }));
+    to.appendChild(pk('تخطّي ↓', '', function(){ c.suivant(c.i, -1); }));
+    P.appendChild(to);
+    P.hidden = false; document.body.classList.add('padon'); return;
+  }
   var max = c.fe.cols[c.j].max, fr = freqs(c.fe, c.j);
   if(fr.length){
     var s = el('div', 'pad-s'), ic = el('span'); ic.textContent = '💡'; s.appendChild(ic);
@@ -1156,12 +1179,13 @@ function dessinerFeuille(){
   if(estSport()){ var ns = el('div', 'nsport'); ns.textContent = 'ملاحظة: التلميذ المعفى من ممارسة الرياضة، اكتب له «غ.م» بدل النقطة (أو اضغط على زر «غ.م» بجانب اسمه).'; box.appendChild(ns); }
   function suivant(i, j){
     var r = refs[i], nx = null;
-    if(r.ins[j + 1]) nx = r.ins[j + 1]; else if(refs[i + 1]) nx = refs[i + 1].ins[0];
+    if(!fe.cols.length){ if(refs[i + 1]) nx = refs[i + 1].obs; }
+    else if(r.ins[j + 1]) nx = r.ins[j + 1]; else if(refs[i + 1]) nx = refs[i + 1].ins[0];
     if(nx){ nx.focus(); try{ nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){} return; }
     if(FI + 1 < NT.feuilles.length){
       $('tabs').children[FI + 1].click();
       toast('انتقلت إلى مادة: ' + NT.feuilles[FI].nom);
-      var all = document.querySelectorAll('#nliste input.in'), t = null;
+      var all = document.querySelectorAll('#nliste ' + (NT.feuilles[FI].cols.length ? 'input.in' : 'input.io')), t = null;
       for(var k = 0; k < all.length; k++){ if(all[k].value === ''){ t = all[k]; break; } }
       t = t || all[0]; if(t) t.focus();
     } else { if(document.activeElement) document.activeElement.blur(); toast('أنهيت جميع المواد ✓'); }
@@ -1245,6 +1269,15 @@ function dessinerFeuille(){
     });
     sg.addEventListener('mousedown', function(e){ e.preventDefault(); });
     sg.addEventListener('touchstart', function(e){ e.preventDefault(); }, { passive: false });
+    if(!fe.cols.length){
+      obs.placeholder = 'اختر الملاحظة أو اكتبها'; obs.setAttribute('inputmode', KB ? 'text' : 'none');
+      obs.addEventListener('focus', function(){
+        cacherSug(); PADCTX = { mode: 'obs', fe: fe, i: i, lg: lg, obs: obs, suivant: suivant }; majPad();
+      });
+      obs.addEventListener('blur', function(){
+        setTimeout(function(){ var ac = document.activeElement; if(!ac || (!(ac.classList && (ac.classList.contains('io') || ac.classList.contains('in'))) && !(ac.closest && ac.closest('#pad')))) cacherPad(); }, 300);
+      });
+    }
     obs.addEventListener('input', function(){
       lg.o = obs.value;
       lg.auto = (lg.o === '' || lg.o === autoDe(fe, lg));
@@ -1459,7 +1492,7 @@ function afficherProf(d){
   l.appendChild(ch);
   var bp = el('button', 'go'); bp.type = 'button'; bp.textContent = '⬇ تحميل القائمة PDF'; bp.onclick = function(){ telechargerPdf(bp); };
   l.appendChild(bp);
-  var l2 = bloc(s2, 'الطباعة في المدرسة', 'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها في مكتب المديرة.');
+  var l2 = bloc(s2, 'الطباعة في المدرسة', 'عند الضغط على «طباعة» تكون الورقة جاهزة في طابعة الإدارة، تجدها عند مكتب الناظر.');
   var lb = el('p', 'lab'); lb.textContent = 'عدد النسخ'; l2.appendChild(lb);
   l2.appendChild(copiesBtns(function(){ return COP_P; }, function(k){ COP_P = k; }));
   var dg = el('div', 'deuxgo');
@@ -1625,7 +1658,12 @@ function afficherDir(d){
   rub(gr, '📊', 'e-vert', 'متابعة حجز النقاط', 'أنهى ' + d.fait + ' من ' + d.total + ' أستاذ(ة) · ' + d.pct + '%', function(){ montrer('dnotes'); });
   var ra = rub(gr, '🤒', 'e-rose', 'الغيابات', d.abj ? 'غائبون اليوم: ' + d.abj + ' (اضغط للتفاصيل)' : 'غياب التلاميذ اليوم والنسبة الشهرية', function(){ montrer('dabs'); chargerAbsDir(); });
   if(d.abj){ var bd = el('span', 'bdg'); bd.textContent = d.abj; ra.appendChild(bd); }
+  rub(gr, '📈', 'e-violet', 'إحصائيات النتائج', 'يستخرج جدول نتائج الفصل (Excel) من النقاط المسجَّلة', function(){ montrer('dstat'); });
   var o = el('button', 'lien'); o.type = 'button'; o.textContent = 'تسجيل الخروج'; o.onclick = sortir; h.appendChild(o);
+  var ss = sous('dstat', '📈', 'إحصائيات النتائج', 'dir');
+  var sb = bloc(ss, 'جدول نتائج الفصل', 'يحسب التطبيق من نقاط الأساتذة: عدد المسجلين، والإناث، والحاصلين على 5/10 فأكثر (عامًّا وفي كل مادة)، لكل مستوى بجميع أقسامه، ثم يملأ جدول الفصل ويجعله جاهزًا للتحميل.');
+  var bc = el('button', 'go'); bc.type = 'button'; bc.textContent = 'حساب الإحصائيات'; bc.onclick = function(){ chargerStats(bc, 1); }; sb.appendChild(bc);
+  var sr = el('div'); sr.id = 'statres'; ss.appendChild(sr);
 
   var b = sous('dnotes', '📊', 'متابعة حجز النقاط', 'dir');
   var r = el('div', 'resume'), a = el('span'), pb = el('b');
@@ -1651,6 +1689,35 @@ function afficherDir(d){
     b.appendChild(dt);
   });
   var s = sous('dabs', '🤒', 'الغيابات', 'dir'); var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; w.id = 'dabswait'; s.appendChild(w);
+}
+var ERRS = { modele_absent: 'ملف النموذج غير موجود في Drive (انظر الدليل)', erreur: 'حدث خطأ، حاول مرة أخرى' };
+function chargerStats(btn, force){
+  btn.disabled = true; btn.textContent = '...جارٍ الحساب (قد يستغرق دقيقة)';
+  function fin(){ btn.disabled = false; btn.textContent = 'حساب الإحصائيات'; }
+  appel({ action: 'stats_dir', code: CODE, force: force ? 1 : 0 }).then(function(r){
+    fin(); if(!r || r.err){ toast(ERRS[r && r.err] || ERRS.erreur); return; }
+    var s = $('statres'); s.innerHTML = '';
+    var hd = el('p', 'bdesc'); hd.textContent = r.tri + ' · حُسبت في ' + r.t; s.appendChild(hd);
+    if(r.inc.length){ var w = el('div', 'nsport'); w.textContent = 'تنبيه: لم يُنهِ هؤلاء حجز النقاط بعد، فالأرقام غير نهائية: ' + r.inc.join(' ، '); s.appendChild(w); }
+    r.res.forEach(function(o){
+      var dt = el('details', 'dc'), sm = el('summary'); sm.textContent = 'السنة ' + o.nom; dt.appendChild(sm); dt.open = true;
+      [['المسجلون', o.E], ['الحاصلون على 5/10 فأكثر', o.G], ['اللغة العربية', o.ar], ['الرياضيات', o.ma]].concat(o.niv === 'أولى' || o.niv === 'ثانية' ? [] : [['الفرنسية', o.fr], ['الإنجليزية', o.en]]).forEach(function(z){
+        var row = el('div', 'pr'), a = el('span'), b = el('span'); a.textContent = z[0]; b.textContent = z[1][1] + '  (إناث: ' + z[1][0] + ')'; row.appendChild(a); row.appendChild(b); dt.appendChild(row);
+      });
+      if(o.sans){ var q = el('p', 'bdesc'); q.textContent = o.sans + ' تلميذ(ة) بدون أي نقطة مسجَّلة'; dt.appendChild(q); }
+      s.appendChild(dt);
+    });
+    var bd = el('button', 'go'); bd.type = 'button'; bd.textContent = '⬇ تحميل جدول النتائج (Excel)'; bd.onclick = function(){ telechargerStats(bd); }; s.appendChild(bd);
+  }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function telechargerStats(btn){
+  btn.disabled = true; var t0 = btn.textContent; btn.textContent = '...جارٍ إعداد الملف';
+  function fin(){ btn.disabled = false; btn.textContent = t0; }
+  appel({ action: 'stats_fichier', code: CODE }).then(function(r){
+    fin(); if(!r || r.err){ toast(ERRS[r && r.err] || ERRS.erreur); return; }
+    var s = atob(r.b64), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    enregistrer(new Blob([a], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), r.name);
+  }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 function chargerAbsDir(){
   appel({ action: 'abs_dir', code: CODE }).then(function(r){
