@@ -271,6 +271,29 @@ body.padon #main{padding-bottom:50vh}
 .kfpre img,.kfpic img{display:block;width:100%;height:auto;border:1px solid var(--ligne)}
 .kfdl{margin-top:8px;background:#fff;color:var(--vert);border:1.5px solid var(--vert)}
 .kfrow{display:flex;gap:10px;align-items:baseline;border-top:1px solid var(--ligne);padding:8px 0;font-size:14px;line-height:1.8}.kfrow b{flex:none;width:96px;color:var(--vert)}.kfrow span{flex:1}.kfrow i{flex:none;color:#1d6b2b;font-style:normal;font-weight:800}
+/* ===== V33 ===== */
+.exlim{border-radius:14px;padding:10px 14px;margin:0 0 12px;text-align:center;border:1.5px solid #9bd09b;background:#e3f4e3;color:#1d6b2b}
+.exlim b{display:block;font-size:17px;direction:rtl}.exlim small{display:block;font-size:12.5px;margin-top:2px;font-weight:600}
+.exlim.orange{background:#fff1da;border-color:#e8b45e;color:#9a5b00}.exlim.rouge{background:#fbe3e3;border-color:#e5b0b0;color:#a42222}
+.exlock #nliste,.exlock #kfbox,.exlock #kfs{pointer-events:none;opacity:.5}
+.exanniv{background:#fff7d6;border:1.5px solid #e8d06a;color:#6b5600;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:14.5px;line-height:1.8}
+.exann{background:#fff;border:1.5px solid var(--vert);border-radius:16px;padding:12px 14px;margin:0 0 12px}.exann b{font-size:16px}.exann p{margin:6px 0;font-size:14.5px;line-height:1.8;white-space:pre-wrap}
+.exann.lu{border-color:var(--ligne);opacity:.85}.exannf{display:flex;justify-content:space-between;align-items:center}.exannf small{color:var(--mut)}
+.exannf button{border:0;background:var(--vert);color:#fff;border-radius:12px;padding:8px 18px;font-weight:800;font-size:14px;font-family:inherit}
+.exlus summary{font-weight:700;font-size:14px;color:var(--mut);margin:4px 0 8px;cursor:pointer}
+.mic{background:#fff0f0!important;color:#a42222!important}.mic.rec{background:#a42222!important;color:#fff!important}
+.exfile{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.exft{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700;font-size:14px;margin-bottom:6px}.exft b{direction:rtl;font-size:13.5px;text-align:left}
+.exbar{height:14px;border-radius:9px;background:#ece9df;overflow:hidden;margin-bottom:6px}.exbar i{display:block;height:100%;border-radius:9px}
+.exbar.r1 i{background:#d6453a}.exbar.r2 i{background:#e89a1c}.exbar.pret i{background:#2e86c1}.exbar.chg i{background:#e89a1c}.exbar.dlok i{background:#1f8f3a}.exbar.gris i{background:#bdb7a3}
+.exfile:has(.exbar.dlok){background:#e3f4e3;border-color:#9bd09b}.exfile:has(.exbar.pret){background:#e6f1fa;border-color:#a9cdea}
+.exfile .dl{margin:0}
+.extri{display:flex;gap:8px;margin-bottom:6px}.extri button{flex:1;border:1.5px solid var(--bord);background:#fff;border-radius:14px;padding:12px 4px;font-family:inherit;color:var(--txt)}
+.extri button b{display:block;font-size:15px}.extri button small{display:block;font-size:12px;color:var(--mut);margin-top:2px}.extri button.on{background:var(--vert);border-color:var(--vert);color:#fff}.extri button.on small{color:#d6efe0}.extri button:disabled{opacity:.45}
+.exconn{display:grid;grid-template-columns:1.6fr .7fr 1fr 1.2fr;gap:6px;align-items:center;background:#fff;border:1px solid var(--ligne);border-radius:12px;padding:9px 10px;margin-bottom:6px;font-size:12.5px}
+.exconn.ok{background:#e3f4e3;border-color:#9bd09b}.exconn span:first-child{font-weight:700;font-size:13px}.exch{background:transparent;border:0;font-weight:800;color:var(--mut)}
+.exg{margin-bottom:10px}.exgt{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;margin-bottom:4px}.exgt b{direction:ltr;font-size:13px}
+.exgb{height:12px;border-radius:7px;background:#ece9df;overflow:hidden;margin-bottom:3px}.exgb i{display:block;height:100%;border-radius:7px}.exgb.cur i{background:#1f8f3a}.exgb.prv{height:7px}.exgb.prv i{background:#9a9a9a}
 /* ===== التقويم المستمر ===== */
 .ecrow{display:block;width:100%;text-align:right;background:#fff;border:1.5px solid var(--ligne);border-radius:18px;padding:12px 14px;margin-bottom:10px}
 .ect{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
@@ -458,6 +481,10 @@ body.padon #main{padding-bottom:50vh}
   <div id="dir" class="screen"></div>
   <div id="p1" class="screen"></div>
   <div id="kfs" class="screen"></div>
+  <div id="dset" class="screen"></div>
+  <div id="dann" class="screen"></div>
+  <div id="dconn" class="screen"></div>
+  <div id="dgraph" class="screen"></div>
   <div id="kfp" class="screen"></div>
   <div id="kfr" class="screen"></div>
   <div id="rec" class="screen"></div>
@@ -522,7 +549,7 @@ body.padon #main{padding-bottom:50vh}
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V31</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V33</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -570,6 +597,16 @@ var GAS_FN = {
   dis_marquer:      ['disMarquer',    ['code','classe','k','tris']],
   dis_dir:          ['disDir',        ['code']],
   dis_dir_marquer:  ['disDirMarquer', ['code','classe','k','tris']],
+  ex_set_etat:      ['exSetEtat',     ['code']],
+  ex_set_tri:       ['exSetTri',      ['code','tri']],
+  ex_set_limite:    ['exSetLimite',   ['code','ts']],
+  ex_reouvrir:      ['exReouvrir',    ['code','prof','h']],
+  ex_prof:          ['exProf',        ['code','lite']],
+  ex_lu:            ['exLu',          ['code','id']],
+  ex_ann_liste:     ['exAnnListe',    ['code']],
+  ex_ann_del:       ['exAnnSupprimer',['code','id']],
+  ex_conn:          ['exConnDir',     ['code']],
+  ex_graph:         ['exGraph',       ['code','force']],
   kf_etat:          ['kfEtat',        ['code','classe']],
   kf_apercu:        ['kfApercu',      ['code','classe']],
   kf_abs:           ['kfAbsSauver',   ['code','classe','lignes']],
@@ -612,7 +649,7 @@ function appelPost(d){
 
 function montrer(nom){
   if(nom !== 'notes') cacherPad();
-  ['pin','home','ecole','classes','profs','profpin','notes','p1','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat','rec','recf','recv','drec','dis','ddis','kfs','kfp','kfr'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
+  ['pin','home','ecole','classes','profs','profpin','notes','p1','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat','rec','recf','recv','drec','dis','ddis','kfs','kfp','kfr','dset','dann','dconn','dgraph'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
   $('main').scrollTop = 0;
   if(nom === 'pin') KP.a.reset();
   if(nom === 'profpin') KP.b.reset();
@@ -1173,7 +1210,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V32';
+var APP_VERSION = 'V33';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -1443,6 +1480,7 @@ function messageErreur(e){
   if(e === 'bloque') return T('تم حظر المحاولات لمدة 15 دقيقة');
   if(e === 'aucun_fichier') return T('لم يُعثر على ملف النقاط الخاص بك');
   if(e === 'aucun_dossier') return T('مجلد الملفات غير موجود في Google Drive');
+  if(e === 'verrouille') return T('انتهى أجل حجز النقاط: الورقة مقفلة');
   return T('حدث خطأ، حاول مرة أخرى');
 }
 
@@ -1912,6 +1950,8 @@ function envoyer(){
       if(r && r.ok){
         ENVOI = false; pendOk(feuille, lot);
         if(Object.keys(DIRTY).length){ statut('save'); envoyer(); } else statut('ok');
+      } else if(r && r.err === 'verrouille'){
+        ENVOI = false; DIRTY = {}; try{ exMajVerrou(true); }catch(e){} toast(messageErreur('verrouille')); statut('err');
       } else if(r && (r.err === 'faux' || r.err === 'bloque')){
         ENVOI = false; DIRTY = {}; NT = null; toast(messageErreur(r.err)); sortir();
       } else { echec(); }
@@ -2078,7 +2118,7 @@ function afficherProf(d){
   var w = bloc(s3, 'شهادة العمل الخاصة بك', 'ستُطبع الشهادة في المدرسة باسمك، اختر عدد النسخ ثم اضغط «طباعة».');
   var fi = el('div', 'fiche'), fs = el('small'), fb = el('b'); fs.textContent = T('الأستاذ(ة)'); fb.textContent = d.nom; fi.appendChild(fs); fi.appendChild(fb); w.appendChild(fi);
   var lb2 = el('p', 'lab'); lb2.textContent = T('عدد النسخ'); w.appendChild(lb2);
-  w.appendChild(copiesBtns(function(){ return COP_A; }, function(k){ COP_A = k; }));
+  w.appendChild(copiesBtns(function(){ return COP_A; }, function(k){ COP_A = k; }, 4));
   var ba = el('button', 'go'); ba.type = 'button'; ba.textContent = T('طباعة'); ba.onclick = function(){ imprimerAttest(ba); }; w.appendChild(ba);
   montrerNouveautes(d);
 }
@@ -2161,6 +2201,7 @@ function pagesClasse(d){
     });
     y += RH;
   }
+  if(d.qr){ try{ disQr(x, d.qr, M, 40, 190); x.textAlign = 'center'; x.fillStyle = '#111'; x.font = F(21, 1); x.fillText('وثيقة أصلية', M + 95, 252); x.font = F(17, 0); x.fillText('امسح للتحقق', M + 95, 277); }catch(e){} }
   return [u8(c.toDataURL('image/jpeg', 0.9))];
 }
 function pdfDe(jpgs){
@@ -2300,15 +2341,10 @@ function afficherDir(d){
     var fait = c.profs.filter(function(x){ return x.s === 'vert'; }).length;
     sm.textContent = c.c + '  ·  ' + fait + '/' + c.profs.length;
     dt.appendChild(sm);
-    if(OUVERTS[c.c]) dt.open = true;
+    dt.open = OUVERTS[c.c] !== false;
     dt.addEventListener('toggle', function(){ OUVERTS[c.c] = dt.open; });
     c.profs.forEach(function(x){
-      var row = ligneProf(x.n, x.m, x.p, x.s);
-      if(x.s !== 'nofile'){
-        var dl = el('button', 'dl'); dl.type = 'button'; dl.textContent = '⬇ الملف';
-        dl.onclick = function(){ telechargerDir(x.n, dl); }; row.appendChild(dl);
-      }
-      dt.appendChild(row);
+      dt.appendChild(exLigneDir(x));
     });
     b.appendChild(dt);
   });
@@ -2371,7 +2407,7 @@ function telechargerDir(prof, btn){
     .then(function(r){
       fin(); if(!r || r.err){ toast(messageErreur(r && r.err)); return; }
       var s = atob(r.b64), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
-      enregistrer(new Blob([a], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), r.name);
+      enregistrer(new Blob([a], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), r.name); setTimeout(majEtat, 800);
     }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 
@@ -3146,7 +3182,7 @@ var KF_TRI_NOM = ['الفصل الأول', 'الفصل الثاني', 'الفص�
 function kfMsg(e){
   var m = { faux: 'الرمز غير صحيح', bloque: 'تم الحظر مؤقتًا، حاول لاحقًا', refuse: 'هذا القسم غير مسند إليك',
     aucun_fichier: 'لم يُعثر على ملف النقاط في Drive (ملفك أو ملف زميلك)', aucune_feuille: 'لم يُعثر على ورقة هذا القسم في الملف',
-    aucun_prof: 'لم يُعثر على أستاذ التربية البدنية لهذا القسم', incomplet: 'بقي تلاميذ بدون تقدير', pas_pret: 'الطباعة غير متاحة: لم يكتمل التقييم بعد', vide: 'لا يوجد تلاميذ في هذا القسم' };
+    aucun_prof: 'لم يُعثر على أستاذ التربية البدنية لهذا القسم', incomplet: 'بقي تلاميذ بدون تقدير', pas_pret: 'الطباعة غير متاحة: لم يكتمل التقييم بعد', verrouille: 'انتهى أجل حجز النقاط: الورقة مقفلة', vide: 'لا يوجد تلاميذ في هذا القسم' };
   return m[e] || 'حدث خطأ، حاول مرة أخرى';
 }
 function kfPremier(classe){ return String(classe || '').replace(/^\s+/, '').indexOf('أولى') === 0; }
@@ -3326,6 +3362,7 @@ function kfAbsFlush(cb){
   lot.forEach(function(x){ pris[x.id] = x.a; });
   appel({ action: 'kf_abs', code: CODE, classe: NT ? NT.p1 : KF.A.classe, lignes: JSON.stringify(lot) }).then(function(r){
     KF.abBusy = false;
+    if(r && r.err === 'verrouille'){ KF.abD = {}; toast(kfMsg('verrouille')); try{ exMajVerrou(true); }catch(e){} if(cb) cb(false); return; }
     if(r && r.ok){
       lot.forEach(function(x){ if(KF.abD[x.id] === pris[x.id]) delete KF.abD[x.id]; });
       var s = $('kfabst'); if(s) s.textContent = Object.keys(KF.abD).length ? '...جارٍ الحفظ' : '✓ تم الحفظ';
@@ -3602,6 +3639,7 @@ function kfSpFlush(cb){
   var lot = ids.slice(0, 25).map(function(id){ return { id: id, l: D[id] }; });
   appel({ action: 'kf_sp_sauver', code: CODE, classe: KF.S.classe, lignes: JSON.stringify(lot) }).then(function(r){
     KF.Sbusy = false;
+    if(r && r.err === 'verrouille'){ KF.Sd = {}; toast(kfMsg('verrouille')); try{ exMajVerrou(true); }catch(e){} if(cb) cb(false); return; }
     if(r && r.ok){
       lot.forEach(function(x){ if(KF.Sd[x.id] === x.l) delete KF.Sd[x.id]; });
       var rest = Object.keys(KF.Sd).length, s = $('kfsst'); if(s) s.textContent = rest ? '...جارٍ الحفظ' : '✓ تم الحفظ';
@@ -3670,6 +3708,393 @@ function kfRef(retour){
   var bk = el('button', 'go'); bk.type = 'button'; bk.textContent = 'رجوع إلى التقييم'; bk.onclick = function(){ retour(); }; s.appendChild(bk);
 }
 document.addEventListener('visibilitychange', function(){ if(document.hidden){ try{ kfSpFlush(); kfAbsFlush(); }catch(e){} } });
+</script>
+<script>
+/* =====================================================================
+   V33 — إعدادات الفصل · الأجل الأقصى · الإعلانات · الاتصالات · الرسوم البيانية · الإملاء الصوتي · QR · أعياد الميلاد
+   ===================================================================== */
+var EX = { off: 0, lim: null, ann: [], anniv: [], rec: null, tick: null };
+
+/* ---------- nombre de copies : 2 au maximum (4 seulement pour شهادة العمل) ---------- */
+copiesBtns = function(get, set, max){
+  max = max || 2;
+  var cp = el('div', 'copies'); cp.style.marginBottom = '12px';
+  for(var k = 1; k <= max; k++){ (function(k){
+    var x = el('button'); x.type = 'button'; x.textContent = k; if(k === get()) x.className = 'on';
+    x.onclick = function(){ set(k); for(var i = 0; i < cp.children.length; i++) cp.children[i].className = (i + 1 === k ? 'on' : ''); };
+    cp.appendChild(x);
+  })(k); }
+  return cp;
+};
+
+/* ---------- envoi POST générique (pour les textes longs) ---------- */
+function exPost(action, fn, args, obj){
+  if(HAS_GAS){
+    return new Promise(function(ok, ko){ var r = google.script.run.withSuccessHandler(ok).withFailureHandler(ko); r[fn].apply(r, args); });
+  }
+  obj.action = action;
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(obj) })
+    .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){ return j.r; });
+}
+function exMsg(e){ return e === 'verrouille' ? 'انتهى أجل حجز النقاط: الورقة مقفلة' : (e === 'aucun_fichier' ? 'لا توجد ملفات لهذا الفصل في Drive' : (e === 'vide' ? 'اكتب عنوانًا أو نصًا' : 'حدث خطأ، حاول مرة أخرى')); }
+
+/* =====================================================================
+   A) COMPTE À REBOURS + VERROU (côté prof)
+   ===================================================================== */
+function exPad(n){ return (n < 10 ? '0' : '') + n; }
+function exReste(ms){ var s = Math.max(0, Math.floor(ms / 1000)), j = Math.floor(s / 86400); return (j ? j + ' يوم ' : '') + exPad(Math.floor(s % 86400 / 3600)) + ':' + exPad(Math.floor(s % 3600 / 60)) + ':' + exPad(s % 60); }
+function exJoursAr(ts){
+  var d = new Date(ts), J = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  return J[d.getDay()] + ' ' + exPad(d.getDate()) + '/' + exPad(d.getMonth() + 1) + ' على الساعة ' + exPad(d.getHours()) + ':' + exPad(d.getMinutes());
+}
+function exEtatLim(){
+  var L = EX.lim; if(!L || !L.l) return null;
+  var now = Date.now() + EX.off, reo = L.r && L.r > now, fin = reo ? Math.max(L.l, L.r) : L.l, reste = fin - now;
+  var verrou = !reo && now > L.l + 60000;
+  if(reste > 0) return { cls: reste < 3600000 ? 'rouge' : (reste < 86400000 ? 'orange' : 'vert'), txt: (reo ? '🔓 أُعيد فتح الحجز لك · ' : '⏳ الوقت المتبقي لحجز النقاط: ') + exReste(reste), sub: 'آخر أجل: ' + exJoursAr(fin), verrou: false };
+  if(!verrou) return { cls: 'rouge', txt: '⏳ لحظات أخيرة... تُحفظ آخر التغييرات', sub: '', verrou: false };
+  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'تواصل مع الإدارة إن احتجت إلى إعادة الفتح', verrou: true };
+}
+function exMajVerrou(force){
+  if(force){ EX.lim = EX.lim || {}; EX.lim.r = 0; EX.lim.l = Date.now() + EX.off - 120000; }
+  var e = exEtatLim(), els = document.querySelectorAll('.exlim');
+  for(var i = 0; i < els.length; i++){
+    var b = els[i];
+    if(!e){ b.style.display = 'none'; continue; }
+    b.style.display = 'block'; b.className = 'exlim ' + e.cls; b.innerHTML = '';
+    var a = el('b'), s = el('small'); a.textContent = e.txt; s.textContent = e.sub; b.appendChild(a); b.appendChild(s);
+  }
+  document.body.classList.toggle('exlock', !!(e && e.verrou && MODEUI === 'prof'));
+  if(e && e.verrou && MODEUI === 'prof'){ try{ cacherPad(); }catch(x){} }
+}
+function exDemarrerTick(){ if(EX.tick) return; EX.tick = setInterval(function(){ if(document.querySelector('.exlim')) exMajVerrou(); }, 1000); }
+function exRafraichirLim(){
+  if(MODEUI !== 'prof') return;
+  appel({ action: 'ex_prof', code: CODE, lite: 1 }).then(function(r){
+    if(r && r.lim){ EX.lim = r.lim; EX.off = r.lim.now - Date.now(); EX.ann = r.ann || EX.ann; exMajVerrou(); }
+  }, function(){});
+}
+/* l'écran des notes : un bandeau sous le nom de la classe */
+var _exOuvrirFichier = ouvrirFichier;
+ouvrirFichier = function(r){
+  _exOuvrirFichier(r);
+  var nl = $('nlim');
+  if(!nl){ nl = el('div', 'exlim'); nl.id = 'nlim'; var cn = $('nclasse'); cn.parentNode.insertBefore(nl, cn.nextSibling); }
+  exMajVerrou(); exRafraichirLim(); exDemarrerTick();
+};
+
+/* =====================================================================
+   B) ESPACE PROF : compte à rebours, annonces, anniversaires
+   ===================================================================== */
+var _exAfficherProf = afficherProf;
+afficherProf = function(d){ _exAfficherProf(d); exProfInit(); };
+function exProfInit(){
+  var h = $('prof'), g = h.querySelector('.greet'); if(!g) return;
+  var box = el('div'); box.id = 'exbox'; g.parentNode.insertBefore(box, g.nextSibling);
+  exProfRendre();
+  appel({ action: 'ex_prof', code: CODE }).then(function(r){
+    if(!r || r.err) return;
+    EX.lim = r.lim; EX.off = r.lim.now - Date.now(); EX.ann = r.ann || []; EX.anniv = r.anniv || [];
+    exProfRendre(); exDemarrerTick();
+  }, function(){});
+}
+function exProfRendre(){
+  var box = $('exbox'); if(!box) return; box.innerHTML = '';
+  var lm = el('div', 'exlim'); lm.style.display = 'none'; box.appendChild(lm);
+  if(EX.anniv && EX.anniv.length){
+    var an = el('div', 'exanniv'), t = el('b');
+    t.textContent = '🎂 اليوم عيد ميلاد: ';
+    an.appendChild(t);
+    an.appendChild(document.createTextNode(EX.anniv.map(function(a){ return a.n + ' (' + a.c + (a.a ? ' · ' + a.a + ' سنوات' : '') + ')'; }).join(' ، ') + ' — لا تنسَ تهنئته 🎉'));
+    box.appendChild(an);
+  }
+  var non = (EX.ann || []).filter(function(a){ return !a.lu; }), lus = (EX.ann || []).filter(function(a){ return a.lu; });
+  non.forEach(function(a){ box.appendChild(exCarteAnn(a, false)); });
+  if(lus.length){
+    var dt = el('details', 'exlus'), sm = el('summary'); sm.textContent = '📌 الإعلانات السابقة (' + lus.length + ')'; dt.appendChild(sm);
+    lus.slice(0, 5).forEach(function(a){ dt.appendChild(exCarteAnn(a, true)); }); box.appendChild(dt);
+  }
+  exMajVerrou();
+}
+function exDateAnn(ts){ var d = new Date(ts); return exPad(d.getDate()) + '/' + exPad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+function exCarteAnn(a, lu){
+  var c = el('div', 'exann' + (lu ? ' lu' : '')), t = el('b'), x = el('p'), f = el('div', 'exannf');
+  t.textContent = '📌 ' + (a.t || 'إعلان من الإدارة'); x.textContent = a.x || '';
+  var d = el('small'); d.textContent = exDateAnn(a.ts); f.appendChild(d);
+  if(!lu){
+    var b = el('button'); b.type = 'button'; b.textContent = '✓ قرأت';
+    b.onclick = function(){ b.disabled = true; appel({ action: 'ex_lu', code: CODE, id: a.id }).then(function(r){ if(r && r.ok){ a.lu = 1; exProfRendre(); } else b.disabled = false; }, function(){ b.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); }); };
+    f.appendChild(b);
+  }
+  c.appendChild(t); if(a.x) c.appendChild(x); c.appendChild(f); return c;
+}
+
+/* =====================================================================
+   C) DICTÉE VOCALE 🎤 (clavier des observations)
+   ===================================================================== */
+var _exMajPad = majPad;
+majPad = function(){
+  _exMajPad();
+  try{
+    var c = PADCTX, P = $('pad');
+    if(c && c.mode === 'obs' && !KB && !P.hidden){
+      var to = P.querySelector('.pad-t');
+      if(to){ var b = pk('🎤 إملاء', 'mic', function(){ exDicter(c, b); }); to.insertBefore(b, to.firstChild); }
+    }
+  }catch(e){}
+};
+function exLangDict(){ var m = ESP && ESP.m; return m === 'en' ? 'en-US' : (m === 'fr' ? 'fr-FR' : 'ar-DZ'); }
+function exDicter(c, b){
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('الإملاء الصوتي غير مدعوم في هذا المتصفح (استعمل Chrome)'); return; }
+  if(EX.rec){ try{ EX.rec.stop(); }catch(e){} return; }
+  var r = new SR(); r.lang = exLangDict(); r.interimResults = false; r.maxAlternatives = 1; EX.rec = r;
+  b.textContent = '⏹ أتكلّم…'; b.classList.add('rec');
+  r.onresult = function(ev){
+    var t = String(ev.results[0][0].transcript || '').trim().substr(0, 150);
+    if(!t) return;
+    if(/^[a-z]/.test(t)) t = t.charAt(0).toUpperCase() + t.substr(1);
+    c.obs.value = t; c.lg.o = t; c.lg.auto = false; marquer(c.fe, c.lg); majProg();
+  };
+  r.onerror = function(ev){ toast(ev && ev.error === 'not-allowed' ? 'اسمح للمتصفح باستعمال الميكروفون' : 'لم أسمع شيئًا، حاول مرة أخرى'); };
+  r.onend = function(){ EX.rec = null; b.textContent = '🎤 إملاء'; b.classList.remove('rec'); };
+  try{ r.start(); }catch(e){ EX.rec = null; b.textContent = '🎤 إملاء'; }
+}
+
+/* =====================================================================
+   D) NOUVEAUTÉS selon le rôle et la langue (une seule fois par version)
+   ===================================================================== */
+var NOUV = [
+  { r: ['dir'], ar: '⚙️ «إعدادات الفصل»: غيّر الفصل بزر واحد (مع عدد الملفات الموجودة) وحدّد أجلًا أقصى لحجز النقاط، مع إعادة فتح أستاذ واحد عند الحاجة.' },
+  { r: ['dir'], ar: '📊 «متابعة حجز النقاط»: كل ملف يظهر مباشرة بنسبة ولون، ويصير أخضر عند اكتمال 100% وتحميلك له.' },
+  { r: ['dir'], ar: '📌 «لوحة الإعلانات» مع معرفة من قرأ، 👥 «الاتصالات» (من دخل وكم مرة في اليوم)، 📉 «رسوم بيانية» مع الفصل السابق.' },
+  { r: ['dir'], ar: '🔎 قوائم الأقسام PDF تحمل رمز QR للتحقق من أصالة الوثيقة.' },
+  { r: ['prof'], ar: '⏳ عدّاد تنازلي لآخر أجل لحجز النقاط: برتقالي قبل 24 ساعة وأحمر قبل ساعة، وتُقفل الورقة بعده.', en: '⏳ A countdown shows the deadline for entering marks: orange under 24h, red under 1h. The sheet locks afterwards.', fr: '⏳ Un compte à rebours indique la date limite de saisie : orange sous 24h, rouge sous 1h. La feuille se verrouille ensuite.' },
+  { r: ['prof'], ar: '📌 إعلانات الإدارة تظهر في صفحتك، اضغط «قرأت» لإعلام الناظر.', en: '📌 Messages from the administration appear on your page: tap "Read" to confirm.', fr: '📌 Les messages de l\'administration apparaissent sur ta page : appuie sur « قرأت » pour confirmer la lecture.' },
+  { r: ['prof'], ar: '🎂 تنبيه بأعياد ميلاد تلاميذ أقسامك اليوم، و🎤 زر الإملاء الصوتي في لوحة الملاحظات.', en: '🎂 A note shows today\'s student birthdays, and a 🎤 dictation button is on the observations keypad.', fr: '🎂 Une note signale les anniversaires du jour dans tes classes, et un bouton 🎤 permet de dicter les observations.' },
+  { r: ['prof'], ar: '🔎 قائمة القسم PDF تحمل رمز QR للتحقق من أصالتها. وعدد النسخ صار 2 كحدٍّ أقصى (4 لشهادة العمل).', en: '🔎 Class list PDFs carry a QR code to verify they are genuine. Copies are limited to 2 (4 for work certificates).', fr: '🔎 Les listes de classe PDF portent un QR code d\'authenticité. Copies : 2 maximum (4 pour l\'attestation de travail).' },
+  { r: ['p1'], ar: '👶 السنة الأولى: كشوف مستويات التحكم (أ ب ج د) للفصول الثلاثة، وزر «المرجع» للمطابقة مع مراسلة الوزارة.' },
+  { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' }
+];
+function exRoles(d){
+  var r = ['all'];
+  if(d.dir){ r.push('dir'); return r; }
+  r.push('prof');
+  var prem = (d.cl || []).some(function(c){ return String(c).indexOf('أولى') === 0; });
+  if(d.m === 'ar' && prem) r.push('p1');
+  if(d.m === 'sp' && prem) r.push('sp');
+  return r;
+}
+montrerNouveautes = function(d){
+  var cle = 'ifada_vu_' + (d.dir ? '__dir__' : d.nom);
+  if(NOUV_OUVERT || lsGet(cle) === APP_VERSION) return;
+  var lang = d.dir ? 'ar' : LANG_UI, roles = exRoles(d);
+  var liste = NOUV.filter(function(n){ return n.r.some(function(x){ return roles.indexOf(x) > -1; }); }).map(function(n){ return n[lang] || n.ar; });
+  if(!liste.length) return;
+  var N = NOUVEAUTES[lang] || NOUVEAUTES.ar;
+  NOUV_OUVERT = true;
+  var ov = el('div');
+  ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(20,30,25,.55);display:flex;align-items:center;justify-content:center;padding:18px';
+  var cd = el('div'); cd.dir = (lang !== 'ar' && LTR_POUR_EN_FR) ? 'ltr' : 'rtl';
+  cd.style.cssText = 'background:#fff;border-radius:18px;max-width:440px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.3)';
+  var h = el('h2'); h.style.fontSize = '22px'; h.style.marginBottom = '12px'; h.textContent = '🎉 ' + N.t + ' · ' + APP_VERSION; cd.appendChild(h);
+  liste.forEach(function(t){ var p = el('p'); p.style.cssText = 'font-size:14.5px;line-height:1.8;margin:0 0 9px'; p.textContent = t; cd.appendChild(p); });
+  var b = el('button', 'go'); b.type = 'button'; b.style.marginTop = '8px'; b.textContent = N.ok;
+  b.onclick = function(){ lsSet(cle, APP_VERSION); document.body.removeChild(ov); NOUV_OUVERT = false; };
+  cd.appendChild(b); ov.appendChild(cd); document.body.appendChild(ov);
+};
+
+/* =====================================================================
+   E) TABLEAU DE BORD DU CENSEUR
+   ===================================================================== */
+var _exAfficherDir = afficherDir;
+afficherDir = function(d){
+  _exAfficherDir(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr){
+    rub(gr, '⚙️', 'e-vert', 'إعدادات الفصل', 'تغيير الفصل · الأجل الأقصى · إعادة فتح أستاذ', exSetOuvrir);
+    rub(gr, '📌', 'e-or', 'لوحة الإعلانات', 'نشر رسالة للأساتذة ومعرفة من قرأها', exAnnOuvrir);
+    rub(gr, '👥', 'e-violet', 'الاتصالات بالتطبيق', 'من دخل التطبيق وكم مرة في اليوم', exConnOuvrir);
+    rub(gr, '📉', 'e-violet', 'رسوم بيانية', 'المعدلات والنسب مقارنة بالفصل السابق', exGraphOuvrir);
+  }
+  montrerNouveautes({ dir: true, nom: '__dir__' });
+};
+/* une ligne de suivi : nom, matière, barre colorée + pourcentage, bouton de téléchargement */
+function exLigneDir(x){
+  var row = el('div', 'exfile'), tp = el('div', 'exft'), nm = el('span'), pc = el('b');
+  nm.textContent = x.n + ' · ' + T(MATS[x.m]);
+  var cls = 'gris', txt = T('لا يوجد ملف');
+  if(x.s !== 'nofile'){
+    if(x.p >= 100){ if(x.dl === 1){ cls = 'dlok'; txt = '✓ 100% · تم تحميل الملف'; } else if(x.dl === 2){ cls = 'chg'; txt = '100% · عُدِّل بعد تحميلك'; } else { cls = 'pret'; txt = '100% · جاهز للتحميل'; } }
+    else { cls = x.p < 34 ? 'r1' : 'r2'; txt = x.p + '%'; }
+  }
+  pc.textContent = txt; tp.appendChild(nm); tp.appendChild(pc); row.appendChild(tp);
+  var bar = el('div', 'exbar ' + cls), i = el('i'); i.style.width = (x.s === 'nofile' ? 0 : Math.max(x.p, 2)) + '%'; bar.appendChild(i); row.appendChild(bar);
+  if(x.s !== 'nofile'){
+    var dl = el('button', 'dl'); dl.type = 'button'; dl.textContent = x.dl === 1 ? '⬇ تحميل مرة أخرى' : '⬇ تحميل الملف';
+    dl.onclick = function(){ telechargerDir(x.n, dl); }; row.appendChild(dl);
+  }
+  return row;
+}
+/* --- إعدادات الفصل --- */
+function exLocalVal(ts){ var d = new Date(ts); return d.getFullYear() + '-' + exPad(d.getMonth() + 1) + '-' + exPad(d.getDate()) + 'T' + exPad(d.getHours()) + ':' + exPad(d.getMinutes()); }
+function exProchainJeudi(){ var d = new Date(); d.setHours(18, 0, 0, 0); var k = (4 - d.getDay() + 7) % 7; if(k === 0 && Date.now() > d.getTime()) k = 7; d.setDate(d.getDate() + k); return d.getTime(); }
+function exSetOuvrir(){
+  montrer('dset'); var s = sous('dset', '⚙️', 'إعدادات الفصل', 'dir');
+  var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; s.appendChild(w);
+  appel({ action: 'ex_set_etat', code: CODE }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } exSetDessiner(r); }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function exSetDessiner(S){
+  var s = sous('dset', '⚙️', 'إعدادات الفصل', 'dir');
+  /* 1) le trimestre */
+  var b1 = bloc(s, 'الفصل الحالي', 'اختر الفصل الذي يعمل به التطبيق الآن. الرقم تحت كل زر هو عدد ملفات الأساتذة الموجودة في Drive لهذا الفصل.');
+  var tr = el('div', 'extri');
+  S.tris.forEach(function(t){
+    var b = el('button'); b.type = 'button'; if(t.n === S.tri) b.className = 'on';
+    var a = el('b'), c = el('small'); a.textContent = t.n; c.textContent = t.k + ' ملف'; b.appendChild(a); b.appendChild(c);
+    b.onclick = function(){
+      if(t.n === S.tri) return;
+      if(!confirm('الانتقال إلى «' + t.n + '»؟\nسيُلغى الأجل الأقصى الحالي، وسيعمل التطبيق على ملفات هذا الفصل.' + (t.k === 0 ? '\n\n⚠ لا توجد أي ملفات لهذا الفصل بعد!' : ''))) return;
+      appel({ action: 'ex_set_tri', code: CODE, tri: t.n }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('تم تغيير الفصل ✓'); exSetDessiner(r); majEtat(); }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+    };
+    tr.appendChild(b);
+  });
+  b1.appendChild(tr);
+  /* 2) la date limite */
+  var b2 = bloc(s, 'الأجل الأقصى لحجز النقاط', 'يرى الأساتذة عدّادًا تنازليًا (برتقالي قبل 24 ساعة، أحمر قبل ساعة). بعد الموعد تُقفل الورقة في الخادم، مع دقيقة سماح لآخر الحفظات.');
+  var inp = el('input', 'in'); inp.type = 'datetime-local'; inp.value = exLocalVal(S.limite || exProchainJeudi()); inp.style.cssText = 'width:100%;height:50px;font-size:17px;margin-bottom:10px;text-align:center';
+  b2.appendChild(inp);
+  var cur = el('p', 'bdesc'); cur.textContent = S.limite ? 'الأجل الحالي: ' + exJoursAr(S.limite) : 'لا يوجد أجل محدّد (الحجز مفتوح دائمًا). المقترح: الخميس 18:00.'; b2.appendChild(cur);
+  var dg = el('div', 'deuxgo');
+  var sv = el('button', 'go'); sv.type = 'button'; sv.textContent = '💾 حفظ الأجل';
+  sv.onclick = function(){
+    var ts = new Date(inp.value).getTime(); if(!ts || isNaN(ts)){ toast('اختر اليوم والساعة'); return; }
+    appel({ action: 'ex_set_limite', code: CODE, ts: ts }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('تم حفظ الأجل ✓'); exSetDessiner(r); }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+  };
+  var rm = el('button', 'go cach'); rm.type = 'button'; rm.textContent = 'إلغاء الأجل'; rm.disabled = !S.limite;
+  rm.onclick = function(){ appel({ action: 'ex_set_limite', code: CODE, ts: 0 }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('أُلغي الأجل'); exSetDessiner(r); }, function(){ toast('تعذّر الاتصال'); }); };
+  dg.appendChild(sv); dg.appendChild(rm); b2.appendChild(dg);
+  /* 3) réouvrir un seul prof */
+  var b3 = bloc(s, 'إعادة فتح أستاذ واحد', S.limite ? 'اختر الأستاذ(ة) ثم المدة. يُقفل تلقائيًا عند انتهائها، ويمكنك إغلاقه قبل ذلك.' : 'تُستعمل بعد تحديد أجل أقصى.');
+  var sel = el('select'); sel.style.cssText = 'width:100%;height:50px;font-size:16px;margin-bottom:10px;border-radius:14px;border:1.5px solid var(--bord);background:#fff;font-family:inherit';
+  S.profs.forEach(function(n){ var o = el('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
+  b3.appendChild(sel);
+  var hs = el('div', 'extri');
+  [[6, '6 ساعات'], [24, '24 ساعة'], [72, '3 أيام']].forEach(function(z){
+    var b = el('button'); b.type = 'button'; var a = el('b'); a.textContent = z[1]; b.appendChild(a); b.disabled = !S.limite;
+    b.onclick = function(){ appel({ action: 'ex_reouvrir', code: CODE, prof: sel.value, h: z[0] }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('أُعيد فتح الحجز ✓'); exSetDessiner(r); }, function(){ toast('تعذّر الاتصال'); }); };
+    hs.appendChild(b);
+  });
+  b3.appendChild(hs);
+  if(S.reouv.length){
+    var lb = el('p', 'lab'); lb.textContent = 'مفتوح حاليًا'; b3.appendChild(lb);
+    S.reouv.forEach(function(o){
+      var row = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), c = el('b');
+      a.textContent = o.n; c.textContent = 'حتى ' + exJoursAr(o.t); tp.appendChild(a); tp.appendChild(c); row.appendChild(tp);
+      var cl = el('button', 'dl'); cl.type = 'button'; cl.textContent = '🔒 إغلاق الآن';
+      cl.onclick = function(){ appel({ action: 'ex_reouvrir', code: CODE, prof: o.n, h: 0 }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('أُغلق ✓'); exSetDessiner(r); }, function(){ toast('تعذّر الاتصال'); }); };
+      row.appendChild(cl); b3.appendChild(row);
+    });
+  }
+}
+/* --- لوحة الإعلانات --- */
+function exAnnOuvrir(){
+  montrer('dann'); var s = sous('dann', '📌', 'لوحة الإعلانات', 'dir');
+  var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; s.appendChild(w);
+  appel({ action: 'ex_ann_liste', code: CODE }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } exAnnDessiner(r); }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function exAnnDessiner(R){
+  var s = sous('dann', '📌', 'لوحة الإعلانات', 'dir');
+  var b = bloc(s, 'إعلان جديد', 'يظهر لكل الأساتذة في صفحتهم، وتعرف من ضغط «قرأت».');
+  var t = el('input', 'in'); t.type = 'text'; t.placeholder = 'العنوان (مثال: اجتماع الخميس)'; t.maxLength = 80; t.style.cssText = 'width:100%;height:48px;font-size:16px;margin-bottom:8px;text-align:right';
+  var x = el('textarea'); x.placeholder = 'نص الإعلان'; x.maxLength = 600; x.rows = 4; x.style.cssText = 'width:100%;border:1.5px solid var(--bord);border-radius:14px;padding:10px;font-family:inherit;font-size:15px;margin-bottom:10px;box-sizing:border-box';
+  var go = el('button', 'go'); go.type = 'button'; go.textContent = '📤 نشر الإعلان';
+  go.onclick = function(){
+    if(!t.value.trim() && !x.value.trim()){ toast('اكتب عنوانًا أو نصًا'); return; }
+    go.disabled = true;
+    exPost('ex_ann_add', 'exAnnAjouter', [CODE, t.value, x.value], { code: CODE, t: t.value, x: x.value }).then(function(r){ go.disabled = false; if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('تم النشر ✓'); exAnnDessiner(r); }, function(){ go.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+  };
+  b.appendChild(t); b.appendChild(x); b.appendChild(go);
+  if(!R.ann.length){ var v = el('p', 'bdesc'); v.textContent = 'لا توجد إعلانات بعد.'; s.appendChild(v); return; }
+  R.ann.forEach(function(a){
+    var c = el('div', 'bloc'), h = el('h3'), p = el('p', 'bdesc'), n = a.lus.length;
+    h.textContent = '📌 ' + (a.t || 'إعلان') + ' · ' + exDateAnn(a.ts); p.textContent = a.x; p.style.color = 'var(--txt)'; c.appendChild(h); if(a.x) c.appendChild(p);
+    var rs = el('div', 'resume'), s1 = el('span'), b1 = el('b'); s1.textContent = 'قرأه'; b1.textContent = n + ' من ' + R.tot; rs.appendChild(s1); rs.appendChild(b1); c.appendChild(rs);
+    c.appendChild(barre(R.tot ? Math.floor(n * 100 / R.tot) : 0));
+    var d1 = el('details'), m1 = el('summary'); m1.textContent = '✓ من قرأ (' + n + ')'; d1.appendChild(m1);
+    var l1 = el('div', 'kfmq'); l1.style.color = '#1d6b2b'; l1.textContent = a.lus.length ? a.lus.map(function(z){ var d = new Date(z.t); return z.n + ' (' + exPad(d.getHours()) + ':' + exPad(d.getMinutes()) + ' ' + exPad(d.getDate()) + '/' + exPad(d.getMonth() + 1) + ')'; }).join(' ، ') : '—'; d1.appendChild(l1); c.appendChild(d1);
+    var d2 = el('details'), m2 = el('summary'); m2.textContent = '✗ لم يقرأ بعد (' + a.non.length + ')'; d2.appendChild(m2);
+    var l2 = el('div', 'kfmq'); l2.textContent = a.non.length ? a.non.join(' ، ') : 'الجميع قرأ ✓'; d2.appendChild(l2); c.appendChild(d2);
+    var del = el('button', 'kfrefresh'); del.type = 'button'; del.textContent = '🗑 حذف الإعلان';
+    del.onclick = function(){ if(!confirm('حذف هذا الإعلان؟')) return; appel({ action: 'ex_ann_del', code: CODE, id: a.id }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } exAnnDessiner(r); }, function(){ toast('تعذّر الاتصال'); }); };
+    c.appendChild(del); s.appendChild(c);
+  });
+}
+/* --- الاتصالات --- */
+function exConnOuvrir(){
+  montrer('dconn'); var s = sous('dconn', '👥', 'الاتصالات بالتطبيق', 'dir');
+  var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; s.appendChild(w);
+  appel({ action: 'ex_conn', code: CODE }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } exConnDessiner(r); }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function exConnDessiner(R){
+  var s = sous('dconn', '👥', 'الاتصالات بالتطبيق', 'dir');
+  var profs = R.lignes.filter(function(l){ return l.n.indexOf('الإدارة') !== 0; }), dir = R.lignes.filter(function(l){ return l.n.indexOf('الإدارة') === 0; })[0];
+  var auj = profs.filter(function(l){ return l.d[0] > 0; }).length;
+  var rs = el('div', 'resume'), a = el('span'), b = el('b'); a.textContent = 'دخل اليوم'; b.textContent = auj + ' من ' + profs.length; rs.appendChild(a); rs.appendChild(b); s.appendChild(rs);
+  s.appendChild(barre(profs.length ? Math.floor(auj * 100 / profs.length) : 0));
+  var hd = el('div', 'exconn exch'), c0 = el('span'); c0.textContent = 'الأستاذ(ة)'; hd.appendChild(c0);
+  ['اليوم', 'آخر دخول', '7 أيام'].forEach(function(t){ var c = el('span'); c.textContent = t; hd.appendChild(c); }); s.appendChild(hd);
+  var all = profs.slice().sort(function(x, y){ return (y.d[0] - x.d[0]) || (y.last - x.last); });
+  if(dir) all.push(dir);
+  all.forEach(function(l){
+    var r = el('div', 'exconn' + (l.d[0] > 0 ? ' ok' : '')), c1 = el('span'), c2 = el('b'), c3 = el('span'), c4 = el('span');
+    c1.textContent = l.n; c2.textContent = l.d[0] > 0 ? l.d[0] + ' مرة' : '—';
+    c3.textContent = l.last ? (l.lastJ === R.today ? 'اليوم ' + l.lastH : l.lastJ.substr(5).replace('-', '/') + ' ' + l.lastH) : 'لم يدخل';
+    c4.textContent = l.w7 + ' (' + l.d.slice().reverse().join('·') + ')';
+    r.appendChild(c1); r.appendChild(c2); r.appendChild(c3); r.appendChild(c4); s.appendChild(r);
+  });
+  var n = el('p', 'bdesc'); n.textContent = 'الأرقام بين القوسين: عدد الدخول في كل يوم من آخر 7 أيام (من الأقدم إلى اليوم). تُحتسب كل مرة يُدخل فيها الأستاذ(ة) رمزه.'; s.appendChild(n);
+  var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث'; rf.onclick = exConnOuvrir; s.appendChild(rf);
+}
+/* --- الرسوم البيانية --- */
+function exGraphOuvrir(){
+  montrer('dgraph'); var s = sous('dgraph', '📉', 'رسوم بيانية', 'dir');
+  var b = bloc(s, 'نتائج الفصل بالرسوم', 'المتوسط لكل قسم، ونسبة الحاصلين على 5/10 فأكثر، والمتوسط حسب المادة، وتوزيع المعدلات. أرقام الفصل السابق باللون الرمادي بجانبها.');
+  var bc = el('button', 'go'); bc.type = 'button'; bc.textContent = 'عرض الرسوم'; b.appendChild(bc);
+  var bf = el('button', 'lien'); bf.type = 'button'; bf.textContent = 'إعادة الحساب من الملفات'; b.appendChild(bf);
+  var res = el('div'); res.id = 'graphres'; s.appendChild(res);
+  function lancer(force){
+    bc.disabled = true; bf.disabled = true; bc.textContent = '...جارٍ الحساب (قد يستغرق دقيقة)';
+    appel({ action: 'ex_graph', code: CODE, force: force ? 1 : 0 }).then(function(r){
+      bc.disabled = false; bf.disabled = false; bc.textContent = 'عرض الرسوم';
+      if(!r || r.err){ toast(exMsg(r && r.err)); return; } exGraphDessiner(res, r);
+    }, function(){ bc.disabled = false; bf.disabled = false; bc.textContent = 'عرض الرسوم'; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+  }
+  bc.onclick = function(){ lancer(0); }; bf.onclick = function(){ lancer(1); };
+}
+function exBars(parent, titre, items, max, suf){
+  var b = bloc(parent, titre, '');
+  items.forEach(function(it){
+    var row = el('div', 'exg'), tp = el('div', 'exgt'), l = el('span'), v = el('b');
+    l.textContent = it.l; v.textContent = it.cur === null ? '—' : it.cur + suf + (it.prev !== null && it.prev !== undefined ? '  (' + it.prev + suf + ')' : ''); tp.appendChild(l); tp.appendChild(v); row.appendChild(tp);
+    var b1 = el('div', 'exgb cur'), i1 = el('i'); i1.style.width = (it.cur === null ? 0 : Math.min(100, it.cur * 100 / max)) + '%'; b1.appendChild(i1); row.appendChild(b1);
+    if(it.prev !== null && it.prev !== undefined){ var b2 = el('div', 'exgb prv'), i2 = el('i'); i2.style.width = Math.min(100, it.prev * 100 / max) + '%'; b2.appendChild(i2); row.appendChild(b2); }
+    b.appendChild(row);
+  });
+}
+function exGraphDessiner(box, R){
+  box.innerHTML = '';
+  var hd = el('p', 'bdesc'); hd.textContent = R.tri + ' · حُسبت في ' + R.t + (R.prevTri ? ' · الرمادي: ' + R.prevTri : ''); box.appendChild(hd);
+  var C = R.cur, P = R.prev, pm = {};
+  if(P) P.classes.forEach(function(c){ pm[c.c] = c; });
+  exBars(box, 'المعدل العام لكل قسم (من 10)', C.classes.map(function(c){ return { l: c.c + ' (' + c.n + ')', cur: c.moy, prev: pm[c.c] ? pm[c.c].moy : (P ? null : undefined) }; }), 10, '');
+  exBars(box, 'نسبة الحاصلين على 5/10 فأكثر', C.classes.map(function(c){ return { l: c.c, cur: c.g, prev: pm[c.c] ? pm[c.c].g : (P ? null : undefined) }; }), 100, '%');
+  var NM = { ar: 'اللغة العربية', ma: 'الرياضيات', fr: 'الفرنسية', en: 'الإنجليزية' };
+  exBars(box, 'المعدل حسب المادة (من 10)', Object.keys(NM).map(function(k){ return { l: NM[k], cur: C.mat[k] ? C.mat[k].moy : null, prev: P && P.mat[k] ? P.mat[k].moy : (P ? null : undefined) }; }), 10, '');
+  var BL = ['أقل من 3', 'من 3 إلى 5', 'من 5 إلى 7', 'من 7 إلى 9', 'من 9 إلى 10'];
+  exBars(box, 'توزيع المعدلات (نسبة التلاميذ)', BL.map(function(l, i){ return { l: l, cur: C.tot ? Math.round(C.dist[i] * 100 / C.tot) : 0, prev: P ? (P.tot ? Math.round(P.dist[i] * 100 / P.tot) : 0) : undefined }; }), 100, '%');
+  var lg = el('div', 'kfleg'); lg.textContent = 'الأخضر: ' + R.tri + (R.prevTri ? ' · الرمادي: ' + R.prevTri + (P ? '' : ' (لا توجد ملفاته)') : ''); box.appendChild(lg);
+}
 </script>
 <div id="pad" hidden></div>
 <div id="zoneImpr"></div>
