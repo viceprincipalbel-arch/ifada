@@ -549,7 +549,7 @@ body.padon #main{padding-bottom:50vh}
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V33</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V34</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -1210,7 +1210,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V33';
+var APP_VERSION = 'V34';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -2706,6 +2706,7 @@ function ecApercu(D, retour, dir){
 }
 /* écran d'aperçu + téléchargement (+ impression pour le directeur) : sert au takwim et à la liste des dispensés */
 function ecMontrerPdf(titre, fnPages, nomPdf, retour, dir, info, avis){
+  var imp = dir || EC.impPerm; EC.impPerm = false; EC.titre = titre; EC.cop = 1;
   montrer('recv');
   var s = sous('recv', '👁️', titre, 'rec');
   s.firstChild.onclick = retour;
@@ -2721,15 +2722,26 @@ function ecMontrerPdf(titre, fnPages, nomPdf, retour, dir, info, avis){
     var ab = el('div', 'actionbar'), d2 = el('div', 'ecdeux');
     var bd = el('button', 'go'); bd.type = 'button'; bd.textContent = '⬇ تحميل PDF'; bd.onclick = function(){ enregistrer(EC.pdf, EC.nomPdf); toast('تم تحميل الملف ✓'); };
     d2.appendChild(bd);
-    if(dir){ var bp = el('button', 'go cach'); bp.type = 'button'; bp.textContent = '🖨️ طباعة'; bp.onclick = ecImprimer; d2.appendChild(bp); }
+    if(imp){ var bp = el('button', 'go cach'); bp.type = 'button'; bp.textContent = '🖨️ طباعة في الإدارة'; bp.onclick = function(){ ecImprimer(bp); }; d2.appendChild(bp);
+      var lbc = el('p', 'lab'); lbc.style.marginTop = '0'; lbc.textContent = 'عدد النسخ'; ab.appendChild(lbc); ab.appendChild(copiesBtns(function(){ return EC.cop; }, function(k){ EC.cop = k; })); }
     ab.appendChild(d2); s.appendChild(ab);
   }).catch(function(e){ toast('تعذّر إعداد الملف، حاول مرة أخرى'); retour(); });
 }
-/* impression : seulement le directeur (bouton visible uniquement dans son tableau de bord) */
-function ecImprimer(){
-  var z = $('zoneImpr'); z.innerHTML = ''; var reste = EC.pages.length;
-  function pret(){ if(--reste > 0) return; document.body.classList.add('imp'); setTimeout(function(){ window.print(); }, 150); }
-  EC.pages.forEach(function(u){ var im = new Image(); im.onload = im.onerror = pret; im.src = u; z.appendChild(im); });
+/* impression À DISTANCE : le PDF part vers Drive, le programme n°4 de l'administration l'imprime tout seul (comme les certificats) */
+function ecImprimer(btn){
+  if(!EC.pdf){ toast('لا يوجد ملف'); return; }
+  var nb = EC.cop || 1;
+  if(!confirm('إرسال «' + (EC.titre || 'الوثيقة') + '» إلى طابعة الإدارة (' + (nb === 1 ? 'نسخة واحدة' : 'نسختان') + ')؟')) return;
+  var t0 = btn ? btn.textContent : ''; if(btn){ btn.disabled = true; btn.textContent = '...جارٍ الإرسال'; }
+  function fin(){ if(btn){ btn.disabled = false; btn.textContent = t0; } }
+  var fr = new FileReader();
+  fr.onload = function(){
+    var b64 = String(fr.result).split(',')[1];
+    exPost('ex_imprimer', 'exImprimerPdf', [CODE, EC.titre || '', String(nb), b64], { code: CODE, titre: EC.titre || '', copies: nb, pdf: b64 }).then(function(r){
+      fin(); toast(r === 'ok' ? 'تم إرسال الوثيقة إلى طابعة الإدارة ✓' : (r === 'refuse' ? 'غير مسموح لك بالطباعة' : 'تعذّر إرسال الطلب، حاول مرة أخرى'));
+    }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
+  };
+  fr.readAsDataURL(EC.pdf);
 }
 window.addEventListener('afterprint', function(){ document.body.classList.remove('imp'); });
 
@@ -2875,7 +2887,7 @@ function ecPageGrille(D, tab, rows, i0, dernier){
   if(tab === 'd'){
     x.font = ecF(26, 1);
     x.textAlign = 'right'; x.fillText('الأستاذ(ة):', W - M - 30, H - 95);
-    x.textAlign = 'center'; x.fillText('المدير:', W / 2, H - 95);
+    x.textAlign = 'center'; x.fillText('المديرة:', W / 2, H - 95);
     x.textAlign = 'left'; x.fillText('المفتش:', M + 30, H - 95);
   }
   if(avecTab) ecTableauAcquis(x, D, yK + 30, W, M);
@@ -2978,11 +2990,12 @@ function disResume(box, dir){
 }
 function disPdfBtn(parent, dir, retour){
   var b = el('button', 'go'); b.type = 'button'; b.style.marginTop = '12px';
-  b.textContent = dir ? '👁️ معاينة، تحميل وطباعة القائمة' : '👁️ معاينة وتحميل القائمة (PDF)';
+  b.textContent = '👁️ معاينة، تحميل وطباعة القائمة';
   b.onclick = function(){
+    EC.impPerm = true;
     ecMontrerPdf('قائمة المعفيين من الرياضة', function(){ return disPages(DIS.l); },
       'قائمة_المعفيين_من_الرياضة_' + disAujourdhui() + '.pdf', retour, dir, DIS.l.length + ' تلميذ معفى',
-      dir ? '' : 'يمكنك تحميل القائمة على هاتفك. الطباعة تتم من طرف الإدارة.');
+      dir ? '' : 'يمكنك الطباعة مباشرة: تُرسل الوثيقة إلى طابعة الإدارة، أو حمّلها على هاتفك.');
   };
   parent.appendChild(b);
 }
@@ -3004,7 +3017,7 @@ function disDessinerProf(){
   sel.value = DIS.cl; sel.onchange = function(){ DIS.cl = sel.value; disChargerClasse(); };
   b.appendChild(sel);
   var lst = el('div'); lst.id = 'dislist'; b.appendChild(lst);
-  var b2 = bloc(s, 'قائمة المعفيين (كل الأقسام)', 'يراها أيضًا المدير. تتحدّث تلقائيًا.');
+  var b2 = bloc(s, 'قائمة المعفيين (كل الأقسام)', 'تراها أيضًا المديرة. تتحدّث تلقائيًا.');
   var rs = el('div'); rs.id = 'disres'; b2.appendChild(rs); disResume(rs, false);
   disPdfBtn(b2, false, function(){ disOuvrirProf(); });
   disChargerClasse();
@@ -3145,7 +3158,7 @@ function disPage(rows, i0, p, np, ref, total){
   disQr(x, txt, M, yq, sz);
   x.fillStyle = '#111'; x.font = ecF(20, 0); x.textAlign = 'left'; x.fillText('المرجع: ' + ref, M, yq + sz + 24);
   x.textAlign = 'center'; x.font = ecF(18, 0); x.fillText('الصفحة ' + (p + 1) + ' / ' + np, W / 2, H - 40);
-  x.font = ecF(26, 1); x.textAlign = 'right'; x.fillText('المدير:', W - M - 30, yq + 60);
+  x.font = ecF(26, 1); x.textAlign = 'right'; x.fillText('المديرة:', W - M - 30, yq + 60);
   x.font = ecF(18, 0); x.textAlign = 'left'; x.fillText('رمز QR يؤكد أن الوثيقة صادرة عن المدرسة', M + sz + 20, yq + sz / 2);
   return x.canvas;
 }
@@ -3280,9 +3293,9 @@ function kfBlocCollegue(sp, nom){
   h.textContent = 'زميلك: أستاذ التربية البدنية' + (nom ? ' (' + nom + ')' : '');
   b.appendChild(h);
   var pct = sp.tot ? Math.floor(sp.fait * 100 / sp.tot) : 0;
-  if(sp.fin){ p.textContent = '✓ أنهى تقييم كل تلاميذ القسم (' + sp.tot + ' تلميذ). يمكنك الطباعة عندما تُنهي موادّك.'; p.style.color = '#1d6b2b'; p.style.fontWeight = '800'; b.appendChild(p); }
+  if(sp.fin){ p.textContent = '✓ أنهى تقييم كل تلاميذ القسم (' + arN(sp.tot, 'تلميذ', 'تلميذان', 'تلاميذ', 'تلميذًا') + '). يمكنك الطباعة عندما تُنهي موادّك.'; p.style.color = '#1d6b2b'; p.style.fontWeight = '800'; b.appendChild(p); }
   else {
-    p.textContent = 'قيّم ' + sp.fait + ' من ' + sp.tot + ' تلميذ' + (sp.fait === sp.tot ? ' — بقي أن يضغط «أنهيت».' : '.'); b.appendChild(p); b.appendChild(barre(pct));
+    p.textContent = 'قيّم ' + sp.fait + ' من ' + arN(sp.tot, 'تلميذ', 'تلميذان', 'تلاميذ', 'تلميذًا') + (sp.fait === sp.tot ? ' — بقي أن يضغط «أنهيت».' : '.'); b.appendChild(p); b.appendChild(barre(pct));
     if(sp.manque && sp.manque.length){
       var d = el('details'), s = el('summary'); s.textContent = 'التلاميذ المتبقون (' + (sp.tot - sp.fait) + ')'; d.appendChild(s);
       var l = el('div', 'kfmq'); l.textContent = sp.manque.join(' ، '); d.appendChild(l); b.appendChild(d);
@@ -3422,7 +3435,7 @@ function kfDessinerApercu(){
   /* actions */
   var ab = el('div', 'actionbar'), lb = el('p', 'lab'); lb.style.marginTop = '0'; lb.textContent = 'عدد النسخ لكل تلميذ'; ab.appendChild(lb);
   ab.appendChild(copiesBtns(function(){ return KF.cop; }, function(k){ KF.cop = k; }));
-  var go = el('button', 'go'); go.type = 'button'; go.textContent = '🖨️ طباعة كشوف القسم كله (' + D.eleves.length + ' ورقة)';
+  var go = el('button', 'go'); go.type = 'button'; go.textContent = '🖨️ طباعة كشوف القسم كله (' + arN(D.eleves.length, 'ورقة', 'ورقتان', 'أوراق', 'ورقة', true) + ')';
   var dl = el('button', 'go kfdl'); dl.type = 'button'; dl.textContent = '⬇ تحميل PDF';
   if(!D.pret){ go.disabled = true; dl.disabled = true; }
   go.onclick = function(){ kfImprimerClasse(go, dl); };
@@ -3545,8 +3558,8 @@ function kfPost(d){
 function kfImprimerClasse(go, dl){
   var D = KF.P; if(!D || !D.pret) return;
   var sansAbs = D.eleves.filter(function(e){ return e.ab === ''; }).length;
-  if(sansAbs && !confirm('عدد الغيابات غير مكتوب عند ' + sansAbs + ' تلميذ (ستبقى الخانة فارغة). هل تريد الطباعة رغم ذلك؟')) return;
-  if(!confirm('سيتم إرسال ' + D.eleves.length + ' ورقة (' + KF.cop + ' نسخة لكل تلميذ) إلى طابعة المدرسة. متابعة؟')) return;
+  if(sansAbs && !confirm('عدد الغيابات غير مكتوب عند ' + arN(sansAbs, 'تلميذ', 'تلميذان', 'تلاميذ', 'تلميذًا') + ' (ستبقى الخانة فارغة). هل تريد الطباعة رغم ذلك؟')) return;
+  if(!confirm('سيتم إرسال ' + arN(D.eleves.length, 'ورقة', 'ورقتان', 'أوراق', 'ورقة', true) + ' (' + (KF.cop === 1 ? 'نسخة واحدة' : 'نسختان') + ' لكل تلميذ) إلى طابعة المدرسة. متابعة؟')) return;
   go.disabled = dl.disabled = true;
   kfFabriquerPdf(go, '...جارٍ إعداد الكشوف', function(blob){
     go.textContent = '...جارٍ الإرسال';
@@ -3554,10 +3567,10 @@ function kfImprimerClasse(go, dl){
     fr.onload = function(){
       var b64 = String(fr.result).split(',')[1];
       kfPost({ action: 'kf_imprimer', pin: CODE, classe: NT.p1, copies: KF.cop, pdf: b64 }).then(function(r){
-        go.textContent = '🖨️ طباعة كشوف القسم كله (' + D.eleves.length + ' ورقة)';
+        go.textContent = '🖨️ طباعة كشوف القسم كله (' + arN(D.eleves.length, 'ورقة', 'ورقتان', 'أوراق', 'ورقة', true) + ')';
         toast(r === 'ok' ? 'تم إرسال الكشوف إلى المدرسة ✓ ستجدها عند الطابعة' : (r === 'pas_pret' ? kfMsg('pas_pret') : 'تعذّر إرسال الطلب، حاول مرة أخرى'));
         setTimeout(function(){ go.disabled = dl.disabled = !D.pret; }, 5000);
-      }, function(){ go.textContent = '🖨️ طباعة كشوف القسم كله (' + D.eleves.length + ' ورقة)'; go.disabled = dl.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+      }, function(){ go.textContent = '🖨️ طباعة كشوف القسم كله (' + arN(D.eleves.length, 'ورقة', 'ورقتان', 'أوراق', 'ورقة', true) + ')'; go.disabled = dl.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
     };
     fr.readAsDataURL(blob);
   });
@@ -3626,7 +3639,7 @@ function kfSpMajProg(){
   if(g){
     var fini = c.t > 0 && c.f === c.t;
     g.disabled = !fini;
-    g.textContent = !fini ? 'بقي ' + (c.t - c.f) + ' تلميذ بدون تقدير' : (KF.S.fin ? '✓ أُرسل · اضغط للإرسال من جديد' : '✓ أنهيت تقييم هذا القسم');
+    g.textContent = !fini ? 'بقي ' + arN(c.t - c.f, 'تلميذ', 'تلميذان', 'تلاميذ', 'تلميذًا') + ' بدون تقدير' : (KF.S.fin ? '✓ أُرسل · اضغط للإرسال من جديد' : '✓ أنهيت تقييم هذا القسم');
   }
 }
 function kfSpPlan(){ clearTimeout(KF.Stmr); activite(); var s = $('kfsst'); if(s) s.textContent = '...جارٍ الحفظ'; KF.Stmr = setTimeout(function(){ kfSpFlush(); }, 1200); }
@@ -3741,11 +3754,22 @@ function exMsg(e){ return e === 'verrouille' ? 'انتهى أجل حجز الن�
 /* =====================================================================
    A) COMPTE À REBOURS + VERROU (côté prof)
    ===================================================================== */
+/* ---------- grammaire arabe : pluriels des nombres, dates, âge ---------- */
+function arN(n, s, d, p, tn, fem){
+  n = Number(n) || 0;
+  if(n === 0) return 'لا ' + p;
+  if(n === 1) return s + (fem ? ' واحدة' : ' واحد');
+  if(n === 2) return d;
+  return n + ' ' + (n <= 10 ? p : tn);
+}
+function exJours(j){ return arN(j, 'يوم', 'يومان', 'أيام', 'يومًا'); }
+function exAge(a){ return a === 1 ? 'سنة واحدة' : (a === 2 ? 'سنتان' : (a <= 10 ? a + ' سنوات' : a + ' سنة')); }
 function exPad(n){ return (n < 10 ? '0' : '') + n; }
-function exReste(ms){ var s = Math.max(0, Math.floor(ms / 1000)), j = Math.floor(s / 86400); return (j ? j + ' يوم ' : '') + exPad(Math.floor(s % 86400 / 3600)) + ':' + exPad(Math.floor(s % 3600 / 60)) + ':' + exPad(s % 60); }
+function exReste(ms){ var s = Math.max(0, Math.floor(ms / 1000)), j = Math.floor(s / 86400); return (j ? exJours(j) + ' ' : '') + exPad(Math.floor(s % 86400 / 3600)) + ':' + exPad(Math.floor(s % 3600 / 60)) + ':' + exPad(s % 60); }
 function exJoursAr(ts){
-  var d = new Date(ts), J = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  return J[d.getDay()] + ' ' + exPad(d.getDate()) + '/' + exPad(d.getMonth() + 1) + ' على الساعة ' + exPad(d.getHours()) + ':' + exPad(d.getMinutes());
+  var d = new Date(ts), J = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+      M = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return J[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()] + ' على الساعة ' + exPad(d.getHours()) + ':' + exPad(d.getMinutes());
 }
 function exEtatLim(){
   var L = EX.lim; if(!L || !L.l) return null;
@@ -3787,7 +3811,7 @@ ouvrirFichier = function(r){
    B) ESPACE PROF : compte à rebours, annonces, anniversaires
    ===================================================================== */
 var _exAfficherProf = afficherProf;
-afficherProf = function(d){ _exAfficherProf(d); exProfInit(); };
+afficherProf = function(d){ _exAfficherProf(d); EX.fem = !!d.f; exProfInit(); };
 function exProfInit(){
   var h = $('prof'), g = h.querySelector('.greet'); if(!g) return;
   var box = el('div'); box.id = 'exbox'; g.parentNode.insertBefore(box, g.nextSibling);
@@ -3802,10 +3826,11 @@ function exProfRendre(){
   var box = $('exbox'); if(!box) return; box.innerHTML = '';
   var lm = el('div', 'exlim'); lm.style.display = 'none'; box.appendChild(lm);
   if(EX.anniv && EX.anniv.length){
-    var an = el('div', 'exanniv'), t = el('b');
-    t.textContent = '🎂 اليوم عيد ميلاد: ';
+    var AV = EX.anniv, un = AV.length === 1, an = el('div', 'exanniv'), t = el('b');
+    t.textContent = '🎂 ' + (un ? (AV[0].f ? 'اليوم عيد ميلاد التلميذة: ' : 'اليوم عيد ميلاد التلميذ: ') : 'اليوم عيد ميلاد التلاميذ: ');
     an.appendChild(t);
-    an.appendChild(document.createTextNode(EX.anniv.map(function(a){ return a.n + ' (' + a.c + (a.a ? ' · ' + a.a + ' سنوات' : '') + ')'; }).join(' ، ') + ' — لا تنسَ تهنئته 🎉'));
+    var verbe = EX.fem ? 'لا تنسَيْ' : 'لا تنسَ', cible = un ? (AV[0].f ? 'تهنئتها' : 'تهنئته') : 'تهنئتهم';
+    an.appendChild(document.createTextNode(AV.map(function(a){ return a.n + ' (' + a.c + (a.a ? ' · ' + exAge(a.a) : '') + ')'; }).join(' ، ') + ' — ' + verbe + ' ' + cible + ' 🎉'));
     box.appendChild(an);
   }
   var non = (EX.ann || []).filter(function(a){ return !a.lu; }), lus = (EX.ann || []).filter(function(a){ return a.lu; });
@@ -3873,6 +3898,8 @@ var NOUV = [
   { r: ['prof'], ar: '📌 إعلانات الإدارة تظهر في صفحتك، اضغط «قرأت» لإعلام الناظر.', en: '📌 Messages from the administration appear on your page: tap "Read" to confirm.', fr: '📌 Les messages de l\'administration apparaissent sur ta page : appuie sur « قرأت » pour confirmer la lecture.' },
   { r: ['prof'], ar: '🎂 تنبيه بأعياد ميلاد تلاميذ أقسامك اليوم، و🎤 زر الإملاء الصوتي في لوحة الملاحظات.', en: '🎂 A note shows today\'s student birthdays, and a 🎤 dictation button is on the observations keypad.', fr: '🎂 Une note signale les anniversaires du jour dans tes classes, et un bouton 🎤 permet de dicter les observations.' },
   { r: ['prof'], ar: '🔎 قائمة القسم PDF تحمل رمز QR للتحقق من أصالتها. وعدد النسخ صار 2 كحدٍّ أقصى (4 لشهادة العمل).', en: '🔎 Class list PDFs carry a QR code to verify they are genuine. Copies are limited to 2 (4 for work certificates).', fr: '🔎 Les listes de classe PDF portent un QR code d\'authenticité. Copies : 2 maximum (4 pour l\'attestation de travail).' },
+  { r: ['dir'], ar: '📣 الإعلانات تُوجَّه الآن إلى أستاذ واحد أو عدة أساتذة أو الجميع. وقائمة المعفيين والتقويم المستمر تُطبع عن بعد في حاسوب الإدارة.' },
+  { r: ['sp'], ar: '🖨️ يمكنك طباعة قائمة المعفيين مباشرة: تُرسل إلى طابعة الإدارة.' },
   { r: ['p1'], ar: '👶 السنة الأولى: كشوف مستويات التحكم (أ ب ج د) للفصول الثلاثة، وزر «المرجع» للمطابقة مع مراسلة الوزارة.' },
   { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' }
 ];
@@ -3951,7 +3978,7 @@ function exSetDessiner(S){
   var tr = el('div', 'extri');
   S.tris.forEach(function(t){
     var b = el('button'); b.type = 'button'; if(t.n === S.tri) b.className = 'on';
-    var a = el('b'), c = el('small'); a.textContent = t.n; c.textContent = t.k + ' ملف'; b.appendChild(a); b.appendChild(c);
+    var a = el('b'), c = el('small'); a.textContent = t.n; c.textContent = arN(t.k, 'ملف', 'ملفان', 'ملفات', 'ملفًا'); b.appendChild(a); b.appendChild(c);
     b.onclick = function(){
       if(t.n === S.tri) return;
       if(!confirm('الانتقال إلى «' + t.n + '»؟\nسيُلغى الأجل الأقصى الحالي، وسيعمل التطبيق على ملفات هذا الفصل.' + (t.k === 0 ? '\n\n⚠ لا توجد أي ملفات لهذا الفصل بعد!' : ''))) return;
@@ -4008,19 +4035,35 @@ function exAnnDessiner(R){
   var b = bloc(s, 'إعلان جديد', 'يظهر لكل الأساتذة في صفحتهم، وتعرف من ضغط «قرأت».');
   var t = el('input', 'in'); t.type = 'text'; t.placeholder = 'العنوان (مثال: اجتماع الخميس)'; t.maxLength = 80; t.style.cssText = 'width:100%;height:48px;font-size:16px;margin-bottom:8px;text-align:right';
   var x = el('textarea'); x.placeholder = 'نص الإعلان'; x.maxLength = 600; x.rows = 4; x.style.cssText = 'width:100%;border:1.5px solid var(--bord);border-radius:14px;padding:10px;font-family:inherit;font-size:15px;margin-bottom:10px;box-sizing:border-box';
+  var dest = [], toutes = true, lb = el('p', 'lab'); lb.textContent = 'المرسَل إليهم';
+  var cc = el('div', 'chips'), lst = el('div', 'chips'); lst.style.cssText = 'display:none;flex-wrap:wrap;gap:6px;margin-top:8px';
+  var ball = el('button', 'chip on'); ball.type = 'button'; ball.textContent = 'كل الأساتذة';
+  ball.onclick = function(){
+    toutes = !toutes; ball.classList.toggle('on', toutes); lst.style.display = toutes ? 'none' : 'flex';
+    if(toutes){ dest = []; for(var i = 0; i < lst.children.length; i++) lst.children[i].classList.remove('on'); }
+  };
+  cc.appendChild(ball);
+  (R.profs || []).forEach(function(n){
+    var c = el('button', 'chip'); c.type = 'button'; c.textContent = n;
+    c.onclick = function(){ var i = dest.indexOf(n); if(i > -1) dest.splice(i, 1); else dest.push(n); c.classList.toggle('on', i === -1); };
+    lst.appendChild(c);
+  });
+  var hint = el('p', 'bdesc'); hint.style.margin = '6px 0 10px'; hint.textContent = 'اتركها «كل الأساتذة» أو أطفئها ثم اختر أستاذًا واحدًا أو عدة أساتذة.';
   var go = el('button', 'go'); go.type = 'button'; go.textContent = '📤 نشر الإعلان';
   go.onclick = function(){
     if(!t.value.trim() && !x.value.trim()){ toast('اكتب عنوانًا أو نصًا'); return; }
-    go.disabled = true;
-    exPost('ex_ann_add', 'exAnnAjouter', [CODE, t.value, x.value], { code: CODE, t: t.value, x: x.value }).then(function(r){ go.disabled = false; if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('تم النشر ✓'); exAnnDessiner(r); }, function(){ go.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+    if(!toutes && !dest.length){ toast('اختر أستاذًا واحدًا على الأقل'); return; }
+    go.disabled = true; var dj = JSON.stringify(toutes ? [] : dest);
+    exPost('ex_ann_add', 'exAnnAjouter', [CODE, t.value, x.value, dj], { code: CODE, t: t.value, x: x.value, dest: dj }).then(function(r){ go.disabled = false; if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('تم النشر ✓'); exAnnDessiner(r); }, function(){ go.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
   };
-  b.appendChild(t); b.appendChild(x); b.appendChild(go);
+  b.appendChild(t); b.appendChild(x); b.appendChild(lb); b.appendChild(cc); b.appendChild(lst); b.appendChild(hint); b.appendChild(go);
   if(!R.ann.length){ var v = el('p', 'bdesc'); v.textContent = 'لا توجد إعلانات بعد.'; s.appendChild(v); return; }
   R.ann.forEach(function(a){
     var c = el('div', 'bloc'), h = el('h3'), p = el('p', 'bdesc'), n = a.lus.length;
     h.textContent = '📌 ' + (a.t || 'إعلان') + ' · ' + exDateAnn(a.ts); p.textContent = a.x; p.style.color = 'var(--txt)'; c.appendChild(h); if(a.x) c.appendChild(p);
-    var rs = el('div', 'resume'), s1 = el('span'), b1 = el('b'); s1.textContent = 'قرأه'; b1.textContent = n + ' من ' + R.tot; rs.appendChild(s1); rs.appendChild(b1); c.appendChild(rs);
-    c.appendChild(barre(R.tot ? Math.floor(n * 100 / R.tot) : 0));
+    var dq = el('p', 'bdesc'); dq.style.margin = '0 0 8px'; dq.textContent = 'إلى: ' + (a.d && a.d.length ? a.d.join(' ، ') : 'كل الأساتذة'); c.appendChild(dq);
+    var rs = el('div', 'resume'), s1 = el('span'), b1 = el('b'); s1.textContent = 'قرأه'; b1.textContent = n + ' من ' + a.tot; rs.appendChild(s1); rs.appendChild(b1); c.appendChild(rs);
+    c.appendChild(barre(a.tot ? Math.floor(n * 100 / a.tot) : 0));
     var d1 = el('details'), m1 = el('summary'); m1.textContent = '✓ من قرأ (' + n + ')'; d1.appendChild(m1);
     var l1 = el('div', 'kfmq'); l1.style.color = '#1d6b2b'; l1.textContent = a.lus.length ? a.lus.map(function(z){ var d = new Date(z.t); return z.n + ' (' + exPad(d.getHours()) + ':' + exPad(d.getMinutes()) + ' ' + exPad(d.getDate()) + '/' + exPad(d.getMonth() + 1) + ')'; }).join(' ، ') : '—'; d1.appendChild(l1); c.appendChild(d1);
     var d2 = el('details'), m2 = el('summary'); m2.textContent = '✗ لم يقرأ بعد (' + a.non.length + ')'; d2.appendChild(m2);
@@ -4048,7 +4091,7 @@ function exConnDessiner(R){
   if(dir) all.push(dir);
   all.forEach(function(l){
     var r = el('div', 'exconn' + (l.d[0] > 0 ? ' ok' : '')), c1 = el('span'), c2 = el('b'), c3 = el('span'), c4 = el('span');
-    c1.textContent = l.n; c2.textContent = l.d[0] > 0 ? l.d[0] + ' مرة' : '—';
+    c1.textContent = l.n; c2.textContent = l.d[0] > 0 ? arN(l.d[0], 'مرة', 'مرتان', 'مرات', 'مرة', true) : '—';
     c3.textContent = l.last ? (l.lastJ === R.today ? 'اليوم ' + l.lastH : l.lastJ.substr(5).replace('-', '/') + ' ' + l.lastH) : 'لم يدخل';
     c4.textContent = l.w7 + ' (' + l.d.slice().reverse().join('·') + ')';
     r.appendChild(c1); r.appendChild(c2); r.appendChild(c3); r.appendChild(c4); s.appendChild(r);
