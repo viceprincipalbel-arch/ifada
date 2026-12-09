@@ -4509,7 +4509,8 @@ function fpOuvrir(){
   montrer('dfp'); var s = sous('dfp', '📑', 'كشف مستويات التحكم (Excel)', 'dir');
   var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل...'; s.appendChild(w);
   appel({ action: 'fp_etat', code: CODE }).then(function(r){
-    if(!r || r.err){ toast(fpMsg(r && r.err)); return; } FP.etat = r; fpDessiner();
+    if(!r){ toast('الخادم لا يعرف هذه العملية: أضف سطري fp_etat وfp_tele في doGet وانشر نسخة جديدة'); return; }
+    if(r.err){ toast(fpMsg(r.err)); return; } FP.etat = r; fpDessiner();
   }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 function fpPct(o){ var t = o.ar.tot + o.sp.tot; return t ? Math.floor((o.ar.fait + o.sp.fait) * 100 / t) : 0; }
