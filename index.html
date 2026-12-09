@@ -482,6 +482,7 @@ body.padon #main{padding-bottom:50vh}
   <div id="p1" class="screen"></div>
   <div id="kfs" class="screen"></div>
   <div id="dset" class="screen"></div>
+  <div id="drs" class="screen"></div>
   <div id="dann" class="screen"></div>
   <div id="dconn" class="screen"></div>
   <div id="dgraph" class="screen"></div>
@@ -549,7 +550,7 @@ body.padon #main{padding-bottom:50vh}
 </main>
 <div class="toast" id="toast"></div>
 
-<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V34</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
+<footer>برمجة و تطوير الناظر دهــــان زكـــريا <span style="opacity:.55;font-weight:400">· <span id="vapp">V35</span> · <span id="env"></span></span><div style="margin-top:5px;font-weight:400;opacity:.85">جميع الحقوق محفوظة © 2027</div></footer>
 
 <script>
 /* Adresse du moteur Google Apps Script (utilisée quand la page est sur GitHub) */
@@ -607,6 +608,8 @@ var GAS_FN = {
   ex_ann_del:       ['exAnnSupprimer',['code','id']],
   ex_conn:          ['exConnDir',     ['code']],
   ex_graph:         ['exGraph',       ['code','force']],
+  rs_etat:          ['rsEtat',        ['code']],
+  rs_tele:          ['rsTelecharger', ['code','force']],
   kf_etat:          ['kfEtat',        ['code','classe']],
   kf_apercu:        ['kfApercu',      ['code','classe']],
   kf_abs:           ['kfAbsSauver',   ['code','classe','lignes']],
@@ -649,7 +652,7 @@ function appelPost(d){
 
 function montrer(nom){
   if(nom !== 'notes') cacherPad();
-  ['pin','home','ecole','classes','profs','profpin','notes','p1','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat','rec','recf','recv','drec','dis','ddis','kfs','kfp','kfr','dset','dann','dconn','dgraph'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
+  ['pin','home','ecole','classes','profs','profpin','notes','p1','prof','dir','rnotes','rlistes','rattest','rabs','dnotes','dabs','dstat','rec','recf','recv','drec','dis','ddis','kfs','kfp','kfr','dset','drs','dann','dconn','dgraph'].forEach(function(s){ $(s).classList.toggle('on', s === nom); });
   $('main').scrollTop = 0;
   if(nom === 'pin') KP.a.reset();
   if(nom === 'profpin') KP.b.reset();
@@ -1210,7 +1213,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V34';
+var APP_VERSION = 'V35';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -3899,6 +3902,7 @@ var NOUV = [
   { r: ['prof'], ar: '🎂 تنبيه بأعياد ميلاد تلاميذ أقسامك اليوم، و🎤 زر الإملاء الصوتي في لوحة الملاحظات.', en: '🎂 A note shows today\'s student birthdays, and a 🎤 dictation button is on the observations keypad.', fr: '🎂 Une note signale les anniversaires du jour dans tes classes, et un bouton 🎤 permet de dicter les observations.' },
   { r: ['prof'], ar: '🔎 قائمة القسم PDF تحمل رمز QR للتحقق من أصالتها. وعدد النسخ صار 2 كحدٍّ أقصى (4 لشهادة العمل).', en: '🔎 Class list PDFs carry a QR code to verify they are genuine. Copies are limited to 2 (4 for work certificates).', fr: '🔎 Les listes de classe PDF portent un QR code d\'authenticité. Copies : 2 maximum (4 pour l\'attestation de travail).' },
   { r: ['dir'], ar: '📣 الإعلانات تُوجَّه الآن إلى أستاذ واحد أو عدة أساتذة أو الجميع. وقائمة المعفيين والتقويم المستمر تُطبع عن بعد في حاسوب الإدارة.' },
+  { r: ['dir'], ar: '📑 «نتائج التفتيش»: ملف Excel الخاص بالتفتيش (السنوات 2 إلى 5) يُملأ تلقائيًا من نقاط الأساتذة، ترى متى يصير جاهزًا وتحمّله بضغطة، فيصير شريطه أخضر.' },
   { r: ['sp'], ar: '🖨️ يمكنك طباعة قائمة المعفيين مباشرة: تُرسل إلى طابعة الإدارة.' },
   { r: ['p1'], ar: '👶 السنة الأولى: كشوف مستويات التحكم (أ ب ج د) للفصول الثلاثة، وزر «المرجع» للمطابقة مع مراسلة الوزارة.' },
   { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' }
@@ -4137,6 +4141,79 @@ function exGraphDessiner(box, R){
   var BL = ['أقل من 3', 'من 3 إلى 5', 'من 5 إلى 7', 'من 7 إلى 9', 'من 9 إلى 10'];
   exBars(box, 'توزيع المعدلات (نسبة التلاميذ)', BL.map(function(l, i){ return { l: l, cur: C.tot ? Math.round(C.dist[i] * 100 / C.tot) : 0, prev: P ? (P.tot ? Math.round(P.dist[i] * 100 / P.tot) : 0) : undefined }; }), 100, '%');
   var lg = el('div', 'kfleg'); lg.textContent = 'الأخضر: ' + R.tri + (R.prevTri ? ' · الرمادي: ' + R.prevTri + (P ? '' : ' (لا توجد ملفاته)') : ''); box.appendChild(lg);
+}
+</script>
+<script>
+/* =====================================================================
+   V35 — نتائج التفتيش : le fichier Excel de l'inspection rempli automatiquement (2e, 3e, 4e, 5e année)
+   ===================================================================== */
+var RS = { etat: null, res: null };
+var _rsAfficherDir = afficherDir;
+afficherDir = function(d){
+  _rsAfficherDir(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr) rub(gr, '📑', 'e-vert', 'نتائج التفتيش (Excel)', 'ملف النتائج الجاهز للتحميل: السنوات 2 إلى 5', rsOuvrir);
+};
+function rsOuvrir(){
+  montrer('drs'); var s = sous('drs', '📑', 'نتائج التفتيش', 'dir');
+  var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; s.appendChild(w);
+  appel({ action: 'rs_etat', code: CODE }).then(function(r){
+    if(!r || r.err){ toast(exMsg(r && r.err)); return; } RS.etat = r; rsDessiner();
+  }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function rsDessiner(){
+  var E = RS.etat, s = sous('drs', '📑', 'نتائج التفتيش', 'dir');
+  /* bandeau d'état : orange = pas prêt · bleu = prêt · vert = déjà téléchargé */
+  var cls, txt, sub;
+  if(E.dl === 1){ cls = 'dlok'; txt = '✓ تم تحميل الملف'; sub = 'النتائج لم تتغير منذ تحميلك.'; }
+  else if(E.dl === 2){ cls = 'chg'; txt = 'تغيّرت النتائج بعد تحميلك'; sub = 'حمّل الملف من جديد ليأخذ آخر التعديلات.'; }
+  else if(E.pret){ cls = 'pret'; txt = '✅ الملف جاهز للتحميل'; sub = 'كل الأساتذة المعنيين أنهوا حجز نقاطهم (100%).'; }
+  else { cls = 'r2'; txt = '⏳ الملف غير جاهز بعد'; sub = 'بعض الأساتذة لم ينهوا الحجز: التفاصيل أسفله.'; }
+  var st = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), b = el('b');
+  a.textContent = 'ملف نتائج ' + E.tri; b.textContent = txt; tp.appendChild(a); tp.appendChild(b); st.appendChild(tp);
+  var bar = el('div', 'exbar ' + cls), i = el('i'); i.style.width = (E.pret || E.dl ? 100 : Math.max(8, rsPourcent(E))) + '%'; bar.appendChild(i); st.appendChild(bar);
+  var sm = el('p', 'bdesc'); sm.style.margin = '0 0 10px'; sm.textContent = sub; st.appendChild(sm);
+  var go = el('button', 'go'); go.type = 'button'; go.textContent = E.dl === 1 ? '⬇ تحميل الملف مرة أخرى' : '⬇ تحميل ملف النتائج (Excel)';
+  go.onclick = function(){ rsTelecharger(go, 0); }; st.appendChild(go);
+  if(!E.pret){ var g2 = el('button', 'kfrefresh'); g2.type = 'button'; g2.textContent = 'تحميل رغم ذلك (بالأرقام الحالية)'; g2.onclick = function(){ if(confirm('بعض الملفات غير مكتملة: ستكون الأرقام ناقصة. هل تريد التحميل رغم ذلك؟')) rsTelecharger(g2, 1); }; st.appendChild(g2); }
+  s.appendChild(st);
+  /* niveau par niveau */
+  var nv = bloc(s, 'السنوات الداخلة في الملف', 'السنة الأولى غير مدرجة. السنة الثالثة بلا فرنسية، والثانية بالعربية والرياضيات فقط. لا تفصيل بين الذكور والإناث: الحاضرون فقط، وعدد من معدّلهم 5/10 فأكثر.');
+  E.niveaux.forEach(function(L){
+    var row = el('div', 'exfile'), t2 = el('div', 'exft'), n1 = el('span'), n2 = el('b');
+    n1.textContent = L.lib; n2.textContent = L.pret ? '✓ جاهزة' : (L.nb ? 'ناقصة' : 'لا ملفات'); n2.style.color = L.pret ? '#1d6b2b' : '#a42222';
+    t2.appendChild(n1); t2.appendChild(n2); row.appendChild(t2);
+    if(!L.pret && L.att.length){ var d = el('div', 'kfmq'); d.textContent = 'لم يُنهِ: ' + L.att.map(function(x){ return x.n + ' (' + x.p + '%)'; }).join(' ، '); row.appendChild(d); }
+    nv.appendChild(row);
+  });
+  var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث'; rf.onclick = rsOuvrir; nv.appendChild(rf);
+  if(RS.res){ rsResume(s); }
+}
+function rsPourcent(E){ var t = 0, f = 0; E.niveaux.forEach(function(L){ t++; if(L.pret) f++; }); return t ? Math.floor(f * 100 / t) : 0; }
+function rsResume(s){
+  var b = bloc(s, 'الأرقام التي مُلئت في الملف', 'الحاضرون = التلاميذ الذين لهم معدّل · ≥5/10 = من معدّلهم 5 فأكثر.');
+  var NM = { ar: 'العربية', ma: 'الرياضيات', fr: 'الفرنسية', en: 'الإنجليزية' };
+  [5, 4, 3, 2].forEach(function(n){
+    var L = RS.res[n]; if(!L) return;
+    var row = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), c = el('b');
+    a.textContent = ({ 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة', 5: 'السنة الخامسة' })[n];
+    c.textContent = n === 2 ? '' : 'عام: ' + L.p + ' حاضر · ' + L.g + ' ≥ 5'; tp.appendChild(a); tp.appendChild(c); row.appendChild(tp);
+    var d = el('div', 'kfmq'); d.style.color = 'var(--txt)'; d.textContent = Object.keys(L.m).map(function(k){ return NM[k] + ': ' + L.m[k].p + ' / ' + L.m[k].g; }).join(' ، '); row.appendChild(d);
+    b.appendChild(row);
+  });
+}
+function rsTelecharger(btn, force){
+  var t0 = btn.textContent; btn.disabled = true; btn.textContent = '...جارٍ الحساب (قد يستغرق دقيقة)';
+  function fin(){ btn.disabled = false; btn.textContent = t0; }
+  appel({ action: 'rs_tele', code: CODE, force: force ? 1 : 0 }).then(function(r){
+    fin();
+    if(!r){ toast('تعذّر الاتصال، حاول مرة أخرى'); return; }
+    if(r.err === 'incomplet'){ RS.etat.niveaux = r.niveaux; RS.etat.pret = 0; rsDessiner(); toast('الملف غير جاهز بعد'); return; }
+    if(r.err){ toast(exMsg(r.err)); return; }
+    var bin = atob(r.b64), u = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    enregistrer(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), r.name);
+    RS.res = r.res; toast('تم تحميل الملف ✓'); setTimeout(rsOuvrir, 600);
+  }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 </script>
 <div id="pad" hidden></div>
