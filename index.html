@@ -4448,6 +4448,38 @@ function pvDessinerKS(D, e){
   pvCachet(x, L + 60, y + 16, H, 300);
   return c;
 }
+
+/* =====================================================================
+   V37 — حجز النقاط : à l'ouverture du fichier, le prof est amené tout seul à la première note manquante
+   ===================================================================== */
+var _rpOuvrirFichier = ouvrirFichier;
+ouvrirFichier = function(r){
+  _rpOuvrirFichier(r);
+  try{ rpReprendre(); }catch(e){}
+};
+function rpReprendre(){
+  var fi = -1, li = -1, ci = -1;
+  for(var f = 0; f < NT.feuilles.length && fi < 0; f++){            /* première matière (ou classe) incomplète */
+    var fe = NT.feuilles[f];
+    for(var i = 0; i < fe.lignes.length; i++){
+      var lg = fe.lignes[i]; if(lg.dp) continue;
+      if(!fe.cols.length){ if(lg.o === ''){ fi = f; li = i; ci = -1; break; } continue; }
+      var j = lg.v.indexOf(''); if(j > -1){ fi = f; li = i; ci = j; break; }
+    }
+  }
+  if(fi < 0){ toast('✓ كل النقاط محجوزة، يمكنك المراجعة'); return; }
+  var fresh = (fi === 0 && li === 0 && (ci === 0 || ci === -1));
+  if(fi !== FI) $('tabs').children[fi].click();
+  setTimeout(function(){
+    var fe = NT.feuilles[FI], q = '#nliste .nc', cards = document.querySelectorAll(q), card = cards[li]; if(!card) return;
+    var inp = fe.cols.length ? card.querySelectorAll('input.in')[ci] : card.querySelector('input.io');
+    if(!inp) return;
+    try{ card.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(e){}
+    if(!fresh){ card.style.outline = '3px solid #a06c10'; setTimeout(function(){ card.style.outline = ''; }, 2500); }
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 400);
+    if(!fresh) toast('استأنفت من حيث توقفت: ' + libFeuille(fe) + ' · ' + (li + 1) + ' ' + fe.lignes[li].n);
+  }, 350);
+}
 </script>
 <div id="pad" hidden></div>
 <div id="zoneImpr"></div>
