@@ -4481,6 +4481,112 @@ function rpReprendre(){
   }, 350);
 }
 </script>
+<script>
+/* =====================================================================
+   V38 — كشف مستويات التحكم (أولى ابتدائي) : les 2 fiches Excel du ministère remplies automatiquement
+   (espace du censeur seulement). A coller dans Index.html, juste AVANT la ligne  <div id="pad" hidden></div>
+   ===================================================================== */
+GAS_FN.fp_etat = ['fpEtat', ['code']];
+GAS_FN.fp_tele = ['fpTelecharger', ['code', 'classe', 'force']];
+var FP = { etat: null, busy: false };
+(function(){                                         /* l'écran est créé tout seul : rien d'autre à ajouter dans la page */
+  if(!$('dfp')){ var dv = document.createElement('div'); dv.id = 'dfp'; dv.className = 'screen'; $('drs').parentNode.appendChild(dv); }
+})();
+var _fpMontrer = montrer;
+montrer = function(n){ _fpMontrer(n); var e = $('dfp'); if(e) e.classList.toggle('on', n === 'dfp'); };
+var _fpAD = afficherDir;
+afficherDir = function(d){
+  _fpAD(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr) rub(gr, '📑', 'e-vert', 'كشف مستويات التحكم (Excel)', 'ملفّا الأولى ابتدائي 1 و2 : ملء تلقائي ثم تحميل', fpOuvrir);
+};
+function fpMsg(e){
+  var m = { aucune_fiche: 'لا يوجد ملف الكشف لهذا القسم في مجلد Drive', pas_pret: 'لم تكتمل التقديرات بعد', fiche_vide: 'لا يوجد تلاميذ في ملف الكشف',
+    aucun_fichier: 'ملف الأستاذ غير موجود في Drive', aucune_feuille: 'لا توجد ورقة لهذا القسم في ملف الأستاذ', aucun_prof: 'لا يوجد أستاذ(ة) مسجَّل لهذا القسم', classe: 'قسم غير معروف' };
+  return m[e] || 'حدث خطأ، حاول مرة أخرى';
+}
+function fpOuvrir(){
+  montrer('dfp'); var s = sous('dfp', '📑', 'كشف مستويات التحكم (Excel)', 'dir');
+  var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل...'; s.appendChild(w);
+  appel({ action: 'fp_etat', code: CODE }).then(function(r){
+    if(!r || r.err){ toast(fpMsg(r && r.err)); return; } FP.etat = r; fpDessiner();
+  }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function fpPct(o){ var t = o.ar.tot + o.sp.tot; return t ? Math.floor((o.ar.fait + o.sp.fait) * 100 / t) : 0; }
+function fpLigne(box, ok, txt){ var l = el('div', 'kfcl ' + (ok ? 'ok' : 'no')); l.textContent = (ok ? '✓ ' : '✗ ') + txt; box.appendChild(l); }
+function fpDessiner(){
+  var E = FP.etat, s = sous('dfp', '📑', 'كشف مستويات التحكم (Excel)', 'dir');
+  var info = bloc(s, 'ملفّا ' + E.tri, 'تُملأ الخانات من تقديرات الأساتذة تلقائيًا (العربية، الرياضيات، الإسلامية، الموسيقية، التشكيلية، البدنية، الغيابات). لا يتغيّر في الملف أي شيء آخر.');
+  var ready = E.classes.filter(function(o){ return o.file; });
+  var both = el('button', 'go'); both.type = 'button'; both.textContent = '⬇ تحميل الملفين معًا';
+  both.disabled = !ready.length; both.onclick = function(){ fpTeleTous(both); };
+  info.appendChild(both);
+  E.classes.forEach(function(o){
+    var card = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), b = el('b');
+    var cls, txt;
+    if(!o.file){ cls = 'r1'; txt = '✗ الملف غير موجود'; }
+    else if(o.err){ cls = 'r1'; txt = '✗ ' + fpMsg(o.err); }
+    else if(o.dl === 1){ cls = 'dlok'; txt = '✓ تم تحميله'; }
+    else if(o.dl === 2){ cls = 'chg'; txt = 'تغيّرت التقديرات بعد التحميل'; }
+    else if(o.pret){ cls = 'pret'; txt = '✓ جاهز للتحميل'; }
+    else { cls = 'r2'; txt = '⏳ لم تكتمل التقديرات'; }
+    a.textContent = o.c + (o.nb ? ' — ' + o.nb + ' تلميذ' : ''); b.textContent = txt; tp.appendChild(a); tp.appendChild(b); card.appendChild(tp);
+    var bar = el('div', 'exbar ' + cls), i = el('i'); i.style.width = (o.pret || o.dl ? 100 : Math.max(8, fpPct(o))) + '%'; bar.appendChild(i); card.appendChild(bar);
+    if(!o.err){
+      fpLigne(card, o.ar.tot && o.ar.fait === o.ar.tot, 'أستاذ(ة) اللغة العربية' + (o.prof ? ' (' + o.prof + ')' : '') + ': ' + o.ar.fait + ' من ' + o.ar.tot + ' تقدير');
+      fpLigne(card, !!o.sp.fin, 'أستاذ(ة) التربية البدنية' + (o.profSp ? ' (' + o.profSp + ')' : '') + ': ' + (o.sp.fin ? 'أنهى التقييم' : 'سجّل ' + o.sp.fait + ' من ' + o.sp.tot + ' ولم ينهِ بعد'));
+      var ab = el('p', 'bdesc'); ab.style.margin = '4px 0'; ab.textContent = 'الغيابات: ' + o.ab.fait + ' من ' + o.ab.tot + (o.ab.fait === o.ab.tot ? ' ✓' : ' (غير مكتملة — لا تمنع التحميل)'); card.appendChild(ab);
+    }
+    if(o.file){
+      var f = el('p', 'bdesc'); f.style.margin = '4px 0'; f.textContent = 'الملف: ' + o.file.nom + (o.file.tri ? ' (' + o.file.tri + ')' : '') + ' — ' + o.file.maj; card.appendChild(f);
+      if(!o.file.triOk){ var w = el('div', 'kfmq'); w.textContent = '⚠ الملف الموجود في Drive خاص بـ «' + o.file.tri + '» والفصل الحالي هو «' + E.tri + '». ضع ملف الفصل الحالي في المجلد.'; card.appendChild(w); }
+    } else {
+      var nf = el('div', 'kfmq'); nf.textContent = '✗ ضع ملف Excel الخاص بهذا القسم (fiche_niveaux_...xlsx) في مجلد Drive «' + E.dossier + '» ثم اضغط تحديث.'; card.appendChild(nf);
+    }
+    if(o.inconnus && o.inconnus.length){ var q = el('div', 'kfmq'); q.textContent = 'في الملف وليسوا في القائمة: ' + o.inconnus.join(' ، '); card.appendChild(q); }
+    if(o.absents && o.absents.length){ var q2 = el('div', 'kfmq'); q2.textContent = 'في القائمة وليسوا في الملف: ' + o.absents.join(' ، '); card.appendChild(q2); }
+    if(o.file && !o.err){
+      if(o.pret){
+        var go = el('button', 'go'); go.type = 'button'; go.textContent = '⬇ تحميل ملف ' + o.c;
+        go.onclick = function(){ fpTele(go, o, 0); }; card.appendChild(go);
+      } else {
+        var fo = el('button', 'kfrefresh'); fo.type = 'button'; fo.textContent = 'تحميل رغم عدم اكتمال التقديرات';
+        fo.onclick = function(){ if(confirm('تقديرات ' + o.c + ' لم تكتمل: ستبقى بعض الخانات فارغة. هل تريد التحميل رغم ذلك؟')) fpTele(fo, o, 1); };
+        card.appendChild(fo);
+      }
+    }
+    s.appendChild(card);
+  });
+  var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث'; rf.onclick = fpOuvrir; s.appendChild(rf);
+}
+function fpTele(btn, o, force, cb){
+  var t0 = btn ? btn.textContent : '';
+  if(btn){ btn.disabled = true; btn.textContent = '...جارٍ ملء الملف (قد يستغرق ثوانيَ)'; }
+  function fin(){ if(btn){ btn.disabled = false; btn.textContent = t0; } }
+  appel({ action: 'fp_tele', code: CODE, classe: o.c, force: force ? 1 : 0 }).then(function(r){
+    fin();
+    if(!r || r.err){ toast(fpMsg(r && r.err)); if(cb) cb(false); return; }
+    var bin = atob(r.b64), u = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    enregistrer(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), r.name);
+    var R = r.resume || {}, msg = 'تم تحميل ' + r.name + ' ✓';
+    if(R.inconnus && R.inconnus.length) msg += ' — تنبيه: تلاميذ في الملف غير موجودين في القائمة';
+    if(R.ratees) msg += ' — تنبيه: بعض الخانات لم تُملأ';
+    toast(msg); if(cb) cb(true); else setTimeout(fpOuvrir, 700);
+  }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); if(cb) cb(false); });
+}
+function fpTeleTous(btn){
+  var E = FP.etat, liste = E.classes.filter(function(o){ return o.file && !o.err; });
+  if(!liste.length){ toast('لا يوجد ملف في مجلد Drive'); return; }
+  var nonPrets = liste.filter(function(o){ return !o.pret; });
+  if(nonPrets.length && !confirm('تقديرات ' + nonPrets.map(function(o){ return o.c; }).join(' و') + ' لم تكتمل: ستبقى بعض الخانات فارغة. هل تريد تحميل الملفات رغم ذلك؟')) return;
+  var t0 = btn.textContent; btn.disabled = true;
+  (function suite(i){
+    if(i >= liste.length){ btn.disabled = false; btn.textContent = t0; setTimeout(fpOuvrir, 700); return; }
+    btn.textContent = '...' + liste[i].c + ' (' + (i + 1) + '/' + liste.length + ')';
+    fpTele(null, liste[i], 1, function(ok){ if(!ok){ btn.disabled = false; btn.textContent = t0; return; } setTimeout(function(){ suite(i + 1); }, 900); });
+  })(0);
+}
+</script>
 <div id="pad" hidden></div>
 <div id="zoneImpr"></div>
 </body>
