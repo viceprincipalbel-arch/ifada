@@ -1251,7 +1251,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V37';
+var APP_VERSION = 'V39';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -1990,7 +1990,10 @@ function envoyer(){
     .then(function(r){
       if(r && r.ok){
         ENVOI = false; pendOk(feuille, lot);
-        if(Object.keys(DIRTY).length){ statut('save'); envoyer(); } else statut('ok');
+        if(Object.keys(DIRTY).length){ statut('save'); envoyer(); } else {
+          statut('ok');
+          try{ pvApresSauvegarde(r); }catch(e9){}
+        }
       } else if(r && r.err === 'verrouille'){
         ENVOI = false; DIRTY = {}; try{ exMajVerrou(true); }catch(e){} toast(messageErreur('verrouille')); statut('err');
       } else if(r && (r.err === 'faux' || r.err === 'bloque')){
@@ -1999,6 +2002,16 @@ function envoyer(){
     }, echec);
 }
 
+/* V38 : si CETTE sauvegarde fait passer le fichier à 100 %, on ferme la saisie et on laisse pvAutoVerifier envoyer le prof vers la confirmation */
+function pvApresSauvegarde(r){
+  if(!r || r.f === undefined || r.t === undefined || !ESP || ['ar', 'fr', 'en'].indexOf(ESP.m) === -1) return;
+  var avant = (PVA.complet !== undefined) ? PVA.complet : (ESP.p >= 100), maintenant = (r.f === r.t && r.t > 0);
+  PVA.complet = maintenant;
+  if(maintenant && !avant){
+    PVA.vu = false; toast('✓ ملفك مكتمل 100%');
+    setTimeout(function(){ if(NT && !enAttente()) fermerNotes(); }, 1500);
+  }
+}
 function quitterNotes(){
   if(enAttente() && !confirm(T('هناك تغييرات لم تُحفظ بعد. هل تريد الخروج؟'))) return;
   fermerNotes();
@@ -3993,6 +4006,7 @@ var NOUV = [
   { r: ['p1'], ar: '👶 السنة الأولى: كشوف مستويات التحكم (أ ب ج د) للفصول الثلاثة، وزر «المرجع» للمطابقة مع مراسلة الوزارة.' },
   { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' },
   { r: ['prof'], ar: '✅ «محضر النتائج وكشوف النقاط» (أساتذة العربية والفرنسية والإنجليزية): بعد المعاينة اضغط الزر الأخضر «إذا كانت النتائج صحيحة»، فتفتح لك الطباعة في المدرسة أو التحميل على هاتفك.' },
+  { r: ['prof'], ar: '🔔 عندما يكتمل ملفك 100% ويُنهي باقي أساتذة القسم نقاطهم، تُفتح لك صفحة «محضر النتائج» تلقائيًا لتؤكد صحة المعدلات.' },
   { r: ['dir'], ar: '✍️ «الغيابات»: يمكنك الآن تسجيل الغائبين بنفسك (اختر القسم واليوم ثم اضغط على الاسم). تُحفظ نهائيًا وتُحتسب تلقائيًا (بالأيام) في كشوف النقاط من السنة الأولى إلى الخامسة.' },
   { r: ['dir'], ar: '✅ الطباعة والتحميل في «محاضر النتائج وكشوف النقاط» لا يفتحان إلا بعد أن يضغط الأستاذ على «النتائج صحيحة». وصارت الواجهة أعرض على الحاسوب، وحُذف التحضيري من المتابعة، وكل أستاذ مشترك (رياضة، فرنسية، إنجليزية) يظهر مرة واحدة.' }
 ];
@@ -4311,6 +4325,7 @@ function rsTelecharger(btn, force){
    ===================================================================== */
 GAS_FN.pv_etat = ['pvDonnees', ['code', 'classe', 'tri']];
 GAS_FN.pv_confirmer = ['pvConfirmer', ['code', 'classe', 'tri']];
+GAS_FN.pv_attente = ['pvAttente', ['code']];
 var PV = { cl: '', tri: 'الفصل الأول', type: 'pv', D: null, cop: 1, pi: 0 };
 var PV_CL = ['ثانية 1', 'ثانية 2', 'ثالثة 1', 'ثالثة 2', 'ثالثة 3', 'رابعة 1', 'رابعة 2', 'خامسة 1', 'خامسة 2'];
 var _pvMontrer = montrer;
@@ -4323,9 +4338,26 @@ afficherDir = function(d){
 var _pvAP = afficherProf;
 afficherProf = function(d){
   _pvAP(d); if(['ar', 'fr', 'en'].indexOf(d.m) === -1) return;
+  setTimeout(pvAutoVerifier, 300);
   var cs = d.cl.filter(function(c){ return /^(ثانية|ثالثة|رابعة|خامسة)/.test(c); }), gr = document.querySelector('#prof .grid');
   if(cs.length && gr) rub(gr, '📋', 'e-or', 'محضر النتائج وكشوف النقاط', 'عاين النتائج، وإذا كانت صحيحة أكّدها ثم اطبع في المدرسة أو حمّل على هاتفك', function(){ pvMenu(cs, 'prof'); });
 };
+
+/* ===== V38 : redirection automatique vers « محضر النتائج » quand le fichier du prof est à 100 % et que les autres profs de la classe ont fini ===== */
+var PVA = { vu: false, complet: undefined };
+function pvAutoVerifier(){
+  if(PVA.vu || MODEUI !== 'prof' || !ESP || ['ar', 'fr', 'en'].indexOf(ESP.m) === -1) return;
+  if(!(ESP.p >= 100) && ESP.s !== 'vert') return;
+  PVA.vu = true;                                    // une seule fois par connexion : le prof peut revenir au menu sans être renvoyé
+  appel({ action: 'pv_attente', code: CODE }).then(function(r){
+    if(!r || !r.liste || !r.liste.length || MODEUI !== 'prof') return;
+    var x = r.liste[0], cs = ESP.cl.filter(function(c){ return PV_CL.indexOf(c) > -1; });
+    PV.cl = x.c; PV.tri = x.tri; PV.type = 'pv';
+    PV.info = '🔔 أنهى باقي أساتذة قسم ' + x.c + (x.autres.length ? ' (' + x.autres.join('، ') + ')' : '') + ' حجز نقاطهم، وملفك مكتمل. راجِع المعدلات أدناه، وإذا كانت صحيحة اضغط الزر الأخضر لتظهر أزرار الطباعة والتحميل.';
+    pvMenu(cs, 'prof');
+    var go = document.querySelector('#pvs button.go'); if(go) pvOuvrir(go);
+  }, function(){ PVA.vu = false; });
+}
 function pvChips(box, lib, vals, get, set){
   var p = el('div', 'chips'); p.style.margin = '0 0 12px';
   vals.forEach(function(v){
@@ -4354,6 +4386,7 @@ function pvOuvrir(btn){
 }
 function pvVue(){
   var D = PV.D, s = sous('pvs', '📋', (PV.type === 'pv' ? 'المحضر' : 'كشوف النقاط') + ' · ' + D.classe + ' · ' + D.tri, 'pvs');
+  if(PV.info){ var ib = el('div', 'pvbn att'); ib.textContent = PV.info; s.appendChild(ib); PV.info = ''; }
   s.firstChild.onclick = function(){ pvMenu(PV.back === 'dir' ? PV_CL : (ESP && ESP.cl ? ESP.cl.filter(function(c){ return PV_CL.indexOf(c) > -1; }) : PV_CL), PV.back); };
   var cd = el('div', 'bloc kfcond'), l1 = el('div', 'kfcl ' + (D.pret ? 'ok' : 'no'));
   l1.textContent = D.pret ? '✓ كل الأساتذة أنهوا حجز النقاط' : '✗ لم يكتمل حجز النقاط: التأكيد والتحميل والطباعة مغلقة (المعاينة متاحة)'; cd.appendChild(l1);
@@ -4475,7 +4508,7 @@ function pvDessinerPV(D){
       var y = y0 + HH + i * rh; x.strokeRect(xr - q.w, y, q.w, rh); x.font = kfF(fs, 0); x.textAlign = 'center';
       var t = '';
       if(ci === 0) t = String(i + 1); else if(q.nm) t = e.n; else if(ci === 2) t = String(e.a); else if(ci === 3) t = e.r;
-      else if(q.k) t = e.m[q.k] === null ? 'معفى' : e.m[q.k].toFixed(2); else if(q.av) t = e.avg === null ? '' : e.avg.toFixed(2);
+      else if(q.k) t = e.m[q.k] === null ? ((e.d && e.d[q.k] && e.d[q.k].x) ? 'معفى' : '') : e.m[q.k].toFixed(2); else if(q.av) t = e.avg === null ? '' : e.avg.toFixed(2);
       if(q.nm){ x.textAlign = 'right'; x.fillText(t, xr - 8, y + rh / 2 + 1); x.textAlign = 'center'; } else x.fillText(t, xr - q.w / 2, y + rh / 2 + 1);
     });
     xr -= q.w;
