@@ -1251,7 +1251,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V39';
+var APP_VERSION = 'V40';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -2004,12 +2004,12 @@ function envoyer(){
 
 /* V38 : si CETTE sauvegarde fait passer le fichier à 100 %, on ferme la saisie et on laisse pvAutoVerifier envoyer le prof vers la confirmation */
 function pvApresSauvegarde(r){
-  if(!r || r.f === undefined || r.t === undefined || !ESP || ['ar', 'fr', 'en'].indexOf(ESP.m) === -1) return;
+  if(!r || r.f === undefined || r.t === undefined || !ESP || ['ar', 'fr', 'en', 'sp'].indexOf(ESP.m) === -1) return;
   var avant = (PVA.complet !== undefined) ? PVA.complet : (ESP.p >= 100), maintenant = (r.f === r.t && r.t > 0);
   PVA.complet = maintenant;
   if(maintenant && !avant){
     PVA.vu = false; toast('✓ ملفك مكتمل 100%');
-    setTimeout(function(){ if(NT && !enAttente()) fermerNotes(); }, 1500);
+    setTimeout(function(){ if(NT && !enAttente()){ fermerNotes(); pvApresFin(); } }, 1500);
   }
 }
 function quitterNotes(){
@@ -3773,6 +3773,7 @@ function kfSportTerminer(){
       var fi = -1; if(NT){ for(var i = 0; i < NT.feuilles.length; i++){ if(NT.feuilles[i].cl === KF.S.classe) fi = i; } }
       if(fi > -1){ NT.feuilles[fi].lignes.forEach(function(lg){ if(r.rem && r.rem[String(lg.id)] !== undefined) lg.o = r.rem[String(lg.id)]; }); majProg(); }
       kfSpMajProg(); toast('تم ✓ كُتبت الملاحظات في ملف الإكسل، وأُعلِم زميلك');
+      appel({ action: 'pv_attente', code: CODE }).then(function(a){ if(a && a.complet && $('kfs').classList.contains('on')){ NT = null; pvApresFin(); } }, function(){});
     }, function(){ kfSpMajProg(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
   });
 }
@@ -3992,23 +3993,10 @@ function exDicter(c, b){
    D) NOUVEAUTÉS selon le rôle et la langue (une seule fois par version)
    ===================================================================== */
 var NOUV = [
-  { r: ['dir'], ar: '⚙️ «إعدادات الفصل»: غيّر الفصل بزر واحد (مع عدد الملفات الموجودة) وحدّد أجلًا أقصى لحجز النقاط، مع إعادة فتح أستاذ واحد عند الحاجة.' },
-  { r: ['dir'], ar: '📊 «متابعة حجز النقاط»: كل ملف يظهر مباشرة بنسبة ولون، ويصير أخضر عند اكتمال 100% وتحميلك له.' },
-  { r: ['dir'], ar: '📌 «لوحة الإعلانات» مع معرفة من قرأ، 👥 «الاتصالات» (من دخل وكم مرة في اليوم).' },
-  { r: ['dir'], ar: '🔎 قوائم الأقسام PDF تحمل رمز QR للتحقق من أصالة الوثيقة.' },
-  { r: ['prof'], ar: '⏳ عدّاد تنازلي لآخر أجل لحجز النقاط: برتقالي قبل 24 ساعة وأحمر قبل ساعة، وتُقفل الورقة بعده.', en: '⏳ A countdown shows the deadline for entering marks: orange under 24h, red under 1h. The sheet locks afterwards.', fr: '⏳ Un compte à rebours indique la date limite de saisie : orange sous 24h, rouge sous 1h. La feuille se verrouille ensuite.' },
-  { r: ['prof'], ar: '📌 إعلانات الإدارة تظهر في صفحتك، اضغط «قرأت» لإعلام الناظر.', en: '📌 Messages from the administration appear on your page: tap "Read" to confirm.', fr: '📌 Les messages de l\'administration apparaissent sur ta page : appuie sur « قرأت » pour confirmer la lecture.' },
-  { r: ['prof'], ar: '🎂 تنبيه بأعياد ميلاد تلاميذ أقسامك اليوم، و🎤 زر الإملاء الصوتي في لوحة الملاحظات.', en: '🎂 A note shows today\'s student birthdays, and a 🎤 dictation button is on the observations keypad.', fr: '🎂 Une note signale les anniversaires du jour dans tes classes, et un bouton 🎤 permet de dicter les observations.' },
-  { r: ['prof'], ar: '🔎 قائمة القسم PDF تحمل رمز QR للتحقق من أصالتها. وعدد النسخ صار 2 كحدٍّ أقصى (4 لشهادة العمل).', en: '🔎 Class list PDFs carry a QR code to verify they are genuine. Copies are limited to 2 (4 for work certificates).', fr: '🔎 Les listes de classe PDF portent un QR code d\'authenticité. Copies : 2 maximum (4 pour l\'attestation de travail).' },
-  { r: ['dir'], ar: '📣 الإعلانات تُوجَّه الآن إلى أستاذ واحد أو عدة أساتذة أو الجميع. وقائمة المعفيين والتقويم المستمر تُطبع عن بعد في حاسوب الإدارة.' },
-  { r: ['dir'], ar: '📑 «نتائج التفتيش»: ملف Excel الخاص بالتفتيش (السنوات 2 إلى 5) يُملأ تلقائيًا من نقاط الأساتذة، ترى متى يصير جاهزًا وتحمّله بضغطة، فيصير شريطه أخضر.' },
-  { r: ['sp'], ar: '🖨️ يمكنك طباعة قائمة المعفيين مباشرة: تُرسل إلى طابعة الإدارة.' },
-  { r: ['p1'], ar: '👶 السنة الأولى: كشوف مستويات التحكم (أ ب ج د) للفصول الثلاثة، وزر «المرجع» للمطابقة مع مراسلة الوزارة.' },
-  { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' },
-  { r: ['prof'], ar: '✅ «محضر النتائج وكشوف النقاط» (أساتذة العربية والفرنسية والإنجليزية): بعد المعاينة اضغط الزر الأخضر «إذا كانت النتائج صحيحة»، فتفتح لك الطباعة في المدرسة أو التحميل على هاتفك.' },
-  { r: ['prof'], ar: '🔔 عندما يكتمل ملفك 100% ويُنهي باقي أساتذة القسم نقاطهم، تُفتح لك صفحة «محضر النتائج» تلقائيًا لتؤكد صحة المعدلات.' },
-  { r: ['dir'], ar: '✍️ «الغيابات»: يمكنك الآن تسجيل الغائبين بنفسك (اختر القسم واليوم ثم اضغط على الاسم). تُحفظ نهائيًا وتُحتسب تلقائيًا (بالأيام) في كشوف النقاط من السنة الأولى إلى الخامسة.' },
-  { r: ['dir'], ar: '✅ الطباعة والتحميل في «محاضر النتائج وكشوف النقاط» لا يفتحان إلا بعد أن يضغط الأستاذ على «النتائج صحيحة». وصارت الواجهة أعرض على الحاسوب، وحُذف التحضيري من المتابعة، وكل أستاذ مشترك (رياضة، فرنسية، إنجليزية) يظهر مرة واحدة.' }
+  { r: ['prof'], ar: '⚽ صارت نقطة التربية البدنية تُحسب في المعدل وفي «محضر النتائج وكشوف النقاط». راجِع المعدلات من جديد.', en: '⚽ The PE mark now counts in the averages and result sheets. Please check them again.', fr: '⚽ La note de sport compte maintenant dans les moyennes et les bulletins. Vérifiez-les à nouveau.' },
+  { r: ['prof'], ar: '➡️ عند حجز آخر تلميذ تنتقل مباشرة إلى «محاضر النتائج وكشوف النقاط».', en: '➡️ After entering the last student you are taken straight to the result sheets.', fr: '➡️ Après le dernier élève, vous arrivez directement aux procès-verbaux et bulletins.' },
+  { r: ['prof'], ar: '✅ تأكيد «النتائج صحيحة» يقوم به أستاذ(ة) اللغة العربية فقط، المسؤول عن القسم.', en: '✅ Only the Arabic teacher, who is in charge of the class, confirms the results.', fr: '✅ Seul le professeur d’arabe, responsable de la classe, confirme les résultats.' },
+  { r: ['dir'], ar: '✅ صارت التربية البدنية محسوبة في المحاضر. وتُفتح الطباعة بعد تأكيد أستاذ(ة) اللغة العربية فقط (التأكيدات السابقة أُلغيت).' }
 ];
 function exRoles(d){
   var r = ['all'];
@@ -4337,26 +4325,43 @@ afficherDir = function(d){
 };
 var _pvAP = afficherProf;
 afficherProf = function(d){
-  _pvAP(d); if(['ar', 'fr', 'en'].indexOf(d.m) === -1) return;
+  _pvAP(d); if(PV_ROLES.indexOf(d.m) === -1) return;
+  if(PVA.code !== CODE){ PVA.code = CODE; PVA.vu = false; PVA.complet = undefined; }   // (V40) autre prof sur le même appareil
   setTimeout(pvAutoVerifier, 300);
   var cs = d.cl.filter(function(c){ return /^(ثانية|ثالثة|رابعة|خامسة)/.test(c); }), gr = document.querySelector('#prof .grid');
-  if(cs.length && gr) rub(gr, '📋', 'e-or', 'محضر النتائج وكشوف النقاط', 'عاين النتائج، وإذا كانت صحيحة أكّدها ثم اطبع في المدرسة أو حمّل على هاتفك', function(){ pvMenu(cs, 'prof'); });
+  if(cs.length && gr) rub(gr, '📋', 'e-or', 'محضر النتائج وكشوف النقاط', d.m === 'ar' ? 'عاين النتائج، وإذا كانت صحيحة أكّدها ثم اطبع في المدرسة أو حمّل على هاتفك' : 'عاين النتائج. التأكيد يقوم به أستاذ(ة) اللغة العربية', function(){ pvMenu(cs, 'prof'); });
 };
 
 /* ===== V38 : redirection automatique vers « محضر النتائج » quand le fichier du prof est à 100 % et que les autres profs de la classe ont fini ===== */
-var PVA = { vu: false, complet: undefined };
+var PVA = { vu: false, complet: undefined, code: '' };
+var PV_ROLES = ['ar', 'fr', 'en', 'sp'];
 function pvAutoVerifier(){
-  if(PVA.vu || MODEUI !== 'prof' || !ESP || ['ar', 'fr', 'en'].indexOf(ESP.m) === -1) return;
+  if(PVA.vu || MODEUI !== 'prof' || !ESP || ESP.m !== 'ar') return;   // (V40) à la connexion : le prof d'arabe, responsable de la classe
   if(!(ESP.p >= 100) && ESP.s !== 'vert') return;
   PVA.vu = true;                                    // une seule fois par connexion : le prof peut revenir au menu sans être renvoyé
   appel({ action: 'pv_attente', code: CODE }).then(function(r){
-    if(!r || !r.liste || !r.liste.length || MODEUI !== 'prof') return;
+    if(!r || !r.liste || !r.liste.length || MODEUI !== 'prof' || !CODE) return;
     var x = r.liste[0], cs = ESP.cl.filter(function(c){ return PV_CL.indexOf(c) > -1; });
     PV.cl = x.c; PV.tri = x.tri; PV.type = 'pv';
     PV.info = '🔔 أنهى باقي أساتذة قسم ' + x.c + (x.autres.length ? ' (' + x.autres.join('، ') + ')' : '') + ' حجز نقاطهم، وملفك مكتمل. راجِع المعدلات أدناه، وإذا كانت صحيحة اضغط الزر الأخضر لتظهر أزرار الطباعة والتحميل.';
     pvMenu(cs, 'prof');
     var go = document.querySelector('#pvs button.go'); if(go) pvOuvrir(go);
   }, function(){ PVA.vu = false; });
+}
+/* (V40) dernier élève saisi : on va directement à « محاضر النتائج وكشوف النقاط » */
+function pvApresFin(){
+  if(!ESP || MODEUI !== 'prof' || !CODE) return;
+  var cs = ESP.cl.filter(function(c){ return PV_CL.indexOf(c) > -1; });
+  if(!cs.length) return;                              // 1ère année : pas de محضر
+  PVA.vu = true; pvMenu(cs, 'prof'); toast('✓ ملفك مكتمل 100%');
+  appel({ action: 'pv_attente', code: CODE }).then(function(r){
+    if(!CODE || MODEUI !== 'prof' || !$('pvs').classList.contains('on')) return;
+    if(!r || !r.liste || !r.liste.length) return;
+    var x = r.liste[0]; PV.cl = x.c; PV.tri = x.tri; PV.type = 'pv';
+    PV.info = '🔔 قسم ' + x.c + ': أنهى كل الأساتذة حجز النقاط. ' + (ESP.m === 'ar' ? 'راجِع المعدلات، وإذا كانت صحيحة اضغط الزر الأخضر.' : 'التأكيد يقوم به أستاذ(ة) اللغة العربية.');
+    pvMenu(cs, 'prof');
+    var go = document.querySelector('#pvs button.go'); if(go) pvOuvrir(go);
+  }, function(){});
 }
 function pvChips(box, lib, vals, get, set){
   var p = el('div', 'chips'); p.style.margin = '0 0 12px';
@@ -4421,7 +4426,9 @@ function pvVue(){
     ab.appendChild(copiesBtns(function(){ return PV.cop; }, function(k){ PV.cop = k; }));
     var w = el('div', 'pvact'); w.appendChild(go); w.appendChild(dl); ab.appendChild(w);
   } else if(isDir){
-    var wb = el('div', 'pvbn att'); wb.textContent = '⏳ لم يؤكّد الأستاذ(ة) بعدُ أنّ النتائج صحيحة: الطباعة والتحميل مغلقان إلى أن يضغط على «النتائج صحيحة». (اضغط 🔄 تحديث أعلاه لتتأكد)'; ab.appendChild(wb);
+    var wb = el('div', 'pvbn att'); wb.textContent = '⏳ لم يؤكّد أستاذ(ة) اللغة العربية بعدُ أنّ النتائج صحيحة: الطباعة والتحميل مغلقان إلى أن يضغط على «النتائج صحيحة». (اضغط 🔄 تحديث أعلاه لتتأكد)'; ab.appendChild(wb);
+  } else if(!ESP || ESP.m !== 'ar'){
+    var wa = el('div', 'pvbn att'); wa.textContent = '⏳ في انتظار تأكيد أستاذ(ة) اللغة العربية (المسؤول عن القسم). بعدها تظهر أزرار الطباعة والتحميل.'; ab.appendChild(wa);
   } else {
     /* le prof a vu les résultats : gros bouton vert « إذا كانت النتائج صحيحة » */
     var ch = el('p', 'pvch'); ch.textContent = 'راجِع المعدلات أعلاه، ثم:'; ab.appendChild(ch);
