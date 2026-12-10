@@ -186,6 +186,41 @@ select{width:100%;height:54px;border-radius:16px;border:1.5px solid var(--bord);
   #envoi{max-width:480px;margin:0 auto}
 }
 
+
+/* ===== V37 : PC — le tableau de bord du censeur s'étale en largeur (cartes côte à côte) ===== */
+@media (min-width:900px){
+  #dir{max-width:1280px}
+  #dir .grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  #dnotes,#dabs{max-width:1280px}
+  #dnotes.on,#dabs.on{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px;align-items:start}
+  #dnotes.on>:not(details),#dabs.on>:not(details){grid-column:1/-1}
+  #dnotes.on>details,#dabs.on>details{margin-bottom:0}
+}
+/* ===== V37 : bouton de confirmation des résultats (profs) ===== */
+.pvok{display:block;width:100%;min-height:72px;border:0;border-radius:20px;background:linear-gradient(135deg,#1d8a4f,#15673c);color:#fff;font-size:21px;font-weight:800;line-height:1.5;padding:12px 14px;box-shadow:0 6px 18px rgba(21,103,60,.45);animation:pvpulse 1.8s infinite}
+.pvok small{display:block;font-size:14px;font-weight:700;opacity:.92}
+.pvok:disabled{background:#bdbdbd;box-shadow:none;animation:none}
+@keyframes pvpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.pvbn{border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:15px;font-weight:800;line-height:1.8;text-align:center}
+.pvbn.ok{background:#e3f4e3;color:#1d6b2b;border:1.5px solid #8fc7a0}
+.pvbn.att{background:#fff8e1;color:#7a5a00;border:1.5px solid #e0a800}
+.pvbn.no{background:#fbe3e3;color:#a42222;border:1.5px solid #e5b0b0}
+.pvch{font-size:16px;font-weight:800;margin:4px 0 8px;text-align:center;color:var(--vert)}
+.pvact{display:flex;flex-direction:column;gap:8px}
+/* ===== V37 : le censeur inscrit les absents ===== */
+.abbox{background:#fff;border:1.5px solid var(--ligne);border-radius:20px;padding:14px;margin-bottom:16px}
+.abbox h3{font-family:'Aref Ruqaa',serif;font-size:22px;color:var(--vert);margin-bottom:6px}
+.abbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.abbar select,.abbar input{flex:1;min-width:150px;width:auto;height:48px;margin:0;border-radius:14px;border:1.5px solid var(--bord);padding:0 12px;font-family:inherit;font-size:16px;background:#fff}
+.abg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.abc{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:1.5px solid var(--bord);border-radius:14px;background:#fff;font-size:15px;font-weight:700;text-align:right}
+.abc .an{flex:1}
+.abc .ak{font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap}
+.abc .ab1{width:22px;height:22px;border-radius:7px;border:2px solid var(--bord);flex:none}
+.abc.on{background:#fbe3e3;border-color:#d62828;color:#a42222}
+.abc.on .ab1{background:#d62828;border-color:#d62828}
+.abc.on .ak{color:#a42222}
+
 /* fenêtre basse (PC, téléphone couché) : tout reste visible sans défiler */
 @media (max-height:700px){
   header{padding:8px 10px}
@@ -567,6 +602,8 @@ function el(tag, cls){ var e = document.createElement(tag); if(cls) e.className 
    - hébergée sur GitHub         -> appels fetch vers le lien /exec */
 var HAS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
 var GAS_FN = {
+  abs_dir_classe:   ['absDirClasse',  ['code','classe','date']],
+  abs_dir_marquer:  ['absDirMarquer', ['code','classe','nom','etat','date']],
   entree:           ['entree',        ['code', 'dev']],
   liste:            ['listeEleves',   ['code']],
   imprimer:         ['imprimer',      ['code','eleve','copies']],
@@ -1214,7 +1251,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V35';
+var APP_VERSION = 'V37';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -2325,15 +2362,9 @@ function afficherDir(d){
   rub(gr, '📊', 'e-vert', 'متابعة حجز النقاط', 'أنهى ' + d.fait + ' من ' + d.total + ' أستاذ(ة) · ' + d.pct + '%', function(){ montrer('dnotes'); });
   var ra = rub(gr, '🤒', 'e-rose', 'الغيابات', d.abj ? 'غائبون اليوم: ' + d.abj + ' (اضغط للتفاصيل)' : 'غياب التلاميذ اليوم والنسبة الشهرية', function(){ montrer('dabs'); chargerAbsDir(); });
   if(d.abj){ var bd = el('span', 'bdg'); bd.textContent = d.abj; ra.appendChild(bd); }
-  rub(gr, '📈', 'e-violet', 'إحصائيات النتائج', 'يستخرج جدول نتائج الفصل (Excel) من النقاط المسجَّلة', function(){ montrer('dstat'); });
   rub(gr, '🏃', 'e-or', 'التقويم المستمر', 'التربية البدنية: متابعة كل قسم، معاينة وطباعة', function(){ ecDirOuvrir(0); });
   rub(gr, '🩹', 'e-rose', 'التلاميذ المعفيين من الرياضة', 'إضافة وإلغاء الإعفاء، وتحميل القائمة (QR) أو طباعتها', function(){ disDirOuvrir(); });
   var o = el('button', 'lien'); o.type = 'button'; o.textContent = 'تسجيل الخروج'; o.onclick = sortir; h.appendChild(o);
-  var ss = sous('dstat', '📈', 'إحصائيات النتائج', 'dir');
-  var sb = bloc(ss, 'جدول نتائج الفصل', 'يحسب التطبيق من نقاط الأساتذة: عدد المسجلين، والإناث، والحاصلين على 5/10 فأكثر (عامًّا وفي كل مادة)، لكل مستوى بجميع أقسامه، ثم يملأ جدول الفصل ويجعله جاهزًا للتحميل.');
-  var bc = el('button', 'go'); bc.type = 'button'; bc.textContent = 'حساب الإحصائيات'; bc.onclick = function(){ chargerStats(bc, 1); }; sb.appendChild(bc);
-  var sr = el('div'); sr.id = 'statres'; ss.appendChild(sr);
-
   var b = sous('dnotes', '📊', 'متابعة حجز النقاط', 'dir');
   var r = el('div', 'resume'), a = el('span'), pb = el('b');
   a.textContent = 'أنهى ' + d.fait + ' من ' + d.total + ' أستاذ(ة) ' + (d.tri ? '(' + d.tri + ')' : ''); pb.textContent = d.pct + '%';
@@ -2389,6 +2420,7 @@ function chargerAbsDir(){
     s.innerHTML = '';
     var bk = el('button', 'retour'); bk.type = 'button'; bk.innerHTML = '<svg><use href="#i-back"/></svg> رجوع'; bk.onclick = function(){ montrer('dir'); majEtat(); }; s.appendChild(bk);
     var t = el('h2'); t.style.margin = '6px 0 14px'; t.textContent = '🤒 الغيابات'; s.appendChild(t);
+    dirAbsBloc(s, r.cls.map(function(c){ return c.c; }));
     var st = el('div', 'statabs'), l1 = el('span'), b1 = el('b'), l2 = el('span');
     l1.textContent = 'نسبة الغياب في المدرسة خلال الشهر الحالي'; b1.textContent = r.pct + '%';
     l2.textContent = 'غائبون اليوم: ' + r.tot + ' تلميذ · ' + r.jours + ' يوم دراسي';
@@ -2403,6 +2435,57 @@ function chargerAbsDir(){
     });
     var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث'; rf.onclick = chargerAbsDir; s.appendChild(rf);
   }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+
+/* ===== V37 : le censeur inscrit lui aussi les absents (enregistrés définitivement, comptés dans les كشوف) ===== */
+var ABD = { classe: '', date: '', D: null };
+function dateDuJour(){ var d = new Date(); return d.getFullYear() + '-' + exPad(d.getMonth() + 1) + '-' + exPad(d.getDate()); }
+function dirAbsBloc(s, classes){
+  var bx = el('div', 'abbox'), h = el('h3'), p = el('p', 'bdesc');
+  h.textContent = '✍️ تسجيل الغائبين';
+  p.textContent = 'اختر القسم واليوم، ثم اضغط على اسم كل تلميذ غائب. تُحفظ الغيابات نهائيًا ولا تُمسح، وتُحتسب تلقائيًا (عدد الأيام) في كشوف النقاط من السنة الأولى إلى الخامسة.';
+  bx.appendChild(h); bx.appendChild(p);
+  var bar = el('div', 'abbar'), sel = el('select'), dt = el('input');
+  var o0 = el('option'); o0.value = ''; o0.textContent = '— اختر القسم —'; sel.appendChild(o0);
+  classes.forEach(function(c){ var o = el('option'); o.value = c; o.textContent = c; if(c === ABD.classe) o.selected = true; sel.appendChild(o); });
+  dt.type = 'date'; dt.max = dateDuJour(); dt.value = ABD.date || dateDuJour(); ABD.date = dt.value;
+  sel.onchange = function(){ ABD.classe = sel.value; dirAbsCharger(); };
+  dt.onchange = function(){ if(!dt.value){ dt.value = dateDuJour(); } ABD.date = dt.value; dirAbsCharger(); };
+  bar.appendChild(sel); bar.appendChild(dt); bx.appendChild(bar);
+  var info = el('div', 'bdesc'); info.id = 'abinfo'; info.style.margin = '0 0 10px'; bx.appendChild(info);
+  var g = el('div', 'abg'); g.id = 'abg'; bx.appendChild(g);
+  s.appendChild(bx);
+  if(ABD.classe) dirAbsCharger();
+}
+function dirAbsCharger(){
+  var g = $('abg'), inf = $('abinfo'); if(!g) return;
+  g.innerHTML = ''; inf.textContent = '';
+  if(!ABD.classe) return;
+  inf.textContent = 'جارٍ التحميل…';
+  appel({ action: 'abs_dir_classe', code: CODE, classe: ABD.classe, date: ABD.date }).then(dirAbsDessiner, function(){ inf.textContent = ''; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function dirAbsErr(r){ return r && r.err === 'date' ? 'تاريخ غير مقبول: لا يمكن التسجيل في المستقبل ولا في سنة دراسية أخرى' : 'حدث خطأ، حاول مرة أخرى'; }
+function dirAbsDessiner(r){
+  var g = $('abg'), inf = $('abinfo'); if(!g) return;
+  if(!r || r.err){ g.innerHTML = ''; inf.textContent = ''; toast(dirAbsErr(r)); return; }
+  ABD.D = r; g.innerHTML = '';
+  inf.textContent = 'الغائبون في هذا اليوم: ' + r.abs.length + ' من ' + r.eleves.length + ' · الرقم الصغير = أيام غياب التلميذ في ' + r.tri;
+  r.eleves.forEach(function(e){
+    var b = el('button', 'abc' + (r.abs.indexOf(e.n) > -1 ? ' on' : '')), bx = el('span', 'ab1'), nm = el('span', 'an'), k = el('span', 'ak');
+    b.type = 'button'; nm.textContent = e.n; k.textContent = e.c ? exJours(e.c) : 'لا غياب';
+    b.appendChild(bx); b.appendChild(nm); b.appendChild(k);
+    b.onclick = function(){ dirAbsBasculer(e, b); };
+    g.appendChild(b);
+  });
+}
+function dirAbsBasculer(e, b){
+  var D = ABD.D; if(!D || b.disabled) return;
+  var etat = D.abs.indexOf(e.n) > -1 ? 0 : 1;
+  b.disabled = true; b.style.opacity = '.6';
+  appel({ action: 'abs_dir_marquer', code: CODE, classe: D.classe, nom: e.n, etat: etat, date: D.date }).then(function(r){
+    if(!r || r.err){ b.disabled = false; b.style.opacity = ''; toast(dirAbsErr(r)); return; }
+    dirAbsDessiner(r);
+  }, function(){ b.disabled = false; b.style.opacity = ''; toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 function telechargerDir(prof, btn){
   btn.disabled = true; var t0 = btn.textContent; btn.textContent = '...';
@@ -3351,13 +3434,15 @@ function kfDessinerAbs(box){
   var fi = kfFeBy(KF.A.mats.ar); if(fi < 0) fi = 0;
   var fe = NT.feuilles[fi];
   var dc = el('div', 'bloc kfdesc'), h = el('h3'), p = el('p', 'bdesc');
-  h.textContent = 'عدد الغيابات'; p.textContent = 'اكتب عدد غيابات كل تلميذ خلال ' + KF.A.triNom + ' (اكتب 0 إن لم يغب). يظهر الرقم في الكشف المطبوع.'; dc.appendChild(h); dc.appendChild(p); box.appendChild(dc);
+  h.textContent = 'عدد الغيابات'; p.textContent = 'تُحتسب غيابات التلاميذ المسجّلة من الإدارة تلقائيًا (بعدد الأيام) وتظهر هنا مقفلة. للتلميذ الذي ليس له غياب مسجّل: اكتب عدد غياباته خلال ' + KF.A.triNom + ' (أو اتركه 0). يظهر الرقم في الكشف المطبوع.'; dc.appendChild(h); dc.appendChild(p); box.appendChild(dc);
   var st = el('div', 'kfabst'); st.id = 'kfabst'; st.textContent = ''; box.appendChild(st);
   fe.lignes.forEach(function(lg, i){
     var card = el('div', 'nc kfabrow'), num = el('span', 'num'), nm = el('span', 'kfabn'), inp = el('input', 'in kfabi');
     num.textContent = (i + 1 < 10 ? '0' : '') + (i + 1); nm.textContent = lg.n;
     inp.type = 'text'; inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('autocomplete', 'off'); inp.maxLength = 3;
     var cur = KF.ab[String(lg.id)]; inp.value = cur === undefined ? '' : cur; if(inp.value !== '') inp.classList.add('rempli');
+    var au = (KF.A && KF.A.aa) ? KF.A.aa[String(lg.id)] : 0;
+    if(au){ inp.readOnly = true; inp.value = au; inp.classList.add('rempli'); nm.textContent = lg.n + ' · (من الإدارة)'; }
     inp.oninput = function(){
       var v = chiffres(inp.value).replace(/[^0-9]/g, '').substr(0, 3);
       if(inp.value !== v) inp.value = v;
@@ -3896,7 +3981,7 @@ function exDicter(c, b){
 var NOUV = [
   { r: ['dir'], ar: '⚙️ «إعدادات الفصل»: غيّر الفصل بزر واحد (مع عدد الملفات الموجودة) وحدّد أجلًا أقصى لحجز النقاط، مع إعادة فتح أستاذ واحد عند الحاجة.' },
   { r: ['dir'], ar: '📊 «متابعة حجز النقاط»: كل ملف يظهر مباشرة بنسبة ولون، ويصير أخضر عند اكتمال 100% وتحميلك له.' },
-  { r: ['dir'], ar: '📌 «لوحة الإعلانات» مع معرفة من قرأ، 👥 «الاتصالات» (من دخل وكم مرة في اليوم)، 📉 «رسوم بيانية» مع الفصل السابق.' },
+  { r: ['dir'], ar: '📌 «لوحة الإعلانات» مع معرفة من قرأ، 👥 «الاتصالات» (من دخل وكم مرة في اليوم).' },
   { r: ['dir'], ar: '🔎 قوائم الأقسام PDF تحمل رمز QR للتحقق من أصالة الوثيقة.' },
   { r: ['prof'], ar: '⏳ عدّاد تنازلي لآخر أجل لحجز النقاط: برتقالي قبل 24 ساعة وأحمر قبل ساعة، وتُقفل الورقة بعده.', en: '⏳ A countdown shows the deadline for entering marks: orange under 24h, red under 1h. The sheet locks afterwards.', fr: '⏳ Un compte à rebours indique la date limite de saisie : orange sous 24h, rouge sous 1h. La feuille se verrouille ensuite.' },
   { r: ['prof'], ar: '📌 إعلانات الإدارة تظهر في صفحتك، اضغط «قرأت» لإعلام الناظر.', en: '📌 Messages from the administration appear on your page: tap "Read" to confirm.', fr: '📌 Les messages de l\'administration apparaissent sur ta page : appuie sur « قرأت » pour confirmer la lecture.' },
@@ -3906,7 +3991,10 @@ var NOUV = [
   { r: ['dir'], ar: '📑 «نتائج التفتيش»: ملف Excel الخاص بالتفتيش (السنوات 2 إلى 5) يُملأ تلقائيًا من نقاط الأساتذة، ترى متى يصير جاهزًا وتحمّله بضغطة، فيصير شريطه أخضر.' },
   { r: ['sp'], ar: '🖨️ يمكنك طباعة قائمة المعفيين مباشرة: تُرسل إلى طابعة الإدارة.' },
   { r: ['p1'], ar: '👶 السنة الأولى: كشوف مستويات التحكم (أ ب ج د) للفصول الثلاثة، وزر «المرجع» للمطابقة مع مراسلة الوزارة.' },
-  { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' }
+  { r: ['sp'], ar: '🏃 السنة الأولى: تقدير واحد (أ ب ج د) لكل تلميذ على معيار واحد، وتُكتب الملاحظة تلقائيًا في ملف الإكسل.' },
+  { r: ['prof'], ar: '✅ «محضر النتائج وكشوف النقاط» (أساتذة العربية والفرنسية والإنجليزية): بعد المعاينة اضغط الزر الأخضر «إذا كانت النتائج صحيحة»، فتفتح لك الطباعة في المدرسة أو التحميل على هاتفك.' },
+  { r: ['dir'], ar: '✍️ «الغيابات»: يمكنك الآن تسجيل الغائبين بنفسك (اختر القسم واليوم ثم اضغط على الاسم). تُحفظ نهائيًا وتُحتسب تلقائيًا (بالأيام) في كشوف النقاط من السنة الأولى إلى الخامسة.' },
+  { r: ['dir'], ar: '✅ الطباعة والتحميل في «محاضر النتائج وكشوف النقاط» لا يفتحان إلا بعد أن يضغط الأستاذ على «النتائج صحيحة». وصارت الواجهة أعرض على الحاسوب، وحُذف التحضيري من المتابعة، وكل أستاذ مشترك (رياضة، فرنسية، إنجليزية) يظهر مرة واحدة.' }
 ];
 function exRoles(d){
   var r = ['all'];
@@ -3947,14 +4035,13 @@ afficherDir = function(d){
     rub(gr, '⚙️', 'e-vert', 'إعدادات الفصل', 'تغيير الفصل · الأجل الأقصى · إعادة فتح أستاذ', exSetOuvrir);
     rub(gr, '📌', 'e-or', 'لوحة الإعلانات', 'نشر رسالة للأساتذة ومعرفة من قرأها', exAnnOuvrir);
     rub(gr, '👥', 'e-violet', 'الاتصالات بالتطبيق', 'من دخل التطبيق وكم مرة في اليوم', exConnOuvrir);
-    rub(gr, '📉', 'e-violet', 'رسوم بيانية', 'المعدلات والنسب مقارنة بالفصل السابق', exGraphOuvrir);
   }
   montrerNouveautes({ dir: true, nom: '__dir__' });
 };
 /* une ligne de suivi : nom, matière, barre colorée + pourcentage, bouton de téléchargement */
 function exLigneDir(x){
   var row = el('div', 'exfile'), tp = el('div', 'exft'), nm = el('span'), pc = el('b');
-  nm.textContent = x.n + ' · ' + T(MATS[x.m]);
+  nm.textContent = x.n + ' · ' + T(MATS[x.m]) + (x.cl && x.cl.length ? ' — ' + x.cl.join('، ') : '');
   var cls = 'gris', txt = T('لا يوجد ملف');
   if(x.s !== 'nofile'){
     if(x.p >= 100){ if(x.dl === 1){ cls = 'dlok'; txt = '✓ 100% · تم تحميل الملف'; } else if(x.dl === 2){ cls = 'chg'; txt = '100% · عُدِّل بعد تحميلك'; } else { cls = 'pret'; txt = '100% · جاهز للتحميل'; } }
@@ -4223,6 +4310,7 @@ function rsTelecharger(btn, force){
    Bloqué (téléchargement + impression) tant que tous les profs de la classe n'ont pas tout saisi.
    ===================================================================== */
 GAS_FN.pv_etat = ['pvDonnees', ['code', 'classe', 'tri']];
+GAS_FN.pv_confirmer = ['pvConfirmer', ['code', 'classe', 'tri']];
 var PV = { cl: '', tri: 'الفصل الأول', type: 'pv', D: null, cop: 1, pi: 0 };
 var PV_CL = ['ثانية 1', 'ثانية 2', 'ثالثة 1', 'ثالثة 2', 'ثالثة 3', 'رابعة 1', 'رابعة 2', 'خامسة 1', 'خامسة 2'];
 var _pvMontrer = montrer;
@@ -4230,13 +4318,13 @@ montrer = function(n){ _pvMontrer(n); var e = $('pvs'); if(e) e.classList.toggle
 var _pvAD = afficherDir;
 afficherDir = function(d){
   _pvAD(d); var gr = document.querySelector('#dir .grid');
-  if(gr) rub(gr, '📋', 'e-or', 'محاضر النتائج وكشوف النقاط', 'معاينة وتحميل وطباعة بختم المديرة (السنوات 2 إلى 5)', function(){ pvMenu(PV_CL, 'dir'); });
+  if(gr) rub(gr, '📋', 'e-or', 'محاضر النتائج وكشوف النقاط', 'بعد أن يؤكّد الأستاذ صحة النتائج: معاينة وتحميل وطباعة بختم المديرة (السنوات 2 إلى 5)', function(){ pvMenu(PV_CL, 'dir'); });
 };
 var _pvAP = afficherProf;
 afficherProf = function(d){
-  _pvAP(d); if(d.m !== 'ar') return;
+  _pvAP(d); if(['ar', 'fr', 'en'].indexOf(d.m) === -1) return;
   var cs = d.cl.filter(function(c){ return /^(ثانية|ثالثة|رابعة|خامسة)/.test(c); }), gr = document.querySelector('#prof .grid');
-  if(cs.length && gr) rub(gr, '📋', 'e-or', 'محضر النتائج وكشوف النقاط', 'عاين وحمّل واطبع عندما يُنهي كل أساتذة القسم حجز النقاط', function(){ pvMenu(cs, 'prof'); });
+  if(cs.length && gr) rub(gr, '📋', 'e-or', 'محضر النتائج وكشوف النقاط', 'عاين النتائج، وإذا كانت صحيحة أكّدها ثم اطبع في المدرسة أو حمّل على هاتفك', function(){ pvMenu(cs, 'prof'); });
 };
 function pvChips(box, lib, vals, get, set){
   var p = el('div', 'chips'); p.style.margin = '0 0 12px';
@@ -4268,7 +4356,7 @@ function pvVue(){
   var D = PV.D, s = sous('pvs', '📋', (PV.type === 'pv' ? 'المحضر' : 'كشوف النقاط') + ' · ' + D.classe + ' · ' + D.tri, 'pvs');
   s.firstChild.onclick = function(){ pvMenu(PV.back === 'dir' ? PV_CL : (ESP && ESP.cl ? ESP.cl.filter(function(c){ return PV_CL.indexOf(c) > -1; }) : PV_CL), PV.back); };
   var cd = el('div', 'bloc kfcond'), l1 = el('div', 'kfcl ' + (D.pret ? 'ok' : 'no'));
-  l1.textContent = D.pret ? '✓ كل الأساتذة أنهوا حجز النقاط: يمكنك التحميل والطباعة' : '✗ لم يكتمل حجز النقاط: التحميل والطباعة مغلقان (المعاينة متاحة)'; cd.appendChild(l1);
+  l1.textContent = D.pret ? '✓ كل الأساتذة أنهوا حجز النقاط' : '✗ لم يكتمل حجز النقاط: التأكيد والتحميل والطباعة مغلقة (المعاينة متاحة)'; cd.appendChild(l1);
   D.sansFichier.forEach(function(x){ var l = el('div', 'kfcl no'); l.textContent = '✗ ' + x.p + ': لا يوجد ملف لهذا الفصل'; cd.appendChild(l); });
   D.manques.forEach(function(g){
     var dt = el('details'), sm = el('summary'); sm.textContent = '✗ ' + g.p + ' — ينقصه ' + g.el.length + ' تلميذ'; dt.appendChild(sm);
@@ -4287,14 +4375,40 @@ function pvVue(){
     nav.appendChild(nx); nav.appendChild(sel); nav.appendChild(pr); s.appendChild(nav);
   }
   s.appendChild(pv); pvMontrer(pv);
-  var ab = el('div', 'actionbar'), lb = el('p', 'lab'); lb.style.marginTop = '0'; lb.textContent = 'عدد النسخ'; ab.appendChild(lb);
-  ab.appendChild(copiesBtns(function(){ return PV.cop; }, function(k){ PV.cop = k; }));
+  var ab = el('div', 'actionbar'), isDir = (PV.back === 'dir'), cf = D.conf;
   var go = el('button', 'go'), dl = el('button', 'go kfdl'); go.type = dl.type = 'button';
   go.textContent = '🖨️ طباعة في طابعة المدرسة'; dl.textContent = '⬇ تحميل PDF';
-  if(!D.pret) go.disabled = dl.disabled = true;
   dl.onclick = function(){ pvFabriquer(dl, '...جارٍ الإعداد', function(blob){ enregistrer(blob, (PV.type === 'pv' ? 'محضر_' : 'كشوف_') + D.classe.replace(/\s+/g, '') + '_' + D.tri.replace(/\s+/g, '_') + '.pdf'); dl.disabled = go.disabled = false; toast('تم تحميل الملف ✓'); }); };
   go.onclick = function(){ pvImprimerEnvoi(go, dl); };
-  ab.appendChild(go); ab.appendChild(dl); s.appendChild(ab);
+  if(D.perime){ var pb = el('div', 'pvbn att'); pb.textContent = '⚠ تغيّرت النتائج بعد أن أكّدها ' + D.perime.p + ' (' + D.perime.t + '): يلزم تأكيد جديد.'; ab.appendChild(pb); }
+  if(cf){
+    /* résultats confirmés par un prof : impression + téléchargement disponibles (prof ET censeur) */
+    var okb = el('div', 'pvbn ok'); okb.textContent = '✓ أكّد ' + cf.p + ' أنّ النتائج صحيحة · ' + cf.t; ab.appendChild(okb);
+    var lb = el('p', 'lab'); lb.style.marginTop = '0'; lb.textContent = isDir ? 'عدد النسخ' : 'ماذا تريد أن تفعل؟ (عدد النسخ للطباعة)'; ab.appendChild(lb);
+    ab.appendChild(copiesBtns(function(){ return PV.cop; }, function(k){ PV.cop = k; }));
+    var w = el('div', 'pvact'); w.appendChild(go); w.appendChild(dl); ab.appendChild(w);
+  } else if(isDir){
+    var wb = el('div', 'pvbn att'); wb.textContent = '⏳ لم يؤكّد الأستاذ(ة) بعدُ أنّ النتائج صحيحة: الطباعة والتحميل مغلقان إلى أن يضغط على «النتائج صحيحة». (اضغط 🔄 تحديث أعلاه لتتأكد)'; ab.appendChild(wb);
+  } else {
+    /* le prof a vu les résultats : gros bouton vert « إذا كانت النتائج صحيحة » */
+    var ch = el('p', 'pvch'); ch.textContent = 'راجِع المعدلات أعلاه، ثم:'; ab.appendChild(ch);
+    var ok = el('button', 'pvok'); ok.type = 'button';
+    ok.appendChild(document.createTextNode('✅ إذا كانت النتائج صحيحة، اضغط هنا'));
+    var sm = el('small'); sm.textContent = 'بعدها تستطيع الطباعة في المدرسة أو التحميل على هاتفك'; ok.appendChild(sm);
+    if(!D.pret) ok.disabled = true;
+    ok.onclick = function(){ pvConfirmerClic(ok); };
+    ab.appendChild(ok);
+    if(!D.pret){ var nb = el('div', 'pvbn no'); nb.style.marginTop = '10px'; nb.textContent = 'لا يمكن التأكيد قبل أن يُنهي كل أساتذة القسم حجز النقاط.'; ab.appendChild(nb); }
+  }
+  s.appendChild(ab);
+}
+function pvConfirmerClic(btn){
+  if(!confirm('هل راجعتَ المعدلات والنتائج وهي صحيحة؟\nبعد التأكيد يمكنك الطباعة في المدرسة أو التحميل على هاتفك، ويصل التأكيد إلى الإدارة.')) return;
+  var t0 = btn.innerHTML; btn.disabled = true; btn.textContent = '...جارٍ التأكيد';
+  appel({ action: 'pv_confirmer', code: CODE, classe: PV.D.classe, tri: PV.D.tri }).then(function(r){
+    if(!r || r.err){ btn.disabled = false; btn.innerHTML = t0; toast(r && r.err === 'pas_pret' ? 'لم يكتمل حجز النقاط بعد' : pvMsg(r && r.err)); return; }
+    PV.D.conf = r.conf; PV.D.perime = null; pvVue(); toast('تم التأكيد ✓ يمكنك الآن الطباعة أو التحميل');
+  }, function(){ btn.disabled = false; btn.innerHTML = t0; toast('تعذّر الاتصال، حاول مرة أخرى'); });
 }
 function pvPages(){ var D = PV.D; return PV.type === 'pv' ? [function(){ return pvDessinerPV(D); }] : D.eleves.map(function(e){ return function(){ return pvDessinerKS(D, e); }; }); }
 function pvMontrer(pv){
@@ -4302,7 +4416,7 @@ function pvMontrer(pv){
   kfPret().then(function(){ var im = new Image(); im.src = pvPages()[PV.type === 'pv' ? 0 : PV.pi]().toDataURL('image/jpeg', 0.85); pv.innerHTML = ''; pv.appendChild(im); });
 }
 function pvFabriquer(btn, texte, cb){
-  if(!PV.D.pret) return; var P = pvPages(), jp = [], i = 0, t0 = btn.textContent, other = btn.parentNode.querySelectorAll('button'); 
+  if(!PV.D.pret || !PV.D.conf) return; var P = pvPages(), jp = [], i = 0, t0 = btn.textContent, other = btn.parentNode.querySelectorAll('button'); 
   btn.disabled = true; kfPret().then(function(){
     (function suite(){
       if(i >= P.length){ btn.textContent = t0; cb(pdfDe(jp)); return; }
@@ -4312,17 +4426,22 @@ function pvFabriquer(btn, texte, cb){
   });
 }
 function pvImprimerEnvoi(go, dl){
-  var D = PV.D; if(!D.pret || !HAS_GAS){ if(!HAS_GAS) toast('الطباعة تعمل من داخل رابط Apps Script'); return; }
+  var D = PV.D; if(!D.pret || !D.conf) return;
   if(!confirm('سيتم إرسال ' + (PV.type === 'pv' ? 'المحضر' : 'كشوف ' + D.eleves.length + ' تلميذ') + ' (' + PV.cop + ' نسخة) إلى طابعة المدرسة. متابعة؟')) return;
   go.disabled = dl.disabled = true;
   pvFabriquer(go, '...جارٍ الإعداد', function(blob){
     go.textContent = '...جارٍ الإرسال'; var fr = new FileReader();
     fr.onload = function(){
-      google.script.run.withSuccessHandler(function(r){
-        go.textContent = '🖨️ طباعة في طابعة المدرسة'; toast(r === 'ok' ? 'تم الإرسال ✓ ستجده عند الطابعة' : (r === 'pas_pret' ? 'لم يكتمل حجز النقاط' : 'تعذّر الإرسال، حاول مرة أخرى'));
+      var b64 = String(fr.result).split(',')[1], titre = (PV.type === 'pv' ? 'محضر النتائج' : 'كشوف النقاط');
+      var envoi = HAS_GAS
+        ? new Promise(function(ok, ko){ google.script.run.withSuccessHandler(ok).withFailureHandler(ko).pvImprimer(CODE, D.classe, D.tri, String(PV.cop), titre, b64); })
+        : fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'pv_imprimer', code: CODE, classe: D.classe, tri: D.tri, copies: String(PV.cop), titre: titre, pdf: b64 }) })
+            .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){ return j.r; });
+      envoi.then(function(r){
+        go.textContent = '🖨️ طباعة في طابعة المدرسة';
+        toast(r === 'ok' ? 'تم الإرسال ✓ ستجده عند الطابعة' : (r === 'pas_pret' ? 'لم يكتمل حجز النقاط' : (r === 'pas_confirme' ? 'لم يؤكّد الأستاذ(ة) النتائج بعد' : 'تعذّر الإرسال، حاول مرة أخرى')));
         setTimeout(function(){ go.disabled = dl.disabled = false; }, 5000);
-      }).withFailureHandler(function(){ go.textContent = '🖨️ طباعة في طابعة المدرسة'; go.disabled = dl.disabled = false; toast('تعذّر الاتصال'); })
-      .pvImprimer(CODE, D.classe, D.tri, String(PV.cop), (PV.type === 'pv' ? 'محضر النتائج' : 'كشوف النقاط'), String(fr.result).split(',')[1]);
+      }, function(){ go.textContent = '🖨️ طباعة في طابعة المدرسة'; go.disabled = dl.disabled = false; toast('تعذّر الاتصال'); });
     };
     fr.readAsDataURL(blob);
   });
@@ -4437,7 +4556,7 @@ function pvDessinerKS(D, e){
   });
   /* total, moyenne, absences */
   var h2 = 40, nbm = D.cols.filter(function(k){ return e.m[k.k] !== null; }).length;
-  box(R, y, TW - 2 * 300, h2); tx('عدد الغيابات : ........ سا', R, y, TW - 2 * 300, h2, 22, 0, 'r');
+  box(R, y, TW - 2 * 300, h2); tx('عدد الغيابات : ' + (e.ab ? exJours(e.ab) : 'لا يوجد'), R, y, TW - 2 * 300, h2, 22, 0, 'r');
   box(R - (TW - 600), y, 300, h2); tx('المجموع العام : ' + pvF2(e.tot), R - (TW - 600), y, 300, h2, 22, 1);
   box(R - (TW - 300), y, 300, h2); tx('المعدل الفصلي : ' + (e.avg === null ? '' : pvF2(e.avg) + '/10'), R - (TW - 300), y, 300, h2, 22, 1); y += h2;
   box(R, y, TW - 300, h2, FH); tx('ملاحظات عامة', R, y, TW - 300, h2, 22, 1); box(R - (TW - 300), y, 300, h2); tx('المعدل السنوي : /', R - (TW - 300), y, 300, h2, 22, 1); y += h2;
