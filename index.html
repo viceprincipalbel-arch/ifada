@@ -893,6 +893,13 @@ div[style*="9999"] .go{animation:pvpulse 1.8s infinite}
 @keyframes cibleglow{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.75)}50%{box-shadow:0 0 0 14px rgba(220,38,38,0)}}
 .tabs button.manq::before{content:attr(data-m);position:absolute;top:-7px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;animation:ibp 1.4s ease-in-out infinite;box-shadow:0 3px 8px rgba(220,38,38,.5)}
 body.padon #main{padding-bottom:52vh}
+
+/* =====================================================================
+   V42 — barre des matières : plus de découpe en haut, pas de barre grise, pastilles visibles
+   ===================================================================== */
+.tabs{top:-22px;padding:16px 6px 12px;margin:0 -6px;scrollbar-width:none;-ms-overflow-style:none}
+.tabs::-webkit-scrollbar{display:none;width:0;height:0}
+@media (min-width:900px){.tabs{flex-wrap:wrap;overflow:visible;row-gap:10px}}
 </style>
 </head>
 <body>
@@ -1828,7 +1835,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V41';
+var APP_VERSION = 'V42';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -2376,6 +2383,7 @@ function dessinerFeuille(){
   kb.onclick = function(){ KB = !KB; dessinerFeuille(); }; box.appendChild(kb);
   if(estSport()){ var ns = el('div', 'nsport'); ns.textContent = 'ملاحظة: التلاميذ المسجَّلون في خانة «التلاميذ المعفيون من الرياضة» يظهر لهم «غ.م» تلقائيًا ولا يمكن تعديله. لتلميذ معفى غير مسجَّل اكتب «غ.م» بدل النقطة أو اضغط زر «غ.م».'; box.appendChild(ns); }
   function suivant(i, j){
+    if(window.avancerVide && window.avancerVide(fe, i, j)) return;
     var r = refs[i], nx = null, q;
     if(!fe.cols.length){ if(refs[i + 1]) nx = refs[i + 1].obs; }
     else {
@@ -4575,6 +4583,7 @@ function exDicter(c, b){
    D) NOUVEAUTÉS selon le rôle et la langue (une seule fois par version)
    ===================================================================== */
 var NOUV = [
+  { r: ['prof'], ar: '🧭 في حجز النقاط: عند الضغط على مادة تصل مباشرة إلى أول خانة فارغة فيها، وبعد ملء الخانة تنتقل تلقائيًا إلى الخانة الفارغة التالية (حتى في مادة أخرى). وشريط المواد لم يعد يُقطع أعلى الصفحة.', en: '🧭 When entering marks: tapping a subject takes you straight to its first empty box, and after filling it you move automatically to the next empty box (even in another subject). The subject bar is no longer cut off at the top.', fr: '🧭 Saisie des notes : en touchant une matière vous arrivez sur sa première case vide, et après l\'avoir remplie vous passez seul à la case vide suivante (même dans une autre matière). La barre des matières n\'est plus coupée en haut.' },
   { r: ['prof'], ar: '🔴 إذا نسيتَ نقطة، يظهر لك عند فتح التطبيق تنبيه أحمر نابض: اضغط عليه فتصل مباشرة إلى الخانة الفارغة، وتبقى الخانة ظاهرة فوق لوحة الإدخال.', en: '🔴 If you forgot a mark, a pulsing red alert appears when you open the app: tap it to land directly on the empty box, which stays visible above the keypad.', fr: '🔴 Si vous avez oublié une note, une alerte rouge clignotante apparaît à l\'ouverture : touchez-la pour arriver directement sur la case vide, qui reste visible au-dessus du clavier.' },
   { r: ['all'], ar: '🎨 واجهة جديدة بالكامل: ألوان أوضح وبطاقات أسهل في الاستعمال.', en: '🎨 A brand-new look: clearer colours and easier cards.', fr: '🎨 Une interface entièrement nouvelle : couleurs plus claires et cartes plus simples.' },
   { r: ['all'], ar: '🌙 الوضع الليلي: الزر في أعلى الصفحة، فعّله متى شئت.', en: '🌙 Night mode: use the button at the top of the page whenever you like.', fr: '🌙 Mode nuit : le bouton est en haut de la page, activez-le quand vous voulez.' },
@@ -5929,6 +5938,87 @@ function alerteManque(d){
 }
 var _ap5 = afficherProf;
 afficherProf = function(d){ _ap5(d); try{ alerteManque(d); }catch(e){} };
+})();
+</script>
+
+<script>
+/* =====================================================================
+   V42 — saisie des notes : sauts automatiques vers les cases vides
+   • clic sur une matière  -> première case vide de cette matière
+   • case vide remplie     -> case vide suivante (même matière, sinon une autre matière)
+   • tout est rempli       -> le clavier se ferme (la fête est déjà gérée par majProg)
+   Si la prof CORRIGE une valeur déjà saisie, le comportement d'origine est conservé.
+   ===================================================================== */
+(function(){
+function entrees(){
+  var fe = NT.feuilles[FI];
+  return Array.prototype.slice.call(document.querySelectorAll('#nliste ' + (fe.cols.length ? 'input.in' : 'input.io'))).filter(function(x){ return !x.disabled; });
+}
+function videDans(fe){
+  for(var i = 0; i < fe.lignes.length; i++){
+    var lg = fe.lignes[i]; if(lg.dp) continue;
+    if(fe.cols.length){ if(lg.v.indexOf('') > -1) return true; }
+    else if(lg.o === '') return true;
+  }
+  return false;
+}
+function premiereVide(apres){
+  var l = entrees(), k = apres ? l.indexOf(apres) : -1;
+  for(var i = k + 1; i < l.length; i++){ if(l[i].value === '') return l[i]; }
+  return null;
+}
+function allerVideFeuille(flash){
+  var t = premiereVide(null); if(!t) return false;
+  if(flash) window.__flash = true;
+  t.focus(); if(window.voirChamp) voirChamp(t);
+  return true;
+}
+function changerMatiere(idx){
+  $('tabs').children[idx].click();                       /* le clic sur l'onglet amène seul à la case vide */
+  toast(T('انتقلت إلى مادة: ') + libFeuille(NT.feuilles[idx]));
+}
+function matiereSuivanteIncomplete(){
+  var n = NT.feuilles.length;
+  for(var k = 1; k < n; k++){ var idx = (FI + k) % n; if(videDans(NT.feuilles[idx])) return idx; }
+  return -1;
+}
+/* bouton « ⏭ أول خانة فارغة » : cette matière d'abord, sinon la prochaine matière incomplète */
+window.allerVideGlobal = function(){
+  if(allerVideFeuille(true)) return;
+  var idx = matiereSuivanteIncomplete();
+  if(idx > -1) changerMatiere(idx); else toast('✓ كل النقاط محجوزة');
+};
+/* appelé par suivant() (voir le correctif dans dessinerFeuille) ; vrai = déjà géré */
+window.avancerVide = function(fe, i, j){
+  if(!window.__vide) return false;                       /* correction d'une valeur existante : comportement d'origine */
+  var cur = (PADCTX && PADCTX.inp) || document.activeElement;
+  var t = premiereVide(cur);                              /* 1) case vide suivante dans cette matière */
+  if(t){ t.focus(); return true; }
+  var idx = matiereSuivanteIncomplete();                  /* 2) une autre matière contient des cases vides */
+  if(idx > -1){ changerMatiere(idx); return true; }
+  t = premiereVide(null);                                 /* 3) case vide plus haut dans cette matière */
+  if(t){ window.__flash = true; t.focus(); return true; }
+  try{ cacherPad(); }catch(e){}                           /* 4) tout est rempli */
+  try{ if(cur && cur.blur) cur.blur(); }catch(e){}
+  return true;
+};
+/* mémorise si la case était vide quand on y est entré */
+document.addEventListener('focusin', function(e){
+  var t = e.target; if(t && t.tagName === 'INPUT' && t.closest && t.closest('#nliste')) window.__vide = (t.value === '');
+}, true);
+/* clic sur une matière : on arrive sur sa première case vide (s'il y en a) */
+var TT = null;
+$('tabs').addEventListener('click', function(e){
+  if(!e.target.closest || !e.target.closest('button')) return;
+  clearTimeout(TT); TT = setTimeout(function(){ allerVideFeuille(true); }, 160);
+});
+/* le bouton ⏭ créé à chaque dessin de feuille utilise la nouvelle logique */
+var _df6 = dessinerFeuille;
+dessinerFeuille = function(){
+  _df6();
+  var box = $('nliste'), b = box && box.querySelector('.kbt');
+  while(b){ if(/⏭/.test(b.textContent)){ b.onclick = window.allerVideGlobal; break; } b = b.nextElementSibling; if(b && !b.classList.contains('kbt')) break; }
+};
 })();
 </script>
 
