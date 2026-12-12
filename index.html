@@ -6172,7 +6172,8 @@ var ADD = {
   'كيف؟': ['How?', 'Comment ?'],
   '✓ تم تفعيل التنبيهات 🔔': ['✓ Notifications turned on 🔔', '✓ Notifications activées 🔔'],
   'تعذّر تشغيل التنبيهات': ['Notifications could not start', 'Les notifications n\'ont pas pu démarrer'],
-  '🔧 تشخيص': ['🔧 Diagnostic', '🔧 Diagnostic']
+  '🔧 تشخيص': ['🔧 Diagnostic', '🔧 Diagnostic'],
+  'لم يتم قبول الإذن. اضغط «تفعيل» مرة أخرى واختر «السماح» في النافذة': ['Permission was not accepted. Tap “Turn on” again and choose “Allow” in the pop-up', 'L\'autorisation n\'a pas été acceptée. Touchez « Activer » puis choisissez « Autoriser » dans la fenêtre']
 };
 for(var k in ADD) TR[k] = ADD[k];
 
@@ -6298,7 +6299,11 @@ function activer(c, role){
     Promise.resolve(p).then(function(){
       try{ if(OS.Notifications.permission) OS.User.PushSubscription.optIn(); }catch(e){}
       appliquer(OS);
-      setTimeout(function(){ remplir(c, role); if(OS.Notifications.permission) toast(T('✓ تم تفعيل التنبيهات 🔔')); }, 700);
+      setTimeout(function(){
+        remplir(c, role);
+        if(OS.Notifications.permission) toast(T('✓ تم تفعيل التنبيهات 🔔'));
+        else if(Notification.permission !== 'denied') toast(T('لم يتم قبول الإذن. اضغط «تفعيل» مرة أخرى واختر «السماح» في النافذة'));   /* fenêtre fermée / ignorée */
+      }, 700);
     });
   });
 }
