@@ -900,6 +900,50 @@ body.padon #main{padding-bottom:52vh}
 .tabs{top:-22px;padding:16px 6px 12px;margin:0 -6px;scrollbar-width:none;-ms-overflow-style:none}
 .tabs::-webkit-scrollbar{display:none;width:0;height:0}
 @media (min-width:900px){.tabs{flex-wrap:wrap;overflow:visible;row-gap:10px}}
+
+/* =====================================================================
+   V43 — carte « التنبيهات » (notifications sur le téléphone)
+   ===================================================================== */
+.notifcard{position:relative;display:flex;align-items:center;gap:14px;padding:15px 16px;margin:0 0 16px;border-radius:var(--r-lg);background:linear-gradient(135deg,var(--blue-l),var(--surf));border:1px solid #bfdbfe;box-shadow:var(--sh1)}
+.notifcard .ni{flex:none;width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;background:linear-gradient(145deg,#60a5fa,#1d4ed8);box-shadow:0 8px 16px -8px #1d4ed8}
+.notifcard .nt2{flex:1;min-width:0}
+.notifcard .nt2 b{display:block;font-size:15.5px;font-weight:700}
+.notifcard .nt2 small{display:block;font-size:12.8px;color:var(--mut);margin-top:3px;line-height:1.7}
+.notifcard .nb{flex:none;border:0;border-radius:14px;padding:11px 18px;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(135deg,#14a393,#0a5a54);box-shadow:0 8px 16px -8px rgba(15,118,110,.8)}
+.notifcard.demander .nb{animation:ibp 1.8s ease-in-out infinite}
+.notifcard .nl2{flex:none;background:none;border:0;color:var(--mut);font-size:12px;font-weight:600;padding:6px}
+.notifcard.actif{padding:9px 14px;background:var(--surf);border-color:var(--line);gap:10px}
+.notifcard.actif .ni{width:32px;height:32px;border-radius:10px;font-size:17px;background:linear-gradient(145deg,#4ade80,#15803d);box-shadow:none}
+.notifcard.actif .nt2 b{font-size:13.5px;font-weight:600;color:var(--ok)}
+.notifcard.actif .nt2 small{font-size:11.5px;margin-top:1px}
+.notifcard.actif .nb{padding:7px 13px;font-size:12px;color:var(--mut);background:var(--bg);box-shadow:none;border:1px solid var(--line)}
+.notifcard.refuse,.notifcard.ios{background:linear-gradient(135deg,var(--warn-l),var(--surf));border-color:#fcd34d}
+.notifcard.refuse .ni,.notifcard.ios .ni{background:linear-gradient(145deg,#fbbf24,#d97706);box-shadow:0 8px 16px -8px #d97706}
+@media (max-width:460px){.notifcard .nb{padding:10px 13px}}
+[data-theme="dark"] .notifcard{border-color:#1e3a8a}
+[data-theme="dark"] .notifcard.refuse,[data-theme="dark"] .notifcard.ios{border-color:#5b4a14}
+[data-theme="dark"] .notifcard.actif{border-color:var(--line)}
+
+/* =====================================================================
+   V43 — « ابقَ متصلًا » (session mémorisée sur le téléphone) + écran d'accueil au retour
+   ===================================================================== */
+.staycard{display:flex;align-items:center;gap:12px;padding:11px 14px;margin:0 0 16px;border-radius:var(--r-lg);background:var(--surf);border:1px solid var(--line);box-shadow:var(--sh1)}
+.staycard .si{flex:none;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;background:linear-gradient(145deg,#818cf8,#4338ca)}
+.staycard .st3{flex:1;min-width:0}
+.staycard .st3 b{display:block;font-size:13.5px;font-weight:700}
+.staycard .st3 small{display:block;font-size:12px;color:var(--mut);margin-top:2px;line-height:1.6}
+.sw{flex:none;position:relative;width:48px;height:28px;border-radius:999px;border:0;background:var(--line2);transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .2s}
+.sw.on{background:linear-gradient(135deg,#14a393,#0a5a54)}
+.sw.on::after{transform:translateX(-20px)}
+#autosplash{position:fixed;inset:0;z-index:700;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;background:linear-gradient(125deg,#062f2c,#0a5a54 55%,#0f9488)}
+#autosplash.on{display:flex;animation:fadein .25s both}
+#autosplash .lg{width:84px;height:84px;border-radius:26px;display:flex;align-items:center;justify-content:center;font-size:44px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);animation:float 2.6s ease-in-out infinite}
+#autosplash b{font-family:'Readex Pro','IBM Plex Sans Arabic',sans-serif;font-size:22px}
+#autosplash small{font-size:13.5px;color:#c9ece7}
+#autosplash i{display:block;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fde68a;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+[data-theme="dark"] .staycard{border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -1835,7 +1879,7 @@ function trStatique(){
 
        Les profs verront le message une seule fois (par appareil). */
 
-var APP_VERSION = 'V42';
+var APP_VERSION = 'V43';
 
 var NOUVEAUTES = {
   ar: { t: 'جديد في هذا الإصدار', ok: 'فهمت', p: [
@@ -4583,6 +4627,8 @@ function exDicter(c, b){
    D) NOUVEAUTÉS selon le rôle et la langue (une seule fois par version)
    ===================================================================== */
 var NOUV = [
+  { r: ['prof'], ar: '🔒 تبقى متصلًا على هاتفك: لا حاجة لإدخال الرمز في كل مرة (يمكنك إيقاف ذلك من الصفحة، أو الضغط على «تسجيل الخروج»). والتنبيهات تصلك حتى والتطبيق مغلق.', en: '🔒 You stay signed in on your phone: no need to type your code every time (you can turn it off on the page, or tap “Sign out”). Notifications reach you even when the app is closed.', fr: '🔒 Vous restez connecté(e) sur votre téléphone : plus besoin de retaper le code (désactivable sur la page, ou via « Déconnexion »). Les notifications vous parviennent même application fermée.' },
+  { r: ['all'], ar: '🔔 التنبيهات على الهاتف: فعّلها من البطاقة في صفحتك لتصلك تذكيرات (الأجل الأقصى، نقطة منسيّة، إعلانات الإدارة) حتى والتطبيق مغلق.', en: '🔔 Phone notifications: turn them on from the card on your page to get reminders (deadline, forgotten mark, administration messages) even when the app is closed.', fr: '🔔 Notifications sur le téléphone : activez-les depuis la carte de votre page pour recevoir des rappels (délai, note oubliée, messages de l\'administration), même application fermée.' },
   { r: ['prof'], ar: '🧭 في حجز النقاط: عند الضغط على مادة تصل مباشرة إلى أول خانة فارغة فيها، وبعد ملء الخانة تنتقل تلقائيًا إلى الخانة الفارغة التالية (حتى في مادة أخرى). وشريط المواد لم يعد يُقطع أعلى الصفحة.', en: '🧭 When entering marks: tapping a subject takes you straight to its first empty box, and after filling it you move automatically to the next empty box (even in another subject). The subject bar is no longer cut off at the top.', fr: '🧭 Saisie des notes : en touchant une matière vous arrivez sur sa première case vide, et après l\'avoir remplie vous passez seul à la case vide suivante (même dans une autre matière). La barre des matières n\'est plus coupée en haut.' },
   { r: ['prof'], ar: '🔴 إذا نسيتَ نقطة، يظهر لك عند فتح التطبيق تنبيه أحمر نابض: اضغط عليه فتصل مباشرة إلى الخانة الفارغة، وتبقى الخانة ظاهرة فوق لوحة الإدخال.', en: '🔴 If you forgot a mark, a pulsing red alert appears when you open the app: tap it to land directly on the empty box, which stays visible above the keypad.', fr: '🔴 Si vous avez oublié une note, une alerte rouge clignotante apparaît à l\'ouverture : touchez-la pour arriver directement sur la case vide, qui reste visible au-dessus du clavier.' },
   { r: ['all'], ar: '🎨 واجهة جديدة بالكامل: ألوان أوضح وبطاقات أسهل في الاستعمال.', en: '🎨 A brand-new look: clearer colours and easier cards.', fr: '🎨 Une interface entièrement nouvelle : couleurs plus claires et cartes plus simples.' },
@@ -6085,6 +6131,216 @@ dessinerFeuille = function(){
   var box = $('nliste'), b = box && box.querySelector('.kbt');
   while(b){ if(/⏭/.test(b.textContent)){ b.onclick = window.allerVideGlobal; break; } b = b.nextElementSibling; if(b && !b.classList.contains('kbt')) break; }
 };
+})();
+</script>
+
+<script>
+/* =====================================================================
+   V43 — NOTIFICATIONS SUR LE TÉLÉPHONE (OneSignal)
+   Avant : la page n'inscrivait AUCUN téléphone chez OneSignal, donc personne ne pouvait recevoir de notification.
+   Maintenant : (1) la page charge OneSignal, (2) chaque prof est identifié par un identifiant calculé par le serveur
+   (jamais son code secret), (3) une carte propose d'activer les notifications d'un clic.
+   ===================================================================== */
+(function(){
+var APP_ID = '30f05208-9f7c-4996-b439-3e55c97c7b4b';
+var UA = navigator.userAgent;
+var IOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+var STAND = false; try{ STAND = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }catch(e){}
+var SECURE = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+var CAN = !HAS_GAS && SECURE && ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window);
+var IOS_INSTALL = !HAS_GAS && IOS && !STAND;           /* iPhone : les notifications n'existent que dans l'application installée */
+
+var ADD = {
+  'فعّل التنبيهات على هاتفك': ['Turn on notifications on your phone', 'Activez les notifications sur votre téléphone'],
+  'تذكير بالأجل الأقصى، نقطة منسيّة، إعلانات الإدارة — كل ذلك يصلك كإشعار': ['Deadline reminders, forgotten marks, messages from the administration — all as a notification', 'Rappels du délai, note oubliée, messages de l\'administration — le tout en notification'],
+  'تفعيل': ['Turn on', 'Activer'], 'لاحقًا': ['Later', 'Plus tard'], 'إيقاف': ['Turn off', 'Désactiver'], 'تشغيل': ['Turn on', 'Activer'],
+  '🔔 التنبيهات مفعّلة': ['🔔 Notifications are on', '🔔 Notifications activées'],
+  'التنبيهات متوقفة': ['Notifications are off', 'Notifications désactivées'],
+  'يمكنك تشغيلها متى شئت': ['You can turn them back on any time', 'Vous pouvez les réactiver à tout moment'],
+  'التنبيهات محجوبة في المتصفح': ['Notifications are blocked in the browser', 'Les notifications sont bloquées dans le navigateur'],
+  'اضغط على القفل 🔒 بجانب عنوان الصفحة ثم «الإشعارات» ثم «السماح»': ['Tap the lock 🔒 next to the page address, then “Notifications”, then “Allow”', 'Touchez le cadenas 🔒 à côté de l\'adresse, puis « Notifications », puis « Autoriser »'],
+  'على آيفون: ثبّت التطبيق أولاً': ['On iPhone: install the app first', 'Sur iPhone : installez d\'abord l\'application'],
+  'ثم افتحه من الأيقونة على الشاشة الرئيسية وفعّل التنبيهات': ['Then open it from the home-screen icon and turn on notifications', 'Puis ouvrez-la depuis l\'icône de l\'écran d\'accueil et activez les notifications'],
+  'كيف؟': ['How?', 'Comment ?'],
+  '✓ تم تفعيل التنبيهات 🔔': ['✓ Notifications turned on 🔔', '✓ Notifications activées 🔔']
+};
+for(var k in ADD) TR[k] = ADD[k];
+
+/* ---------- chargement de OneSignal (seulement sur la page hébergée en HTTPS, pas dans Apps Script) ---------- */
+if(CAN){
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  var base = location.pathname.replace(/[^\/]*$/, '');                  /* ex. « /monsite/ » */
+  window.OneSignalDeferred.push(function(OS){
+    return OS.init({
+      appId: APP_ID,
+      serviceWorkerPath: (base + 'push/onesignal/OneSignalSDKWorker.js').replace(/^\//, ''),
+      serviceWorkerParam: { scope: base + 'push/onesignal/' },           /* à part de sw.js : les deux ne se gênent pas */
+      notifyButton: { enable: false },
+      allowLocalhostAsSecureOrigin: true
+    });
+  });
+  var s = document.createElement('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.defer = true; document.head.appendChild(s);
+}
+function avecOS(fn){
+  if(!CAN) return;
+  if(window.OneSignal && window.OneSignal.User && window.OneSignal.Notifications){ try{ fn(window.OneSignal); }catch(e){} return; }
+  window.OneSignalDeferred.push(function(OS){ try{ fn(OS); }catch(e){} });
+}
+
+/* ---------- qui est sur ce téléphone ? ---------- */
+function identifier(role, id){
+  avecOS(function(OS){
+    if(id) OS.login(id);
+    OS.User.addTag('role', role);
+  });
+}
+/* NB : pas de OneSignal.logout() à la déconnexion : le téléphone reste rattaché au prof, donc les notifications
+   continuent d'arriver (application fermée, écran verrouillé) même après « تسجيل الخروج ».
+   Si une AUTRE personne se connecte sur ce téléphone, login() la substitue automatiquement. */
+
+/* ---------- état des notifications ---------- */
+function etat(cb){
+  if(IOS_INSTALL) return cb('ios');
+  if(!CAN) return cb('non');
+  var fini = false;
+  setTimeout(function(){ if(!fini){ fini = true; cb('non'); } }, 6000);      /* SDK bloqué ou hors connexion : on n'affiche rien */
+  avecOS(function(OS){
+    if(fini) return; fini = true;
+    var perm = OS.Notifications.permission, opt = OS.User.PushSubscription.optedIn;
+    cb(perm ? (opt ? 'actif' : 'coupe') : (Notification.permission === 'denied' ? 'refuse' : 'demander'));
+  });
+}
+function plusTard(){ var v = Number(lsGet('ifada_notif_later') || 0); return v && Date.now() - v < 2 * 86400000; }
+
+function ligne(tag, cls, txt){ var n = el(tag, cls); n.textContent = txt; return n; }
+function remplir(c, role){
+  etat(function(e){
+    c.innerHTML = ''; c.className = 'notifcard ' + e;
+    var ic = el('span', 'ni'), tx = el('div', 'nt2'), b = el('b'), sm = el('small'), bt = null;
+    ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>';
+    if(e === 'non' || (e === 'demander' && plusTard())){ c.style.display = 'none'; return; }
+    c.style.display = '';
+    if(e === 'demander'){
+      b.textContent = T('فعّل التنبيهات على هاتفك');
+      sm.textContent = role === 'prof' ? T('تذكير بالأجل الأقصى، نقطة منسيّة، إعلانات الإدارة — كل ذلك يصلك كإشعار') : 'تنبيهات وصول ومغادرة التلاميذ، ونهاية آجال حجز النقاط';
+      bt = ligne('button', 'nb', T('تفعيل')); bt.onclick = function(){ activer(c, role); };
+    } else if(e === 'actif'){
+      b.textContent = T('🔔 التنبيهات مفعّلة'); sm.textContent = T('تصلك حتى والتطبيق مغلق، وحتى بعد تسجيل الخروج');
+      bt = ligne('button', 'nb', T('إيقاف')); bt.onclick = function(){ avecOS(function(OS){ OS.User.PushSubscription.optOut(); }); setTimeout(function(){ remplir(c, role); }, 500); };
+    } else if(e === 'coupe'){
+      b.textContent = T('التنبيهات متوقفة'); sm.textContent = T('يمكنك تشغيلها متى شئت');
+      bt = ligne('button', 'nb', T('تشغيل')); bt.onclick = function(){ avecOS(function(OS){ OS.User.PushSubscription.optIn(); }); setTimeout(function(){ remplir(c, role); }, 500); };
+    } else if(e === 'refuse'){
+      b.textContent = T('التنبيهات محجوبة في المتصفح'); sm.textContent = T('اضغط على القفل 🔒 بجانب عنوان الصفحة ثم «الإشعارات» ثم «السماح»');
+    } else if(e === 'ios'){
+      b.textContent = T('على آيفون: ثبّت التطبيق أولاً'); sm.textContent = T('ثم افتحه من الأيقونة على الشاشة الرئيسية وفعّل التنبيهات');
+      bt = ligne('button', 'nb', T('كيف؟')); bt.onclick = function(){ if(window.instSheet) instSheet(true); };
+    }
+    tx.appendChild(b); if(sm.textContent) tx.appendChild(sm);
+    c.appendChild(ic); c.appendChild(tx); if(bt) c.appendChild(bt);
+    if(e === 'demander'){ var l = ligne('button', 'nl2', T('لاحقًا')); l.onclick = function(){ lsSet('ifada_notif_later', String(Date.now())); c.style.display = 'none'; }; c.appendChild(l); }
+  });
+}
+function activer(c, role){
+  avecOS(function(OS){
+    var p = OS.Notifications.requestPermission();
+    Promise.resolve(p).then(function(){
+      try{ if(OS.Notifications.permission) OS.User.PushSubscription.optIn(); }catch(e){}
+      setTimeout(function(){ remplir(c, role); if(OS.Notifications.permission) toast(T('✓ تم تفعيل التنبيهات 🔔')); }, 600);
+    });
+  });
+}
+function poser(ecran, role, avant){
+  var h = $(ecran); if(!h) return;
+  var vieux = h.querySelector('.notifcard'); if(vieux) vieux.parentNode.removeChild(vieux);
+  var c = el('div', 'notifcard'); c.style.display = 'none';
+  var ancre = h.querySelector(avant);
+  if(ancre) h.insertBefore(c, ancre); else h.appendChild(c);
+  remplir(c, role);
+}
+
+/* ---------- branchements ---------- */
+var _ap7 = afficherProf;
+afficherProf = function(d){ _ap7(d); try{ identifier('prof', d && d.nid); poser('prof', 'prof', '.grid'); }catch(e){} };
+var _ad7 = afficherDir;
+afficherDir = function(d){ _ad7(d); try{ identifier('dir', 'dir'); poser('dir', 'staff', '.grid'); }catch(e){} };
+var _m7 = montrer;
+montrer = function(n){ _m7(n); if(n === 'home'){ try{ identifier('adm', 'adm'); poser('home', 'staff', '.cartes'); }catch(e){} } };
+})();
+</script>
+
+<script>
+/* =====================================================================
+   V43 — le prof RESTE CONNECTÉ sur son téléphone (jusqu'à « تسجيل الخروج »)
+   et les notifications ne dépendent plus de la session de l'application.
+   • Les notifications arrivent même application fermée, même après « خروج » : le téléphone reste
+     rattaché au prof chez OneSignal (aucun logout OneSignal à la déconnexion).
+   • Seuls les profs sont mémorisés (jamais 1948 ni 6280). Par défaut : activé sur téléphone, désactivé sur ordinateur.
+   ===================================================================== */
+(function(){
+var ADD = {
+  'ابقَ متصلًا على هذا الهاتف': ['Stay signed in on this phone', 'Rester connecté(e) sur ce téléphone'],
+  'لن تحتاج إلى إدخال الرمز في كل مرة. اضغط «تسجيل الخروج» لإنهاء الجلسة': ['You won\'t need to type your code every time. Tap “Sign out” to end the session', 'Plus besoin de retaper votre code. Touchez « Déconnexion » pour terminer la session'],
+  'سيُطلب منك الرمز عند كل فتح للتطبيق': ['Your code will be asked each time you open the app', 'Votre code sera demandé à chaque ouverture'],
+  'تصلك حتى والتطبيق مغلق، وحتى بعد تسجيل الخروج': ['They arrive even when the app is closed, and even after signing out', 'Elles arrivent même application fermée, et même après la déconnexion'],
+  'مرحبًا بعودتك': ['Welcome back', 'Bon retour'],
+  '...جارٍ تسجيل الدخول': ['Signing in...', 'Connexion...']
+};
+for(var k in ADD) TR[k] = ADD[k];
+
+var CLE = 'ifada_sess', DUREE = 120 * 86400000, AUTO = false;
+function coarse(){ try{ return matchMedia('(pointer: coarse)').matches; }catch(e){ return false; } }
+function reste(){ var v = lsGet('ifada_stay'); if(v === null) return coarse(); return v === '1'; }
+function memoriser(){ if(reste() && /^\d{4}$/.test(String(CODE || ''))) lsSet(CLE, JSON.stringify({ c: CODE, t: Date.now() })); }
+function oublier(){ lsDel(CLE); }
+
+/* déconnexion volontaire : on oublie la session de l'application — SANS toucher aux notifications */
+var _sortir8 = sortir;
+sortir = function(){ oublier(); _sortir8(); };
+
+/* après chaque connexion d'un prof : mémoriser + interrupteur « ابقَ متصلًا » */
+var _ap8 = afficherProf;
+afficherProf = function(d){
+  _ap8(d);
+  try{
+    memoriser();
+    var h = $('prof'), gr = h && h.querySelector('.grid'); if(!gr) return;
+    var vieux = h.querySelector('.staycard'); if(vieux) vieux.parentNode.removeChild(vieux);
+    var c = el('div', 'staycard'), ic = el('span', 'si'), tx = el('div', 'st3'), b = el('b'), sm = el('small'), sw = el('button', 'sw');
+    ic.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    b.textContent = T('ابقَ متصلًا على هذا الهاتف'); sw.type = 'button'; sw.setAttribute('aria-label', b.textContent);
+    function maj(){ var on = reste(); sw.className = 'sw' + (on ? ' on' : ''); sm.textContent = T(on ? 'لن تحتاج إلى إدخال الرمز في كل مرة. اضغط «تسجيل الخروج» لإنهاء الجلسة' : 'سيُطلب منك الرمز عند كل فتح للتطبيق'); }
+    sw.onclick = function(){ lsSet('ifada_stay', reste() ? '0' : '1'); if(reste()) memoriser(); else oublier(); maj(); };
+    tx.appendChild(b); tx.appendChild(sm); c.appendChild(ic); c.appendChild(tx); c.appendChild(sw); maj();
+    h.insertBefore(c, gr);
+  }catch(e){}
+};
+/* (le censeur 6280 et l'administration 1948 ne sont jamais mémorisés : seule la connexion d'un prof appelle memoriser()) */
+
+/* ---------- au lancement : entrée automatique si une session est mémorisée ---------- */
+var sp = document.createElement('div'); sp.id = 'autosplash';
+sp.innerHTML = '<span class="lg"><svg viewBox="0 0 24 24" style="width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg></span><b></b><small></small><i></i>';
+document.body.appendChild(sp);
+function splash(on){ if(on){ sp.querySelector('b').textContent = 'مرحبًا بعودتك'; sp.querySelector('small').textContent = '...جارٍ تسجيل الدخول'; } sp.classList.toggle('on', !!on); }
+
+function tenter(){
+  var raw = lsGet(CLE); if(!raw || !reste()) return;
+  var s = null; try{ s = JSON.parse(raw); }catch(e){}
+  if(!s || !/^\d{4}$/.test(String(s.c)) || Date.now() - Number(s.t || 0) > DUREE){ oublier(); return; }
+  var k = KP && KP.a; if(!k) return;
+  AUTO = true; splash(true);
+  var m0 = k.msg;
+  k.msg = function(t, c){ m0(t, c); if(AUTO && /الرمز غير صحيح/.test(String(t || ''))) oublier(); };   /* code changé par l'administration : on ne réessaie plus */
+  k.saisie = s.c; k.maj(); k.occupe = true;
+  verifierEntree(s.c);
+  var t0 = Date.now(), iv = setInterval(function(){
+    var fini = $('prof').classList.contains('on') || (!k.occupe && Date.now() - t0 > 300) || Date.now() - t0 > 15000;
+    if(!fini) return;
+    clearInterval(iv); AUTO = false; k.msg = m0; splash(false);
+    if(!$('prof').classList.contains('on')){ if($('dir').classList.contains('on') || $('home').classList.contains('on')){ oublier(); sortir(); } }
+  }, 150);
+}
+tenter();
 })();
 </script>
 
