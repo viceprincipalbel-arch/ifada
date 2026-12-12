@@ -6288,7 +6288,7 @@ function remplir(c, role){
     c.innerHTML = ''; c.className = 'notifcard ' + e;
     var ic = el('span', 'ni'), tx = el('div', 'nt2'), b = el('b'), sm = el('small'), bt = null;
     ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>';
-    if(e === 'non' || (e === 'demander' && plusTard())){ c.style.display = 'none'; return; }
+    if(e === 'non' || (e === 'erreur' && !/[?&]diag=1/.test(location.search)) || (e === 'demander' && plusTard())){ c.style.display = 'none'; return; }
     c.style.display = '';
     if(e === 'demander'){
       b.textContent = T('فعّل التنبيهات على هاتفك');
@@ -6462,12 +6462,26 @@ function tenter(){
   if(!s || !/^\d{4}$/.test(String(s.c)) || Date.now() - Number(s.t || 0) > DUREE){ oublier(); return; }
   var k = KP && KP.a; if(!k) return;
   AUTO = true; splash(true);
-  var m0 = k.msg;
-  k.msg = function(t, c){ m0(t, c); if(AUTO && /الرمز غير صحيح/.test(String(t || ''))) oublier(); };   /* code changé par l'administration : on ne réessaie plus */
-  k.saisie = s.c; k.maj(); k.occupe = true;
-  verifierEntree(s.c);
+  var m0 = k.msg, echecReseau = false, essai = 0, attente = false;
+  k.msg = function(t, c){
+    m0(t, c); var x = String(t || '');
+    if(AUTO && /الرمز غير صحيح/.test(x)) oublier();            /* code changé par l'administration : on ne réessaie plus */
+    if(/تعذّر الاتصال/.test(x)) echecReseau = true;
+  };
+  function lancer(){ echecReseau = false; essai++; k.saisie = s.c; k.maj(); k.occupe = true; verifierEntree(s.c); }
+  lancer();
+  /* Au démarrage à froid du téléphone, le réseau ou Google peuvent être lents : on réessaie jusqu'à 5 fois
+     (et on attend jusqu'à ~100 s) au lieu d'abandonner à 15 s. La session mémorisée n'est JAMAIS effacée sur une simple panne réseau. */
   var t0 = Date.now(), iv = setInterval(function(){
-    var fini = $('prof').classList.contains('on') || (!k.occupe && Date.now() - t0 > 300) || Date.now() - t0 > 15000;
+    var fini = $('prof').classList.contains('on');
+    if(!fini && !k.occupe && Date.now() - t0 > 300){
+      if(echecReseau && essai < 5 && Date.now() - t0 < 90000){
+        if(!attente){ attente = true; setTimeout(function(){ attente = false; if(AUTO && !$('prof').classList.contains('on')) lancer(); }, 2000 * essai); }
+        return;
+      }
+      fini = true;
+    }
+    if(Date.now() - t0 > 100000) fini = true;
     if(!fini) return;
     clearInterval(iv); AUTO = false; k.msg = m0; splash(false);
     if(!$('prof').classList.contains('on')){ if($('dir').classList.contains('on') || $('home').classList.contains('on')){ oublier(); sortir(); } }
