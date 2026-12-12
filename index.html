@@ -2828,7 +2828,7 @@ function majAbs(r){
   if(!r.abs.length){ var v = el('p', 'bdesc'); v.textContent = T('لا يوجد غائبون مسجَّلون اليوم'); li.appendChild(v); }
   r.abs.forEach(function(n){
     var row = el('div', 'pr rouge'), a = el('span'), x = el('button', 'dl');
-    a.textContent = n; x.type = 'button'; x.textContent = T('✕ إلغاء'); x.onclick = function(){ majAbsServeur(0, n, x); };
+    a.textContent = n; x.type = 'button'; x.textContent = new Date().getHours() >= 12 ? '↩ العودة من الغياب' : T('✕ إلغاء'); x.onclick = function(){ majAbsServeur(0, n, x); };
     row.appendChild(a); row.appendChild(x); li.appendChild(row);
   });
 }
@@ -3095,7 +3095,7 @@ function dateDuJour(){ var d = new Date(); return d.getFullYear() + '-' + exPad(
 function dirAbsBloc(s, classes){
   var bx = el('div', 'abbox'), h = el('h3'), p = el('p', 'bdesc');
   h.textContent = '✍️ تسجيل الغائبين';
-  p.textContent = 'اختر القسم واليوم، ثم اضغط على اسم كل تلميذ غائب. تُحفظ الغيابات نهائيًا ولا تُمسح، وتُحتسب تلقائيًا (عدد الأيام) في كشوف النقاط من السنة الأولى إلى الخامسة.';
+  p.textContent = 'اختر القسم واليوم، ثم اضغط على اسم كل تلميذ غائب. تُحفظ الغيابات نهائيًا ولا تُمسح، وتُحتسب تلقائيًا (بالساعات) في كشوف النقاط من السنة الأولى إلى الخامسة.';
   bx.appendChild(h); bx.appendChild(p);
   var bar = el('div', 'abbar'), sel = el('select'), dt = el('input');
   var o0 = el('option'); o0.value = ''; o0.textContent = '— اختر القسم —'; sel.appendChild(o0);
@@ -3121,10 +3121,10 @@ function dirAbsDessiner(r){
   var g = $('abg'), inf = $('abinfo'); if(!g) return;
   if(!r || r.err){ g.innerHTML = ''; inf.textContent = ''; toast(dirAbsErr(r)); return; }
   ABD.D = r; g.innerHTML = '';
-  inf.textContent = 'الغائبون في هذا اليوم: ' + r.abs.length + ' من ' + r.eleves.length + ' · الرقم الصغير = أيام غياب التلميذ في ' + r.tri;
+  inf.textContent = 'الغائبون في هذا اليوم: ' + r.abs.length + ' من ' + r.eleves.length + ' · الرقم الصغير = ساعات غياب التلميذ في ' + r.tri;
   r.eleves.forEach(function(e){
     var b = el('button', 'abc' + (r.abs.indexOf(e.n) > -1 ? ' on' : '')), bx = el('span', 'ab1'), nm = el('span', 'an'), k = el('span', 'ak');
-    b.type = 'button'; nm.textContent = e.n; k.textContent = e.c ? exJours(e.c) : 'لا غياب';
+    b.type = 'button'; nm.textContent = e.n; k.textContent = e.c ? e.c + ' سا' : 'لا غياب';
     b.appendChild(bx); b.appendChild(nm); b.appendChild(k);
     b.onclick = function(){ dirAbsBasculer(e, b); };
     g.appendChild(b);
@@ -4086,7 +4086,7 @@ function kfDessinerAbs(box){
   var fi = kfFeBy(KF.A.mats.ar); if(fi < 0) fi = 0;
   var fe = NT.feuilles[fi];
   var dc = el('div', 'bloc kfdesc'), h = el('h3'), p = el('p', 'bdesc');
-  h.textContent = 'عدد الغيابات'; p.textContent = 'تُحتسب غيابات التلاميذ المسجّلة من الإدارة تلقائيًا (بعدد الأيام) وتظهر هنا مقفلة. للتلميذ الذي ليس له غياب مسجّل: اكتب عدد غياباته خلال ' + KF.A.triNom + ' (أو اتركه 0). يظهر الرقم في الكشف المطبوع.'; dc.appendChild(h); dc.appendChild(p); box.appendChild(dc);
+  h.textContent = 'عدد الغيابات'; p.textContent = 'تُحتسب غيابات التلاميذ المسجّلة من الإدارة تلقائيًا (بالساعات) وتظهر هنا مقفلة. للتلميذ الذي ليس له غياب مسجّل: اكتب عدد غياباته خلال ' + KF.A.triNom + ' (أو اتركه 0). يظهر الرقم في الكشف المطبوع.'; dc.appendChild(h); dc.appendChild(p); box.appendChild(dc);
   var st = el('div', 'kfabst'); st.id = 'kfabst'; st.textContent = ''; box.appendChild(st);
   fe.lignes.forEach(function(lg, i){
     var card = el('div', 'nc kfabrow'), num = el('span', 'num'), nm = el('span', 'kfabn'), inp = el('input', 'in kfabi');
@@ -4255,7 +4255,7 @@ function kfPage(D, e){
     y += rh;
   });
   /* --- absences + noms des professeurs --- */
-  [['عدد الغيابات', e.ab], ['أستاذ اللغة العربية', D.profAr], ['أستاذ التربية البدنية', D.profSp]].forEach(function(r, i){
+  [['ساعات الغياب', e.ab], ['أستاذ اللغة العربية', D.profAr], ['أستاذ التربية البدنية', D.profSp]].forEach(function(r, i){
     box(xMat, y, cm, 66); x.font = kfF(24, 1); var t = wrap(r[0], cm - 14); t.forEach(function(u, q){ x.fillText(u, xMat + cm / 2, y + 33 - (t.length - 1) * 15 + q * 30 + 2); });
     box(L, y, TW - cm, 66); fit(String(r[1] === undefined || r[1] === null ? '' : r[1]), TW - cm - 40, 28, 1); x.fillText(String(r[1] === undefined || r[1] === null ? '' : r[1]), L + (TW - cm) / 2, y + 35);
     y += 66;
@@ -4527,7 +4527,8 @@ function exMajVerrou(force){
     var b = els[i];
     if(!e){ b.style.display = 'none'; continue; }
     b.style.display = 'block'; b.className = 'exlim ' + e.cls; b.innerHTML = '';
-    var a = el('b'), s = el('small'); a.textContent = e.txt; s.textContent = e.sub; b.appendChild(a); b.appendChild(s);
+    var a = el('b'), s = el('small'); a.textContent = e.txt; s.textContent = e.sub;
+    if(!e.verrou && MODEUI === 'prof' && e.cls !== 'vert') s.textContent = '⚠️ آخر أجل! بعده يُقفل الحجز، وعليك طلب ملف Excel من المديرة وملؤه يدويًا. ' + e.sub; b.appendChild(a); b.appendChild(s);
   }
   document.body.classList.toggle('exlock', !!(e && e.verrou && MODEUI === 'prof'));
   if(e && e.verrou && MODEUI === 'prof'){ try{ cacherPad(); }catch(x){} }
@@ -5278,7 +5279,7 @@ function pvDessinerKS(D, e){
   var R1 = 48.4, y2 = y + R1;
   cell(XL, y, xV, y2, 'المعدل الفصلي : ' + (e.avg === null ? '' : pvF2(e.avg) + '/10'), 23, 1);
   cell(xV, y, 641, y2, 'المجموع العام : ' + pvF2(e.tot), 23, 1);
-  cell(641, y, XR, y2, 'عدد الغيابات ' + (e.ab ? exJours(e.ab) : '0 سا'), 23, 0, 'r');
+  cell(641, y, XR, y2, 'عدد الغيابات ' + (e.ab || 0) + ' سا', 23, 0, 'r');
   y = y2; y2 = y + 48.5;
   cell(XL, y, xV, y2, 'المعدل السنوي : /', 23, 1);
   cell(xV, y, XR, y2, 'ملاحظات عامة', 23, 1);
