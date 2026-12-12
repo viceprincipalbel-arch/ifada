@@ -4560,13 +4560,14 @@ function exProfInit(){
   exProfRendre();
   appel({ action: 'ex_prof', code: CODE }).then(function(r){
     if(!r || r.err) return;
-    EX.lim = r.lim; EX.off = r.lim.now - Date.now(); EX.ann = r.ann || []; EX.anniv = r.anniv || [];
+    EX.lim = r.lim; EX.off = r.lim.now - Date.now(); EX.ann = r.ann || []; EX.anniv = r.anniv || []; EX.badges = r.badges;
     exProfRendre(); exDemarrerTick();
   }, function(){});
 }
 function exProfRendre(){
   var box = $('exbox'); if(!box) return; box.innerHTML = '';
   var lm = el('div', 'exlim'); lm.style.display = 'none'; box.appendChild(lm);
+  exBadges(box);
   if(EX.anniv && EX.anniv.length){
     var AV = EX.anniv, un = AV.length === 1, an = el('div', 'exanniv'), t = el('b');
     t.textContent = '🎂 ' + (un ? (AV[0].f ? 'اليوم عيد ميلاد التلميذة: ' : 'اليوم عيد ميلاد التلميذ: ') : 'اليوم عيد ميلاد التلاميذ: ');
@@ -4582,6 +4583,28 @@ function exProfRendre(){
     lus.slice(0, 5).forEach(function(a){ dt.appendChild(exCarteAnn(a, true)); }); box.appendChild(dt);
   }
   exMajVerrou();
+}
+function exBadges(box){
+  var B = EX.badges; if(!B) return;
+  var z = el('div'), N = ['الأول', 'الثاني', 'الثالث'];
+  z.style.cssText = 'display:flex;gap:8px;margin:10px 0;text-align:center';
+  [1,2,3].forEach(function(i){
+    var b = B.liste.filter(function(x){ return x.tri === i; })[0], c = el('div'), m = el('div'), t = el('small');
+    var r = b ? b.rang : 0;
+    c.style.cssText = 'flex:1;padding:8px;border-radius:14px;' + (b ? 'border:2px solid #d4a017;background:#fff4c2;color:#5a4300' : 'border:2px dashed #999;opacity:.5');
+    m.style.fontSize = '34px'; m.textContent = !b ? '🔒' : (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '🏅');
+    t.textContent = 'الفصل ' + N[i-1] + (b ? (r === 1 ? ' · السبّاق' : r <= 3 ? ' · من الأوائل' : ' · في الموعد') : '');
+    c.appendChild(m); c.appendChild(t); z.appendChild(c);
+  });
+  box.appendChild(z);
+  var a = B.liste.filter(function(x){ return x.tri === B.tri; })[0], cle = 'bdg_' + CODE.length + '_' + B.tri + '_' + (a ? a.premier : ''), vu = 0;
+  try{ vu = localStorage.getItem(cle); }catch(e){}
+  if(!a || vu) return;
+  var msg = el('div', 'exann'), p = el('p'), ok = el('button');
+  p.textContent = a.rang === 1 ? '🎉 ممتاز! كنت أول من أنهى الحجز. شكرًا جزيلًا — كلمة من الناظر' : '👏 برافو! أنهيت الحجز قبل الأجل. أول من أنهى: ' + a.premier + '. شكرًا لك';
+  ok.type = 'button'; ok.textContent = '✓ قرأت';
+  ok.onclick = function(){ try{ localStorage.setItem(cle, '1'); }catch(e){} msg.remove(); };
+  msg.appendChild(p); msg.appendChild(ok); box.appendChild(msg);
 }
 function exDateAnn(ts){ var d = new Date(ts); return exPad(d.getDate()) + '/' + exPad(d.getMonth() + 1) + '/' + d.getFullYear(); }
 function exCarteAnn(a, lu){
