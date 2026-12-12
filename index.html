@@ -3072,7 +3072,7 @@ function chargerAbsDir(){
     s.innerHTML = '';
     var bk = el('button', 'retour'); bk.type = 'button'; bk.innerHTML = '<svg><use href="#i-back"/></svg> رجوع'; bk.onclick = function(){ montrer('dir'); majEtat(); }; s.appendChild(bk);
     var t = el('h2'); t.style.margin = '6px 0 14px'; t.textContent = '🤒 الغيابات'; s.appendChild(t);
-    dirAbsBloc(s, r.cls.map(function(c){ return c.c; }));
+    dirAbsBloc(s, ['تحضيري 1','تحضيري 2','المكيف'].concat(r.cls.map(function(c){ return c.c; })));
     var st = el('div', 'statabs'), l1 = el('span'), b1 = el('b'), l2 = el('span');
     l1.textContent = 'نسبة الغياب في المدرسة خلال الشهر الحالي'; b1.textContent = r.pct + '%';
     l2.textContent = 'غائبون اليوم: ' + r.tot + ' تلميذ · ' + r.jours + ' يوم دراسي';
@@ -4585,23 +4585,23 @@ function exProfRendre(){
   exMajVerrou();
 }
 function exBadges(box){
-  var B = EX.badges; if(!B) return;
-  var z = el('div'), N = ['الأول', 'الثاني', 'الثالث'];
-  z.style.cssText = 'display:flex;gap:8px;margin:10px 0;text-align:center';
+  var B = EX.badges, g = document.querySelector('#prof .greet'); if(!B || !g) return;
+  var old = g.querySelector('.bdgz'); if(old) old.remove();
+  var z = el('div', 'bdgz'), N = ['ف1', 'ف2', 'ف3'];
+  z.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:10px';
   [1,2,3].forEach(function(i){
-    var b = B.liste.filter(function(x){ return x.tri === i; })[0], c = el('div'), m = el('div'), t = el('small');
-    var r = b ? b.rang : 0;
-    c.style.cssText = 'flex:1;padding:8px;border-radius:14px;' + (b ? 'border:2px solid #d4a017;background:#fff4c2;color:#5a4300' : 'border:2px dashed #999;opacity:.5');
-    m.style.fontSize = '34px'; m.textContent = !b ? '🔒' : (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '🏅');
-    t.textContent = 'الفصل ' + N[i-1] + (b ? (r === 1 ? ' · السبّاق' : r <= 3 ? ' · من الأوائل' : ' · في الموعد') : '');
-    c.appendChild(m); c.appendChild(t); z.appendChild(c);
+    var b = B.liste.filter(function(x){ return x.tri === i; })[0], c = el('span');
+    c.style.cssText = 'padding:3px 10px;border-radius:99px;font-size:13px;color:#fff;border:1px ' + (!b ? 'dashed rgba(255,255,255,.35);opacity:.55' : b.un ? 'solid #ffd54a;background:rgba(255,200,40,.3)' : 'solid rgba(255,255,255,.5);background:rgba(255,255,255,.14)');
+    c.textContent = (!b ? '🔒 ' : b.un ? '🏆 ' : '🏅 ') + N[i-1];
+    c.title = !b ? '' : b.un ? 'السبّاق' : 'في الموعد';
+    z.appendChild(c);
   });
-  box.appendChild(z);
-  var a = B.liste.filter(function(x){ return x.tri === B.tri; })[0], cle = 'bdg_' + CODE.length + '_' + B.tri + '_' + (a ? a.premier : ''), vu = 0;
+  g.appendChild(z);
+  var a = B.liste.filter(function(x){ return x.tri === B.tri; })[0], cle = 'bdg_' + CODE + '_' + B.tri, vu = 0;
   try{ vu = localStorage.getItem(cle); }catch(e){}
   if(!a || vu) return;
   var msg = el('div', 'exann'), p = el('p'), ok = el('button');
-  p.textContent = a.rang === 1 ? '🎉 ممتاز! كنت أول من أنهى الحجز. شكرًا جزيلًا — كلمة من الناظر' : '👏 برافو! أنهيت الحجز قبل الأجل. أول من أنهى: ' + a.premier + '. شكرًا لك';
+  p.textContent = (a.un ? '🏆 ممتاز! كنت السبّاق في إنهاء الحجز.' : '👏 برافو! أنهيت الحجز قبل الأجل.') + ' شكرًا جزيلًا — كلمة من الناظر';
   ok.type = 'button'; ok.textContent = '✓ قرأت';
   ok.onclick = function(){ try{ localStorage.setItem(cle, '1'); }catch(e){} msg.remove(); };
   msg.appendChild(p); msg.appendChild(ok); box.appendChild(msg);
@@ -5916,6 +5916,7 @@ afficherProf = function(d){
   _ap3(d);
   var g = document.querySelector('#prof .greet'); if(!g || g.querySelector('.gmot') || d.s === 'nofile') return;
   var p = Number(d.p) || 0, t = p >= 100 ? 'ما شاء الله! أنهيت كل شيء 🎉' : (p >= 80 ? 'أوشكت على الانتهاء، بقي القليل! 🚀' : (p >= 50 ? 'تجاوزت النصف، أحسنت! 🌟' : (p > 0 ? 'بداية موفقة، واصل 👏' : 'ابدأ الآن، خطوة واحدة تكفي 💪')));
+  if(p >= 100) return;
   var m = el('div', 'gmot'); m.textContent = T(t); g.appendChild(m);
 };
 var PREVP = null;
