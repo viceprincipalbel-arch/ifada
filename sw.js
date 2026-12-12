@@ -1,8 +1,10 @@
-var CACHE = 'ifada-v15';
+var CACHE = 'ifada-v16';
 var FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FICHIERS); }));
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return Promise.all(FICHIERS.map(function(f){ return c.add(f).catch(function(){}); }));   /* un fichier manquant n'empêche plus l'installation */
+  }));
   self.skipWaiting();
 });
 
@@ -10,24 +12,21 @@ self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(ks){
       return Promise.all(ks.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
-    })
+    }).then(function(){ return self.clients.claim(); })
   );
-  self.clients.claim();
 });
 
-/* Réseau d'abord, en demandant TOUJOURS une revalidation au serveur (cache: 'no-cache') :
-   sans cela, GitHub Pages renvoie l'ancienne page pendant ~10 minutes après une mise à jour.
-   Le cache de l'application ne sert que de secours quand il n'y a pas de réseau.
-   Les appels vers Google (liste des élèves, impression) ne sont jamais mis en cache. */
+/* Réseau d'abord (revalidation forcée), cache en secours hors ligne.
+   Jamais d'interception : autres sites (Google, OneSignal…) ni dossier push/onesignal/ (worker OneSignal). */
 self.addEventListener('fetch', function(e){
   var req = e.request;
   if(req.method !== 'GET') return;
   var url = new URL(req.url);
   if(url.origin !== self.location.origin) return;
+  if(url.pathname.indexOf('/push/onesignal/') > -1) return;
   e.respondWith(
     fetch(req, { cache: 'no-cache' }).then(function(r){
-      var copie = r.clone();
-      caches.open(CACHE).then(function(c){ c.put(req, copie); });
+      if(r && r.ok){ var copie = r.clone(); caches.open(CACHE).then(function(c){ c.put(req, copie); }).catch(function(){}); }
       return r;
     }).catch(function(){
       return caches.match(req).then(function(m){ return m || caches.match('./'); });
