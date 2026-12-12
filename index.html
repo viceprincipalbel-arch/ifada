@@ -944,6 +944,10 @@ body.padon #main{padding-bottom:52vh}
 #autosplash i{display:block;width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#fde68a;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 [data-theme="dark"] .staycard{border-color:var(--line)}
+.notifcard.erreur{background:linear-gradient(135deg,var(--bad-l),var(--surf));border-color:#fca5a5}
+.notifcard.erreur .ni{background:linear-gradient(145deg,#f87171,#b91c1c);box-shadow:0 8px 16px -8px #b91c1c}
+.diagpre{direction:rtl;text-align:right;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12.5px;line-height:1.9;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;max-height:48vh;overflow:auto;margin:6px 0 12px}
+[data-theme="dark"] .notifcard.erreur{border-color:#5b1e25}
 </style>
 </head>
 <body>
@@ -6136,10 +6140,10 @@ dessinerFeuille = function(){
 
 <script>
 /* =====================================================================
-   V43 — NOTIFICATIONS SUR LE TÉLÉPHONE (OneSignal)
-   Avant : la page n'inscrivait AUCUN téléphone chez OneSignal, donc personne ne pouvait recevoir de notification.
-   Maintenant : (1) la page charge OneSignal, (2) chaque prof est identifié par un identifiant calculé par le serveur
-   (jamais son code secret), (3) une carte propose d'activer les notifications d'un clic.
+   V43 — NOTIFICATIONS SUR LE TÉLÉPHONE (OneSignal)  — version « auto-diagnostic »
+   • la page calcule elle-même l'identifiant du prof (si le serveur n'envoie pas `nid`)
+   • l'identifiant est ré-appliqué dès que l'abonnement change
+   • bouton « 🔧 تشخيص » : montre exactement où ça bloque (SDK, autorisation, fichier worker, identifiant…)
    ===================================================================== */
 (function(){
 var APP_ID = '30f05208-9f7c-4996-b439-3e55c97c7b4b';
@@ -6148,13 +6152,17 @@ var IOS = /iphone|ipad|ipod/i.test(UA) || (navigator.platform === 'MacIntel' && 
 var STAND = false; try{ STAND = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }catch(e){}
 var SECURE = (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
 var CAN = !HAS_GAS && SECURE && ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window);
-var IOS_INSTALL = !HAS_GAS && IOS && !STAND;           /* iPhone : les notifications n'existent que dans l'application installée */
+var IOS_INSTALL = !HAS_GAS && IOS && !STAND;
+var BASE = location.pathname.replace(/[^\/]*$/, '');                       /* ex. « /ifada/ » */
+var SW_PATH = (BASE + 'push/onesignal/OneSignalSDKWorker.js'), SW_SCOPE = BASE + 'push/onesignal/';
+var ERR_INIT = '', INIT_OK = false, IDENT = null;
 
 var ADD = {
   'فعّل التنبيهات على هاتفك': ['Turn on notifications on your phone', 'Activez les notifications sur votre téléphone'],
   'تذكير بالأجل الأقصى، نقطة منسيّة، إعلانات الإدارة — كل ذلك يصلك كإشعار': ['Deadline reminders, forgotten marks, messages from the administration — all as a notification', 'Rappels du délai, note oubliée, messages de l\'administration — le tout en notification'],
   'تفعيل': ['Turn on', 'Activer'], 'لاحقًا': ['Later', 'Plus tard'], 'إيقاف': ['Turn off', 'Désactiver'], 'تشغيل': ['Turn on', 'Activer'],
   '🔔 التنبيهات مفعّلة': ['🔔 Notifications are on', '🔔 Notifications activées'],
+  'تصلك حتى والتطبيق مغلق، وحتى بعد تسجيل الخروج': ['They arrive even when the app is closed, and even after signing out', 'Elles arrivent même application fermée, et même après la déconnexion'],
   'التنبيهات متوقفة': ['Notifications are off', 'Notifications désactivées'],
   'يمكنك تشغيلها متى شئت': ['You can turn them back on any time', 'Vous pouvez les réactiver à tout moment'],
   'التنبيهات محجوبة في المتصفح': ['Notifications are blocked in the browser', 'Les notifications sont bloquées dans le navigateur'],
@@ -6162,24 +6170,64 @@ var ADD = {
   'على آيفون: ثبّت التطبيق أولاً': ['On iPhone: install the app first', 'Sur iPhone : installez d\'abord l\'application'],
   'ثم افتحه من الأيقونة على الشاشة الرئيسية وفعّل التنبيهات': ['Then open it from the home-screen icon and turn on notifications', 'Puis ouvrez-la depuis l\'icône de l\'écran d\'accueil et activez les notifications'],
   'كيف؟': ['How?', 'Comment ?'],
-  '✓ تم تفعيل التنبيهات 🔔': ['✓ Notifications turned on 🔔', '✓ Notifications activées 🔔']
+  '✓ تم تفعيل التنبيهات 🔔': ['✓ Notifications turned on 🔔', '✓ Notifications activées 🔔'],
+  'تعذّر تشغيل التنبيهات': ['Notifications could not start', 'Les notifications n\'ont pas pu démarrer'],
+  '🔧 تشخيص': ['🔧 Diagnostic', '🔧 Diagnostic']
 };
 for(var k in ADD) TR[k] = ADD[k];
 
-/* ---------- chargement de OneSignal (seulement sur la page hébergée en HTTPS, pas dans Apps Script) ---------- */
+/* ---------- identifiant du prof : le même calcul que le serveur (MD5 du nom normalisé) ---------- */
+function md5hex(str){
+  var b; try{ b = Array.prototype.slice.call(new TextEncoder().encode(str)); }catch(e){ b = []; var u = unescape(encodeURIComponent(str)); for(var i = 0; i < u.length; i++) b.push(u.charCodeAt(i)); }
+  function rl(x, n){ return (x << n) | (x >>> (32 - n)); }
+  var S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  var K = []; for(var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+  var len = b.length, a0 = 0x67452301 | 0, b0 = 0xefcdab89 | 0, c0 = 0x98badcfe | 0, d0 = 0x10325476 | 0;
+  b.push(0x80); while(b.length % 64 !== 56) b.push(0);
+  var bits = len * 8; for(i = 0; i < 8; i++) b.push(i < 4 ? (bits >>> (8 * i)) & 255 : 0);
+  for(var o = 0; o < b.length; o += 64){
+    var M = []; for(i = 0; i < 16; i++) M[i] = b[o + 4*i] | (b[o + 4*i + 1] << 8) | (b[o + 4*i + 2] << 16) | (b[o + 4*i + 3] << 24);
+    var A = a0, B = b0, C = c0, D = d0;
+    for(i = 0; i < 64; i++){
+      var F, g;
+      if(i < 16){ F = (B & C) | (~B & D); g = i; } else if(i < 32){ F = (D & B) | (~D & C); g = (5*i + 1) % 16; }
+      else if(i < 48){ F = B ^ C ^ D; g = (3*i + 5) % 16; } else { F = C ^ (B | ~D); g = (7*i) % 16; }
+      F = (F + A + K[i] + M[g]) | 0; A = D; D = C; C = B; B = (B + rl(F, S[i])) | 0;
+    }
+    a0 = (a0 + A) | 0; b0 = (b0 + B) | 0; c0 = (c0 + C) | 0; d0 = (d0 + D) | 0;
+  }
+  var h = ''; [a0, b0, c0, d0].forEach(function(w){ for(var j = 0; j < 4; j++) h += ('0' + ((w >>> (8 * j)) & 255).toString(16)).slice(-2); });
+  return h;
+}
+function knClient(s){
+  s = String(s === null || s === undefined ? '' : s).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  return s.replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, ' ').replace(/^\s+|\s+$/g, '');
+}
+function idProf(d){ return (d && d.nid) ? d.nid : ((d && d.nom) ? ('p' + md5hex(knClient(d.nom)).substr(0, 20)) : null); }
+window.__notifIdProf = idProf; window.__md5hex = md5hex;
+
+/* ---------- chargement de OneSignal (page hébergée en HTTPS, pas dans Apps Script) ---------- */
 if(CAN){
   window.OneSignalDeferred = window.OneSignalDeferred || [];
-  var base = location.pathname.replace(/[^\/]*$/, '');                  /* ex. « /monsite/ » */
   window.OneSignalDeferred.push(function(OS){
-    return OS.init({
-      appId: APP_ID,
-      serviceWorkerPath: (base + 'push/onesignal/OneSignalSDKWorker.js').replace(/^\//, ''),
-      serviceWorkerParam: { scope: base + 'push/onesignal/' },           /* à part de sw.js : les deux ne se gênent pas */
-      notifyButton: { enable: false },
-      allowLocalhostAsSecureOrigin: true
-    });
+    return Promise.resolve().then(function(){
+      return OS.init({
+        appId: APP_ID,
+        serviceWorkerPath: SW_PATH.replace(/^\//, ''),
+        serviceWorkerParam: { scope: SW_SCOPE },                         /* à part de sw.js : les deux ne se gênent pas */
+        notifyButton: { enable: false },
+        allowLocalhostAsSecureOrigin: true
+      });
+    }).then(function(){
+      INIT_OK = true;
+      try{ OS.User.PushSubscription.addEventListener('change', function(){ appliquer(OS); majCartes(); }); }catch(e){}
+      try{ OS.Notifications.addEventListener('permissionChange', function(){ majCartes(); }); }catch(e){}
+      appliquer(OS); majCartes();
+    }, function(e){ ERR_INIT = String(e && e.message ? e.message : e); try{ console.error('OneSignal init', e); }catch(_){} majCartes(); });
   });
-  var s = document.createElement('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.defer = true; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.defer = true;
+  s.onerror = function(){ ERR_INIT = 'تعذّر تحميل OneSignalSDK.page.js (الإنترنت أو حاجب إعلانات)'; majCartes(); };
+  document.head.appendChild(s);
 }
 function avecOS(fn){
   if(!CAN) return;
@@ -6187,23 +6235,21 @@ function avecOS(fn){
   window.OneSignalDeferred.push(function(OS){ try{ fn(OS); }catch(e){} });
 }
 
-/* ---------- qui est sur ce téléphone ? ---------- */
-function identifier(role, id){
-  avecOS(function(OS){
-    if(id) OS.login(id);
-    OS.User.addTag('role', role);
-  });
+/* ---------- qui est sur ce téléphone ? (ré-appliqué à chaque changement d'abonnement) ---------- */
+function appliquer(OS){
+  if(!IDENT) return;
+  try{ if(IDENT.id && OS.User.externalId !== IDENT.id) OS.login(IDENT.id); }catch(e){}
+  try{ OS.User.addTag('role', IDENT.role); }catch(e){}
 }
-/* NB : pas de OneSignal.logout() à la déconnexion : le téléphone reste rattaché au prof, donc les notifications
-   continuent d'arriver (application fermée, écran verrouillé) même après « تسجيل الخروج ».
-   Si une AUTRE personne se connecte sur ce téléphone, login() la substitue automatiquement. */
+function identifier(role, id){ IDENT = { role: role, id: id }; avecOS(appliquer); }
 
 /* ---------- état des notifications ---------- */
 function etat(cb){
   if(IOS_INSTALL) return cb('ios');
   if(!CAN) return cb('non');
+  if(ERR_INIT) return cb('erreur');
   var fini = false;
-  setTimeout(function(){ if(!fini){ fini = true; cb('non'); } }, 6000);      /* SDK bloqué ou hors connexion : on n'affiche rien */
+  setTimeout(function(){ if(!fini){ fini = true; cb('erreur'); } }, 7000);      /* le SDK ne répond pas : on le montre au lieu de se taire */
   avecOS(function(OS){
     if(fini) return; fini = true;
     var perm = OS.Notifications.permission, opt = OS.User.PushSubscription.optedIn;
@@ -6211,8 +6257,8 @@ function etat(cb){
   });
 }
 function plusTard(){ var v = Number(lsGet('ifada_notif_later') || 0); return v && Date.now() - v < 2 * 86400000; }
-
 function ligne(tag, cls, txt){ var n = el(tag, cls); n.textContent = txt; return n; }
+
 function remplir(c, role){
   etat(function(e){
     c.innerHTML = ''; c.className = 'notifcard ' + e;
@@ -6229,39 +6275,97 @@ function remplir(c, role){
       bt = ligne('button', 'nb', T('إيقاف')); bt.onclick = function(){ avecOS(function(OS){ OS.User.PushSubscription.optOut(); }); setTimeout(function(){ remplir(c, role); }, 500); };
     } else if(e === 'coupe'){
       b.textContent = T('التنبيهات متوقفة'); sm.textContent = T('يمكنك تشغيلها متى شئت');
-      bt = ligne('button', 'nb', T('تشغيل')); bt.onclick = function(){ avecOS(function(OS){ OS.User.PushSubscription.optIn(); }); setTimeout(function(){ remplir(c, role); }, 500); };
+      bt = ligne('button', 'nb', T('تشغيل')); bt.onclick = function(){ avecOS(function(OS){ OS.User.PushSubscription.optIn(); appliquer(OS); }); setTimeout(function(){ remplir(c, role); }, 500); };
     } else if(e === 'refuse'){
       b.textContent = T('التنبيهات محجوبة في المتصفح'); sm.textContent = T('اضغط على القفل 🔒 بجانب عنوان الصفحة ثم «الإشعارات» ثم «السماح»');
     } else if(e === 'ios'){
       b.textContent = T('على آيفون: ثبّت التطبيق أولاً'); sm.textContent = T('ثم افتحه من الأيقونة على الشاشة الرئيسية وفعّل التنبيهات');
       bt = ligne('button', 'nb', T('كيف؟')); bt.onclick = function(){ if(window.instSheet) instSheet(true); };
+    } else if(e === 'erreur'){
+      b.textContent = T('تعذّر تشغيل التنبيهات'); sm.textContent = ERR_INIT ? ERR_INIT.substr(0, 140) : 'OneSignal لا يستجيب';
+      bt = ligne('button', 'nb', T('🔧 تشخيص')); bt.onclick = function(){ diagnostic(); };
     }
     tx.appendChild(b); if(sm.textContent) tx.appendChild(sm);
     c.appendChild(ic); c.appendChild(tx); if(bt) c.appendChild(bt);
     if(e === 'demander'){ var l = ligne('button', 'nl2', T('لاحقًا')); l.onclick = function(){ lsSet('ifada_notif_later', String(Date.now())); c.style.display = 'none'; }; c.appendChild(l); }
+    if(e !== 'erreur' && e !== 'ios'){ var d = ligne('button', 'nl2', '🔧'); d.title = 'تشخيص'; d.setAttribute('aria-label', 'تشخيص'); d.onclick = function(){ diagnostic(); }; c.appendChild(d); }
   });
 }
+function majCartes(){ var l = document.querySelectorAll('.notifcard'); for(var i = 0; i < l.length; i++) remplir(l[i], l[i].getAttribute('data-role') || 'prof'); }
 function activer(c, role){
   avecOS(function(OS){
     var p = OS.Notifications.requestPermission();
     Promise.resolve(p).then(function(){
       try{ if(OS.Notifications.permission) OS.User.PushSubscription.optIn(); }catch(e){}
-      setTimeout(function(){ remplir(c, role); if(OS.Notifications.permission) toast(T('✓ تم تفعيل التنبيهات 🔔')); }, 600);
+      appliquer(OS);
+      setTimeout(function(){ remplir(c, role); if(OS.Notifications.permission) toast(T('✓ تم تفعيل التنبيهات 🔔')); }, 700);
     });
   });
 }
 function poser(ecran, role, avant){
   var h = $(ecran); if(!h) return;
   var vieux = h.querySelector('.notifcard'); if(vieux) vieux.parentNode.removeChild(vieux);
-  var c = el('div', 'notifcard'); c.style.display = 'none';
+  var c = el('div', 'notifcard'); c.style.display = 'none'; c.setAttribute('data-role', role);
   var ancre = h.querySelector(avant);
   if(ancre) h.insertBefore(c, ancre); else h.appendChild(c);
   remplir(c, role);
 }
 
+/* ---------- écran de diagnostic ---------- */
+function diagnostic(){
+  var L = [];
+  function add(k, v, bon){ L.push({ k: k, v: String(v), b: bon }); }
+  add('العنوان', location.origin + location.pathname);
+  add('الجهاز', (IOS ? 'iPhone/iPad' : (/android/i.test(UA) ? 'Android' : 'حاسوب')) + (STAND ? ' · تطبيق مثبّت' : ' · متصفح'));
+  add('HTTPS', SECURE ? 'نعم' : 'لا', SECURE);
+  add('الدعم', 'serviceWorker=' + ('serviceWorker' in navigator) + ' · Notification=' + ('Notification' in window) + ' · PushManager=' + ('PushManager' in window), CAN);
+  add('إذن المتصفح', ('Notification' in window) ? Notification.permission : '—', ('Notification' in window) && Notification.permission === 'granted');
+  add('تحميل OneSignal', (window.OneSignal && window.OneSignal.User) ? 'تم' : 'لم يُحمَّل', !!(window.OneSignal && window.OneSignal.User));
+  add('تهيئة OneSignal', ERR_INIT ? ('خطأ: ' + ERR_INIT) : (INIT_OK ? 'نجحت' : 'لم تكتمل'), INIT_OK && !ERR_INIT);
+  add('معرّف الأستاذ المحسوب', IDENT ? (IDENT.role + ' · ' + IDENT.id) : 'لا يوجد (لم يسجّل الدخول)', !!(IDENT && IDENT.id));
+  var fin = function(){
+    var lignes = L.map(function(x){ return (x.b === true ? '✅ ' : (x.b === false ? '❌ ' : '• ')) + x.k + ' : ' + x.v; });
+    ouvrirDiag(lignes);
+  };
+  var taches = 2, fait = function(){ if(--taches === 0) fin(); };
+  try{
+    fetch(SW_PATH, { cache: 'no-store' }).then(function(r){ add('ملف العامل ' + SW_PATH, 'HTTP ' + r.status, r.ok); fait(); }, function(){ add('ملف العامل ' + SW_PATH, 'غير قابل للوصول', false); fait(); });
+  }catch(e){ add('ملف العامل', '؟', false); fait(); }
+  try{
+    navigator.serviceWorker.getRegistrations().then(function(rs){
+      add('عمّال الخدمة المسجّلون', rs.length ? rs.map(function(r){ return (r.scope || '').replace(location.origin, '') + ' (' + (r.active ? 'active' : (r.installing ? 'installing' : (r.waiting ? 'waiting' : '?'))) + ')'; }).join(' | ') : 'لا شيء', rs.some(function(r){ return (r.scope || '').indexOf('push/onesignal') > -1; }));
+      return null;
+    }).then(function(){
+      avecOS(function(OS){
+        var u = OS.User, ps = u.PushSubscription;
+        add('الإذن عند OneSignal', OS.Notifications.permission, !!OS.Notifications.permission);
+        add('الاشتراك مفعّل', ps.optedIn, !!ps.optedIn);
+        add('معرّف الاشتراك', ps.id || 'لا يوجد', !!ps.id);
+        add('معرّف المستخدم الخارجي', u.externalId || 'لا يوجد', !!u.externalId && IDENT && u.externalId === IDENT.id);
+        add('OneSignal ID', u.onesignalId || 'لا يوجد', !!u.onesignalId);
+        fait();
+      });
+      setTimeout(function(){ if(taches > 0) { add('OneSignal', 'لا يردّ', false); taches = 1; fait(); } }, 3500);
+    }, function(){ fait(); });
+  }catch(e){ fait(); }
+}
+function ouvrirDiag(lignes){
+  var w = $('notifdiag'); if(w) w.parentNode.removeChild(w);
+  w = el('div', 'sheetwrap on'); w.id = 'notifdiag'; w.onclick = function(e){ if(e.target === w) w.parentNode.removeChild(w); };
+  var sh = el('div', 'sheet'), h = el('div', 'sh-h'), t = el('div'), pre = el('pre', 'diagpre');
+  t.innerHTML = '<b>تشخيص التنبيهات</b><small>أرسل صورة لهذه الشاشة أو انسخ التقرير</small>';
+  h.appendChild(el('span', 'ii')); h.firstChild.innerHTML = '<svg><use href="#i-info"/></svg>'; h.appendChild(t);
+  pre.textContent = lignes.join('\n');
+  var cp = el('button', 'go'); cp.type = 'button'; cp.textContent = 'نسخ التقرير';
+  cp.onclick = function(){ try{ navigator.clipboard.writeText(pre.textContent).then(function(){ toast('✓ تم النسخ'); }); }catch(e){ var r = document.createRange(); r.selectNodeContents(pre); var s2 = getSelection(); s2.removeAllRanges(); s2.addRange(r); } };
+  var cl = el('button', 'lien'); cl.type = 'button'; cl.textContent = 'إغلاق'; cl.style.marginTop = '8px'; cl.onclick = function(){ w.parentNode.removeChild(w); };
+  sh.appendChild(el('div', 'sgrip')); sh.appendChild(h); sh.appendChild(pre); sh.appendChild(cp); sh.appendChild(cl); w.appendChild(sh); document.body.appendChild(w);
+}
+window.__notifDiag = diagnostic;
+
 /* ---------- branchements ---------- */
 var _ap7 = afficherProf;
-afficherProf = function(d){ _ap7(d); try{ identifier('prof', d && d.nid); poser('prof', 'prof', '.grid'); }catch(e){} };
+afficherProf = function(d){ _ap7(d); try{ identifier('prof', idProf(d)); poser('prof', 'prof', '.grid'); }catch(e){} };
 var _ad7 = afficherDir;
 afficherDir = function(d){ _ad7(d); try{ identifier('dir', 'dir'); poser('dir', 'staff', '.grid'); }catch(e){} };
 var _m7 = montrer;
