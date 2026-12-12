@@ -1,4 +1,4 @@
-var CACHE = 'ifada-v18';
+var CACHE = 'ifada-v19';
 var FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function(e){
