@@ -6226,9 +6226,32 @@ if(CAN){
       appliquer(OS); majCartes();
     }, function(e){ ERR_INIT = String(e && e.message ? e.message : e); try{ console.error('OneSignal init', e); }catch(_){} majCartes(); });
   });
-  var s = document.createElement('script'); s.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; s.defer = true;
-  s.onerror = function(){ ERR_INIT = 'تعذّر تحميل OneSignalSDK.page.js (الإنترنت أو حاجب إعلانات)'; majCartes(); };
-  document.head.appendChild(s);
+  /* Chargement du SDK avec 3 essais (adresse normale, puis avec un paramètre anti-cache, puis encore une fois).
+     En cas d'échec définitif, on dit POURQUOI (service worker de l'application, bloqueur, ou réseau). */
+  var SDK_URL = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+  var SDK_ESSAI = 0;
+  var chargerSDK = function(){
+    var s = document.createElement('script');
+    s.src = SDK_ESSAI === 0 ? SDK_URL : (SDK_URL + '?r=' + Date.now());
+    s.async = true;
+    s.onload = function(){ ERR_INIT = ''; majCartes(); };
+    s.onerror = function(){
+      try{ s.parentNode && s.parentNode.removeChild(s); }catch(_){}
+      if(++SDK_ESSAI < 3){ setTimeout(chargerSDK, 1500 * SDK_ESSAI); return; }
+      var cause = 'تعذّر تحميل OneSignalSDK.page.js';
+      var sonde;
+      try{ sonde = fetch(SDK_URL, { mode: 'no-cors', cache: 'no-store' }); }catch(_){ sonde = Promise.reject(); }
+      sonde.then(function(){
+        cause += (navigator.serviceWorker && navigator.serviceWorker.controller)
+          ? ' (الشبكة سليمة: غالبًا عامل الخدمة sw.js يعترض الطلب — حدّث sw.js)'
+          : ' (الشبكة سليمة: غالبًا حاجب إعلانات/إضافة في المتصفح يحجب cdn.onesignal.com)';
+      }, function(){
+        cause += ' (لا اتصال بـ cdn.onesignal.com: الإنترنت أو حاجب إعلانات/جدار حماية)';
+      }).then(function(){ ERR_INIT = cause; majCartes(); });
+    };
+    document.head.appendChild(s);
+  };
+  chargerSDK();
 }
 function avecOS(fn){
   if(!CAN) return;
@@ -6324,8 +6347,9 @@ function diagnostic(){
   add('الجهاز', (IOS ? 'iPhone/iPad' : (/android/i.test(UA) ? 'Android' : 'حاسوب')) + (STAND ? ' · تطبيق مثبّت' : ' · متصفح'));
   add('HTTPS', SECURE ? 'نعم' : 'لا', SECURE);
   add('الدعم', 'serviceWorker=' + ('serviceWorker' in navigator) + ' · Notification=' + ('Notification' in window) + ' · PushManager=' + ('PushManager' in window), CAN);
-  add('إذن المتصفح', ('Notification' in window) ? Notification.permission : '—', ('Notification' in window) && Notification.permission === 'granted');
+  add('إذن المتصفح', ('Notification' in window) ? Notification.permission : '—', ('Notification' in window) ? (Notification.permission === 'granted' ? true : (Notification.permission === 'denied' ? false : null)) : false);
   add('تحميل OneSignal', (window.OneSignal && window.OneSignal.User) ? 'تم' : 'لم يُحمَّل', !!(window.OneSignal && window.OneSignal.User));
+  add('عامل الخدمة يتحكم بالصفحة', (navigator.serviceWorker && navigator.serviceWorker.controller) ? 'نعم (' + navigator.serviceWorker.controller.scriptURL.replace(location.origin, '') + ')' : 'لا', null);
   add('تهيئة OneSignal', ERR_INIT ? ('خطأ: ' + ERR_INIT) : (INIT_OK ? 'نجحت' : 'لم تكتمل'), INIT_OK && !ERR_INIT);
   add('معرّف الأستاذ المحسوب', IDENT ? (IDENT.role + ' · ' + IDENT.id) : 'لا يوجد (لم يسجّل الدخول)', !!(IDENT && IDENT.id));
   var fin = function(){
@@ -6338,7 +6362,7 @@ function diagnostic(){
   }catch(e){ add('ملف العامل', '؟', false); fait(); }
   try{
     navigator.serviceWorker.getRegistrations().then(function(rs){
-      add('عمّال الخدمة المسجّلون', rs.length ? rs.map(function(r){ return (r.scope || '').replace(location.origin, '') + ' (' + (r.active ? 'active' : (r.installing ? 'installing' : (r.waiting ? 'waiting' : '?'))) + ')'; }).join(' | ') : 'لا شيء', rs.some(function(r){ return (r.scope || '').indexOf('push/onesignal') > -1; }));
+      add('عمّال الخدمة المسجّلون', rs.length ? rs.map(function(r){ return (r.scope || '').replace(location.origin, '') + ' (' + (r.active ? 'active' : (r.installing ? 'installing' : (r.waiting ? 'waiting' : '?'))) + ')'; }).join(' | ') : 'لا شيء', (rs.some(function(r){ return (r.scope || '').indexOf('push/onesignal') > -1; }) ? true : ((window.OneSignal && window.OneSignal.User) ? false : null)));
       return null;
     }).then(function(){
       avecOS(function(OS){
@@ -6350,7 +6374,7 @@ function diagnostic(){
         add('OneSignal ID', u.onesignalId || 'لا يوجد', !!u.onesignalId);
         fait();
       });
-      setTimeout(function(){ if(taches > 0) { add('OneSignal', 'لا يردّ', false); taches = 1; fait(); } }, 3500);
+      setTimeout(function(){ if(taches > 0) { add('OneSignal', (window.OneSignal && window.OneSignal.User) ? 'لا يردّ' : 'غير محمَّل (انظر سبب الخطأ أعلاه)', false); taches = 1; fait(); } }, 3500);
     }, function(){ fait(); });
   }catch(e){ fait(); }
 }
