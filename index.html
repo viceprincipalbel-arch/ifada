@@ -4520,7 +4520,7 @@ function exEtatLim(){
   var verrou = !reo && now > L.l + 60000;
   if(reste > 0) return { cls: reste < 3600000 ? 'rouge' : (reste < 86400000 ? 'orange' : 'vert'), txt: (reo ? '🔓 أُعيد فتح الحجز لك · ' : '⏳ الوقت المتبقي لحجز النقاط: ') + exReste(reste), sub: 'آخر أجل: ' + exJoursAr(fin), verrou: false };
   if(!verrou) return { cls: 'rouge', txt: '⏳ لحظات أخيرة... تُحفظ آخر التغييرات', sub: '', verrou: false };
-  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'الإدارة', verrou: true };
+  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'تواصل مع الإدارة إن احتجت إلى إعادة الفتح', verrou: true };
 }
 function exMajVerrou(force){
   if(force){ EX.lim = EX.lim || {}; EX.lim.r = 0; EX.lim.l = Date.now() + EX.off - 120000; }
@@ -6526,6 +6526,9 @@ tenter();
    ===================================================================== */
 GAS_FN.ins_etat = ['insEtat', ['code', 'force']];
 GAS_FN.ins_tele = ['insTelecharger', ['code', 'force']];
+GAS_FN.ins_redo = ['insRedoListe', ['code']];
+GAS_FN.ins_redo_add = ['insRedoAjouter', ['code', 'id']];
+GAS_FN.ins_redo_del = ['insRedoRetirer', ['code', 'id']];
 var INS = { etat: null, cfg: null, moy: {}, ouvert: false };
 (function(){
   var st = document.createElement('style');
@@ -6543,10 +6546,10 @@ var INS = { etat: null, cfg: null, moy: {}, ouvert: false };
     '.insnote{font-size:12.5px;color:var(--mut);line-height:1.8;margin:2px 0}.insatt{font-size:13px;color:#b45309;line-height:1.9}' +
     '.insmini{border:1.5px solid var(--line2);background:var(--surf);border-radius:12px;padding:7px 12px;font-size:13px;font-family:inherit;color:var(--mut);margin:4px 4px 0 0}';
   document.head.appendChild(st);
-  var d = document.createElement('div'); d.id = 'ins'; d.className = 'screen'; var ref = $('drs'); ref.parentNode.insertBefore(d, ref.nextSibling);
+  var ref = $('drs'); ['ins', 'insr'].forEach(function(id){ var d = document.createElement('div'); d.id = id; d.className = 'screen'; ref.parentNode.insertBefore(d, ref.nextSibling); });
 })();
 var _insMontrer = montrer;
-montrer = function(n){ _insMontrer(n); var e = $('ins'); if(e) e.classList.toggle('on', n === 'ins'); };
+montrer = function(n){ _insMontrer(n); var e = $('ins'); if(e) e.classList.toggle('on', n === 'ins'); var e2 = $('insr'); if(e2) e2.classList.toggle('on', n === 'insr'); };
 var _insAD = afficherDir;
 afficherDir = function(d){
   _insAD(d);
@@ -6554,6 +6557,7 @@ afficherDir = function(d){
   if(gr){
     var b = rub(gr, '📑', 'e-or', 'وثائق المدرسة', 'التعداد · التنظيم التربوي · تلاميذ المكيف والأجانب: يُملأ تلقائيًا', insOuvrir);
     b.id = 'insrub';
+    rub(gr, '👥', 'e-rose', 'المعيدون', 'اختر التلاميذ المعيدين من قائمة التلاميذ: تُستعمل في المحضر وفي ملف وثائق المدرسة', insRedoOuvrir);
   }
   insBanniere();
   if(!INS.etat) insCharger(false, true);
@@ -6621,6 +6625,7 @@ function insDessiner(){
     E.attentes.forEach(function(t){ var x = el('div', 'insatt'); x.textContent = '⏳ ' + t; bm.appendChild(x); });
   }
   var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث الحساب'; rf.onclick = insOuvrir; s.appendChild(rf);
+  var tn = el('p', 'insnote'); tn.textContent = 'مجموع التلاميذ في الملف: ' + E.total + (E.doublons ? ' (حُذف ' + E.doublons + ' تلاميذ من أقسامهم لأنهم محسوبون في القسم المكيف: لا عدّ مزدوج)' : ''); s.appendChild(tn);
   /* 1) المؤسسة */
   var b1 = bloc(s, 'بيانات المؤسسة', 'تُكتب في رأس كل ورقة من الملف.'), f1 = el('div', 'insf'); b1.appendChild(f1);
   insChamp(f1, 'المقاطعة', C.district, 'text', function(v){ C.district = v; });
@@ -6666,33 +6671,31 @@ function insDessiner(){
     if(au.manuel || INS.moy[e.id]) insChamp(f, 'المعدل يدويًا (من 10)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'aj:' + e.id + ':moy');
     b3.appendChild(bx);
   });
-  /* 4) المعيدون */
-  var NIV = [[2, 'السنة 1'], [3, 'السنة 2'], [4, 'السنة 3'], [5, 'السنة 4'], [6, 'السنة 5']];
-  var b4 = bloc(s, 'عدد المعيدين (حاليًا)', E.redoAuto ? 'محسوب من قائمة الوزارة. اكتب رقمًا فقط إن أردت تغييره.' : 'عمود صفة التمدرس غير موجود في قائمة الوزارة: أدخل الأعداد.'), f4 = el('div', 'insf'); b4.appendChild(f4);
-  var g4 = el('div', 'insg2'); f4.appendChild(g4);
-  NIV.forEach(function(n){
-    var i = insChamp(g4, n[1] + (E.redoAuto ? ' (تلقائي: ' + E.redoAuto[n[0]] + ')' : ''), (C.redo || {})[n[0]], 'number', function(v){ C.redo = C.redo || {}; C.redo[n[0]] = v; });
-    if(!E.redoAuto && !E.manques.every(function(m){ return m.k !== 'redo'; })) i.parentNode.classList.add('insmq');
-    i.parentNode.setAttribute('data-k', 'redo');
+  /* 4) الوضعية المقترحة (توقعات) */
+  var L7 = [[0, 'تحضيري'], [1, 'مكيف'], [2, 'السنة 1'], [3, 'السنة 2'], [4, 'السنة 3'], [5, 'السنة 4'], [6, 'السنة 5']];
+  C.admis = C.admis || {}; C.unitesProp = C.unitesProp || {}; C.redo = C.redo || {};
+  var b4 = bloc(s, 'الوضعية المقترحة للسنة القادمة (توقعات)', 'مقترحة تلقائيًا: عدد التلاميذ الحالي مقرَّبًا إلى العشرة الأعلى (62 ← 70). غيّر الرقم إن شئت، واترك الخانة فارغة لاستعمال المقترح. المعيدون: توقع فقط (يتأكد في الفصل الثالث).');
+  L7.forEach(function(n){
+    var d = el('div', 'inspu'), h = el('b'), f = el('div', 'insf'), g = el('div', 'insg2'); h.textContent = n[1] + ' — حاليًا: ' + (E.niv[n[0]].m + E.niv[n[0]].f);
+    d.appendChild(h); f.appendChild(g); d.appendChild(f);
+    insChamp(g, 'المقبولون', C.admis[n[0]], 'number', function(v){ C.admis[n[0]] = v; }).placeholder = E.def.admis[n[0]];
+    insChamp(g, 'الوحدات التربوية', C.unitesProp[n[0]], 'number', function(v){ C.unitesProp[n[0]] = v; }).placeholder = E.def.unites[n[0]];
+    if(n[0] >= 2) insChamp(g, 'المعيدون (توقع)', C.redo[n[0]], 'number', function(v){ C.redo[n[0]] = v; }).placeholder = E.def.redo[n[0]];
+    b4.appendChild(d);
   });
-  /* 5) المناصب (اختياري) */
-  var b5 = bloc(s, 'المناصب المالية (اختياري)', 'الأساتذة (تحضيري، مكيف، عربية، فرنسية، إنجليزية، رياضة) يُحسبون تلقائيًا: تحضيري ' + E.profs.prep + ' · مكيف ' + E.profs.muk + ' · عربية ' + E.profs.ar + ' · فرنسية ' + E.profs.fr + ' · إنجليزية ' + E.profs.en + ' · رياضة ' + E.profs.sp + '.'), f5 = el('div', 'insf'); b5.appendChild(f5);
-  var P = C.postes = C.postes || {};
+  /* 5) المناصب المالية : الحالية ثم المتوقعة */
+  var PD = E.postes2Def, P = C.postes = C.postes || {}, P2 = C.postes2 = C.postes2 || {};
+  var b5 = bloc(s, 'المناصب المالية الحالية (' + 'اختياري' + ')', 'الأساتذة يُحسبون تلقائيًا: تحضيري ' + E.profs.prep + ' · مكيف ' + E.profs.muk + ' · عربية ' + E.profs.ar + ' · فرنسية ' + E.profs.fr + ' · إنجليزية ' + E.profs.en + ' · رياضة ' + E.profs.sp + '.'), f5 = el('div', 'insf'); b5.appendChild(f5);
   insSelect(f5, 'المدير(ة)', P.dirExempt, [['', '—'], ['oui', 'معفى'], ['non', 'غير معفى']], function(v){ P.dirExempt = v; });
   var g5 = el('div', 'insg2'); f5.appendChild(g5);
   insChamp(g5, 'ناظر', P.nazir, 'number', function(v){ P.nazir = v; }); insChamp(g5, 'مساعد الحياة المدرسية', P.masaid, 'number', function(v){ P.masaid = v; });
   insChamp(g5, 'مربي متخصص', P.mrabbi, 'number', function(v){ P.mrabbi = v; }); insChamp(g5, 'مربي متخصص رئيس', P.mrabbiRais, 'number', function(v){ P.mrabbiRais = v; });
-  /* 6) الوضعية المقترحة (اختياري) */
-  var dt = el('details', 'dc'), sm = el('summary'); sm.textContent = 'الوضعية المقترحة للسنة القادمة (اختياري)'; dt.appendChild(sm);
-  var f6 = el('div', 'insf'); dt.appendChild(f6);
-  var L7 = [[0, 'تحضيري'], [1, 'مكيف'], [2, 'س1'], [3, 'س2'], [4, 'س3'], [5, 'س4'], [6, 'س5']];
-  C.admis = C.admis || {}; C.unitesProp = C.unitesProp || {};
-  L7.forEach(function(n){
-    var gg = el('div', 'insg2'); f6.appendChild(gg);
-    insChamp(gg, 'المقبولون — ' + n[1], C.admis[n[0]], 'number', function(v){ C.admis[n[0]] = v; });
-    insChamp(gg, 'الوحدات المقترحة — ' + n[1], C.unitesProp[n[0]], 'number', function(v){ C.unitesProp[n[0]] = v; });
+  var b6 = bloc(s, 'المناصب المالية المتوقعة للسنة القادمة', 'تُملأ تلقائيًا بنفس مناصب هذه السنة. غيّر الخانة فقط إذا تغيّر شيء (الخانة الفارغة = نفس هذه السنة).'), f6 = el('div', 'insf'); b6.appendChild(f6);
+  insSelect(f6, 'المدير(ة)', P2.dirExempt, [['', 'نفس هذه السنة'], ['oui', 'معفى'], ['non', 'غير معفى']], function(v){ P2.dirExempt = v; });
+  var g6 = el('div', 'insg2'); f6.appendChild(g6);
+  [['nazir', 'ناظر'], ['masaid', 'مساعد الحياة المدرسية'], ['mrabbi', 'مربي متخصص'], ['mrabbiRais', 'مربي متخصص رئيس'], ['prep', 'أستاذ تحضيري'], ['muk', 'أستاذ مكيف'], ['ar', 'أستاذ عربية'], ['fr', 'أستاذ فرنسية'], ['en', 'أستاذ إنجليزية'], ['sp', 'أستاذ رياضة'], ['am', 'أستاذ أمازيغية']].forEach(function(z){
+    var i = insChamp(g6, z[1], P2[z[0]], 'number', function(v){ P2[z[0]] = v; }); i.placeholder = (PD[z[0]] === null || PD[z[0]] === undefined || PD[z[0]] === '') ? '' : PD[z[0]];
   });
-  s.appendChild(dt);
   var sv = el('button', 'go'); sv.type = 'button'; sv.style.marginTop = '14px'; sv.textContent = '💾 حفظ وتحديث الملف'; sv.onclick = function(){ insSauver(sv); }; s.appendChild(sv);
 }
 function insAller(k){
@@ -6729,6 +6732,42 @@ function insTelecharger(btn, force){
     enregistrer(new Blob([u], { type: 'application/vnd.ms-excel.sheet.macroEnabled.12' }), r.name);
     toast('تم تحميل الملف ✓'); insCharger(true);
   }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+/* ---------- بطاقة المعيدون : liste des redoublants de l'année (utilisée par المحضر et par وثائق المدرسة) ---------- */
+var INSR = { eleves: [], redo: [] };
+function insRedoOuvrir(){
+  montrer('insr'); var s = sous('insr', '👥', 'المعيدون', 'dir'), w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; s.appendChild(w);
+  appel({ action: 'ins_redo', code: CODE }).then(function(r){
+    if(!r || r.err){ toast('حدث خطأ، حاول مرة أخرى'); return; }
+    INSR.eleves = r.eleves; INSR.redo = r.redo; insRedoDessiner('');
+  }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function insRedoDessiner(filtre){
+  var s = sous('insr', '👥', 'المعيدون', 'dir');
+  var b = bloc(s, 'إضافة تلميذ معيد', 'اكتب جزءًا من الاسم ثم اختر التلميذ من القائمة.'), f = el('div', 'insf'); b.appendChild(f);
+  var q = el('input'); q.type = 'text'; q.placeholder = 'بحث بالاسم أو القسم'; q.value = filtre || ''; f.appendChild(q);
+  var sel = el('select'); f.appendChild(sel);
+  var fl = String(q.value).replace(/\s+/g, ' ').trim(), cur = '', og = null, n = 0;
+  INSR.eleves.forEach(function(e){
+    if(fl && (e.n + ' ' + e.c).indexOf(fl) === -1) return;
+    if(e.c !== cur){ cur = e.c; og = el('optgroup'); og.label = e.c; sel.appendChild(og); }
+    var o = el('option'); o.value = e.id; o.textContent = e.n; og.appendChild(o); n++;
+  });
+  q.oninput = function(){ var p = q.selectionStart; insRedoDessiner(q.value); var nq = $('insr').querySelector('input'); if(nq){ nq.focus(); try{ nq.setSelectionRange(p, p); }catch(e){} } };
+  var ad = el('button', 'go'); ad.type = 'button'; ad.textContent = '➕ إضافة إلى المعيدين (' + n + ' نتيجة)'; ad.disabled = !n;
+  ad.onclick = function(){
+    if(!sel.value) return; ad.disabled = true;
+    appel({ action: 'ins_redo_add', code: CODE, id: sel.value }).then(function(r){ ad.disabled = false; if(!r || r.err){ toast('حدث خطأ'); return; } INSR.redo = r.redo; toast('تمت الإضافة ✓'); INS.etat = null; insRedoDessiner(''); }, function(){ ad.disabled = false; toast('تعذّر الاتصال'); });
+  };
+  f.appendChild(ad);
+  var bl = bloc(s, 'قائمة المعيدين هذه السنة (' + INSR.redo.length + ')', 'هذه القائمة تبقى طوال السنة: يقرأ منها المحضر (عمود الإعادة) وملف وثائق المدرسة.');
+  INSR.redo.forEach(function(e){
+    var row = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), x = el('button', 'insmini');
+    a.textContent = e.n + (e.c ? ' · ' + e.c : ''); x.type = 'button'; x.textContent = '🗑 حذف';
+    x.onclick = function(){ if(!confirm('حذف ' + e.n + ' من المعيدين؟')) return; appel({ action: 'ins_redo_del', code: CODE, id: e.id || e.n }).then(function(r){ if(!r || r.err){ toast('حدث خطأ'); return; } INSR.redo = r.redo; INS.etat = null; insRedoDessiner(''); }); };
+    tp.appendChild(a); tp.appendChild(x); row.appendChild(tp); bl.appendChild(row);
+  });
+  var dl = el('button', 'go'); dl.type = 'button'; dl.style.marginTop = '12px'; dl.textContent = '⬇ تحميل ملف وثائق المدرسة (Excel)'; dl.onclick = function(){ insTelecharger(dl, 0); }; s.appendChild(dl);
 }
 </script>
 
