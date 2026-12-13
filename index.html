@@ -4520,7 +4520,7 @@ function exEtatLim(){
   var verrou = !reo && now > L.l + 60000;
   if(reste > 0) return { cls: reste < 3600000 ? 'rouge' : (reste < 86400000 ? 'orange' : 'vert'), txt: (reo ? '🔓 أُعيد فتح الحجز لك · ' : '⏳ الوقت المتبقي لحجز النقاط: ') + exReste(reste), sub: 'آخر أجل: ' + exJoursAr(fin), verrou: false };
   if(!verrou) return { cls: 'rouge', txt: '⏳ لحظات أخيرة... تُحفظ آخر التغييرات', sub: '', verrou: false };
-  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'تواصل مع الإدارة إن احتجت إلى إعادة الفتح', verrou: true };
+  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'الإدارة', verrou: true };
 }
 function exMajVerrou(force){
   if(force){ EX.lim = EX.lim || {}; EX.lim.r = 0; EX.lim.l = Date.now() + EX.off - 120000; }
