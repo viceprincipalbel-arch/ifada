@@ -6771,5 +6771,182 @@ function insRedoDessiner(filtre){
 }
 </script>
 
+<script>
+/* =====================================================================
+   V45 — ESPACE PROF : plus simple, plus clair (pour des utilisateurs peu à l'aise avec la technologie)
+   - en haut : le titre + 4 petites icônes (رسائل · مساعدة · بقاء الاتصال · خروج)
+   - juste dessous : les 2 grandes cartes « حجز النقاط » et « قوائم القسم », puis les autres cartes
+   - plus de grandes cartes de messages, de progression, d'aide, de « كلمة من الناظر » ni de fenêtre « جديد » pour les profs
+   - محضر النتائج : 2 gros boutons directs (plus de menu à 3 choix) + étapes numérotées pour imprimer
+   ===================================================================== */
+(function(){
+var st = document.createElement('style');
+st.textContent =
+  '#prof .greet{display:block;padding:16px 16px 12px;margin-bottom:12px}#prof .gh{font-size:20px}#prof .gs{font-size:13.5px;margin-top:4px}#prof .gmot{display:none}' +
+  '#prof .gbar{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}' +
+  '.gico{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#fff;font-family:inherit;padding:0;min-width:58px;cursor:pointer}' +
+  '.gico .gi{width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34)}' +
+  '.gico small{font-size:11px;line-height:1.25;text-align:center;opacity:.97;max-width:70px}' +
+  '.gico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+  '.gico .gb{position:absolute;top:-6px;right:4px;min-width:20px;height:20px;border-radius:10px;background:#f43f5e;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #0a5a54}' +
+  '.gico.puls .gi{background:rgba(251,191,36,.38);border-color:#fde68a;animation:profpulse 1.4s ease-in-out infinite}.gico.puls small{font-weight:700;color:#fde68a}' +
+  '.gico.on .gi{background:rgba(74,222,128,.38);border-color:#86efac}' +
+  '@keyframes profpulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.85)}60%{box-shadow:0 0 0 13px rgba(251,191,36,0)}}' +
+  '#prof .nextstep,#prof .helpbox,#prof .avis,#prof .staycard,#prof>.lien{display:none!important}' +
+  '#exbox .exann,#exbox .exlus,#exbox .exanniv{display:none!important}' +
+  '#prof .grid .rub.big{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px;padding:20px 18px}' +
+  '#prof .grid .rub.big .ei{width:66px;height:66px;font-size:33px;border-radius:21px}#prof .grid .rub.big b{font-size:19px}#prof .grid .rub.big small{font-size:13.5px;margin-top:3px}' +
+  '#prof .grid .rub.big>span:last-child{flex:1;min-width:0}#prof .grid .rub.big .pg{margin-top:9px}' +
+  '#profsheet .sheet{max-height:88vh;overflow-y:auto}#profsheet .exann{margin-top:14px}' +
+  '#profsheet .pstep{display:flex;gap:10px;align-items:flex-start;margin:9px 0;font-size:14.5px;line-height:1.8}#profsheet .pstep i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:2px}' +
+  '.pvlock{margin-top:14px;padding:12px;border:1.5px dashed var(--line2);border-radius:16px;background:var(--bg)}.pvlock p{margin:0 0 8px;font-size:13.5px;color:var(--mut);line-height:1.8;font-weight:600}' +
+  '.pvlock button{opacity:.45;margin-top:8px}.pvdoc{display:flex;align-items:center;gap:12px;text-align:right;width:100%;margin-top:12px;padding:18px 16px;font-size:17px}' +
+  '.pvdoc small{display:block;font-size:12.5px;font-weight:500;opacity:.92;margin-top:2px}.pvdoc.alt{background:linear-gradient(135deg,#f59e0b,#c2410c)}';
+document.head.appendChild(st);
+
+/* 1) plus de fenêtre « nouveautés » pour les profs (réservée au censeur) */
+if(typeof montrerNouveautes === 'function'){ var _mnv = montrerNouveautes; montrerNouveautes = function(d){ if(!d || !d.dir) return; _mnv(d); }; }
+/* 2) délai terminé : on garde seulement le message, sans la phrase « تواصل مع الإدارة… » */
+if(typeof exEtatLim === 'function'){ var _eel = exEtatLim; exEtatLim = function(){ var e = _eel(); if(e && e.verrou) e.sub = ''; return e; }; }
+
+var SV = {
+  bell: '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7M12 17h.01"/></svg>',
+  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  out:  '<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>'
+};
+function profSheet(cle, titre, build){
+  var o = document.getElementById('profsheet'); if(o) o.parentNode.removeChild(o);
+  var w = el('div', 'sheetwrap on'); w.id = 'profsheet'; w.setAttribute('data-k', cle);
+  w.onclick = function(e){ if(e.target === w) w.parentNode.removeChild(w); };
+  var sh = el('div', 'sheet'), h = el('h2'); h.style.cssText = 'margin:6px 0 10px;font-size:19px'; h.textContent = titre;
+  sh.appendChild(el('div', 'sgrip')); sh.appendChild(h); build(sh);
+  var cl = el('button', 'go'); cl.type = 'button'; cl.textContent = T('إغلاق'); cl.onclick = function(){ if(w.parentNode) w.parentNode.removeChild(w); };
+  sh.appendChild(cl); w.appendChild(sh); document.body.appendChild(w); return w;
+}
+function profMsgs(){
+  profSheet('msg', T('رسائل الإدارة'), function(sh){
+    var L = (typeof EX !== 'undefined' && EX.ann) ? EX.ann : [], non = L.filter(function(a){ return !a.lu; }), lus = L.filter(function(a){ return a.lu; }).slice(0, 5);
+    if(typeof EX !== 'undefined' && EX.anniv && EX.anniv.length){
+      var an = el('p', 'bdesc'); an.textContent = '🎂 ' + EX.anniv.map(function(a){ return a.n + ' (' + a.c + ')'; }).join(' ، ') + ' — ' + T('اليوم عيد ميلاد، لا تنسَ التهنئة'); sh.appendChild(an);
+    }
+    if(!L.length && !(EX.anniv && EX.anniv.length)){ var v = el('p', 'bdesc'); v.textContent = T('لا توجد رسائل جديدة'); sh.appendChild(v); }
+    non.concat(lus).forEach(function(a){ sh.appendChild(exCarteAnn(a, !!a.lu)); });
+  });
+}
+function profAide(){
+  profSheet('aide', T('كيف أستعمل التطبيق؟'), function(sh){
+    ['اضغط على «حجز النقاط» ثم «فتح ملف النقاط» واختر المادة من الشريط العلوي.',
+     'اضغط على الخانة وأدخل النقطة؛ ينتقل المؤشر تلقائيًا إلى الخانة التالية.',
+     'يُحفظ عملك تلقائيًا، وتظهر علامة ✓ عند اكتمال الحفظ.',
+     'لتحميل قائمة قسمك أو طباعتها اضغط على «قوائم القسم».'].forEach(function(t, i){
+      var r = el('div', 'pstep'), n = el('i'), x = el('span'); n.textContent = i + 1; x.textContent = T(t); r.appendChild(n); r.appendChild(x); sh.appendChild(r);
+    });
+    var av = document.querySelector('#prof .avis'); if(av){ var c = av.cloneNode(true); c.style.cssText = 'display:block!important;margin-top:14px'; sh.appendChild(c); }
+  });
+}
+function profMajMsg(){
+  var b = $('gmsg'); if(!b) return;
+  var n = (typeof EX !== 'undefined' && EX.ann) ? EX.ann.filter(function(a){ return !a.lu; }).length : 0, g = b.querySelector('.gb'), s = b.querySelector('small');
+  if(g) g.parentNode.removeChild(g);
+  b.classList.toggle('puls', n > 0);
+  s.textContent = T(n > 0 ? 'رسالة جديدة' : 'رسائل الإدارة');
+  if(n > 0){ var x = el('span', 'gb'); x.textContent = n; b.appendChild(x); }
+  var w = document.getElementById('profsheet'); if(w && w.getAttribute('data-k') === 'msg') profMsgs();
+}
+if(typeof exProfRendre === 'function'){ var _epr = exProfRendre; exProfRendre = function(){ _epr(); try{ profMajMsg(); }catch(e){} }; }
+
+function profUX(d){
+  var h = $('prof'), g = h && h.querySelector('.greet'), gr = h && h.querySelector('.grid'); if(!g || !gr) return;
+  /* ---- barre de petites icônes dans l'en-tête ---- */
+  var old = g.querySelector('.gbar'); if(old) old.parentNode.removeChild(old);
+  var bar = el('div', 'gbar');
+  function ico(id, svg, lib, fn){ var b = el('button', 'gico'); b.type = 'button'; b.id = id; b.innerHTML = '<span class="gi">' + svg + '</span><small></small>'; b.querySelector('small').textContent = T(lib); b.onclick = fn; bar.appendChild(b); return b; }
+  ico('gmsg', SV.bell, 'رسائل الإدارة', profMsgs);
+  ico('gaide', SV.help, 'مساعدة', profAide);
+  var sw = h.querySelector('.staycard .sw');
+  var bs = ico('gstay', SV.lock, 'بقاء الاتصال', function(){
+    if(!sw){ toast(T('غير متاح الآن')); return; }
+    sw.click();
+    setTimeout(function(){ var on = sw.classList.contains('on'); bs.classList.toggle('on', on); bs.querySelector('small').textContent = T(on ? 'الاتصال دائم' : 'بقاء الاتصال'); toast(T(on ? '✓ لن يُطلب منك الرمز في كل مرة' : 'سيُطلب منك الرمز عند كل فتح للتطبيق')); }, 40);
+  });
+  if(sw && sw.classList.contains('on')){ bs.classList.add('on'); bs.querySelector('small').textContent = T('الاتصال دائم'); }
+  ico('gout', SV.out, 'خروج', function(){ if(!confirm(T('هل تريد تسجيل الخروج؟'))) return; if(typeof sortir === 'function') sortir(); else location.reload(); });
+  g.appendChild(bar); profMajMsg();
+  /* ---- cartes : حجز النقاط et القوائم en grand, juste sous l'en-tête ---- */
+  var rubs = [].slice.call(gr.querySelectorAll('.rub')), nbase = (d.m === 'sp') ? 6 : 4, iL = (d.m === 'sp') ? 3 : 1;
+  var cN = rubs[0], cL = rubs[iL], extras = rubs.slice(nbase), reste = rubs.filter(function(r, i){ return i !== 0 && i !== iL && i < nbase; });
+  function texte(c, titre, sous){ var b = c.querySelector('b'), s = c.querySelector('small'); if(b) b.textContent = T(titre); if(s) s.textContent = T(sous); return c; }
+  if(cN){
+    var p = Number(d.p) || 0, fini = d.s !== 'nofile' && p >= 100;
+    texte(cN, 'حجز النقاط', d.s === 'nofile' ? 'لا يوجد ملف نقاط خاص بك بعد' : (fini ? '✓ أنهيت حجز النقاط — اضغط للمراجعة' : 'اضغط هنا لملء نقاط تلاميذك — أنجزت ' + p + '%'));
+    cN.classList.add('big'); if(d.s !== 'nofile') cN.querySelector('span:last-child').appendChild(barre(p));
+  }
+  if(cL){ texte(cL, 'قوائم القسم', 'اضغط هنا لتحميل قائمة التلاميذ أو طباعتها'); cL.classList.add('big'); }
+  var ordre = [cN, cL].concat(extras).concat(reste).filter(Boolean);
+  ordre.forEach(function(c){ gr.appendChild(c); });
+  reste.forEach(function(c){
+    var t = c.querySelector('b').textContent;
+    if(t.indexOf('غياب') > -1) texte(c, 'تسجيل غياب تلميذ', 'سجّل التلميذ الغائب اليوم');
+    else if(t.indexOf('شهادة') > -1) texte(c, 'طباعة شهادة عمل', 'تُطبع في المدرسة');
+  });
+  var nc = h.querySelector('.notifcard'); if(nc) gr.parentNode.insertBefore(nc, gr.nextSibling);   /* l'invitation aux notifications passe sous les cartes */
+  /* ---- écran des listes : classes déjà sélectionnées + étapes claires ---- */
+  if(!d.cl.some(function(c){ return SELP[c]; })) d.cl.forEach(function(c){ SELP[c] = true; });
+  var chips = document.querySelectorAll('#rlistes .chips .chip');
+  for(var i = 0; i < chips.length; i++) chips[i].classList.toggle('on', !!SELP[d.cl[i]]);
+  var rl = $('rlistes'), t2 = rl && rl.querySelector('h2');
+  if(t2 && !rl.querySelector('.profhint')){
+    var hi = el('p', 'bdesc profhint'); hi.style.cssText = 'font-weight:600;color:var(--ink);line-height:2';
+    hi.textContent = T('① القسم محدّد (باللون الأخضر)  ② اضغط «تحميل» لحفظ القائمة في هاتفك، أو «طباعة» لتجدها عند الناظر.');
+    t2.parentNode.insertBefore(hi, t2.nextSibling);
+  }
+}
+var _apUX = afficherProf;
+afficherProf = function(d){ _apUX(d); try{ profUX(d); }catch(e){ if(window.console) console.error(e); } };
+
+/* ---------- محضر النتائج : menu très simple pour le prof (le censeur garde le menu complet) ---------- */
+if(typeof pvMenu === 'function'){
+  var _pvm = pvMenu;
+  pvMenu = function(classes, back){
+    if(back === 'dir') return _pvm(classes, back);
+    montrer('pvs'); var s = sous('pvs', '📋', 'محضر النتائج وكشوف النقاط', back);
+    PV.back = back; if(classes.indexOf(PV.cl) === -1) PV.cl = classes[0];
+    if(ESP && ESP.tri) PV.tri = ESP.tri;
+    if(classes.length > 1){
+      var p = el('p', 'lab'); p.textContent = T('القسم'); s.appendChild(p);
+      var ch = el('div', 'chips');
+      classes.forEach(function(c){ var b = el('button', 'chip' + (PV.cl === c ? ' on' : '')); b.type = 'button'; b.textContent = c;
+        b.onclick = function(){ PV.cl = c; for(var i = 0; i < ch.children.length; i++) ch.children[i].className = 'chip' + (classes[i] === c ? ' on' : ''); }; ch.appendChild(b); });
+      s.appendChild(ch);
+    } else { var q = el('p', 'bdesc'); q.textContent = T('القسم') + ' : ' + PV.cl + ' · ' + T(PV.tri || ''); s.appendChild(q); }
+    var d1 = el('button', 'go pvdoc'); d1.type = 'button'; d1.innerHTML = '<span style="font-size:26px">📋</span><span style="flex:1"><b></b><small></small></span>';
+    d1.querySelector('b').textContent = T('محضر النتائج الفصلية'); d1.querySelector('small').textContent = T('ورقة واحدة بمعدلات كل تلاميذ القسم');
+    d1.onclick = function(){ PV.type = 'pv'; pvOuvrir(d1); };
+    var d2 = el('button', 'go pvdoc alt'); d2.type = 'button'; d2.innerHTML = '<span style="font-size:26px">📄</span><span style="flex:1"><b></b><small></small></span>';
+    d2.querySelector('b').textContent = T('كشوف النقاط'); d2.querySelector('small').textContent = T('ورقة خاصة بكل تلميذ');
+    d2.onclick = function(){ PV.type = 'ks'; pvOuvrir(d2); };
+    s.appendChild(d1); s.appendChild(d2);
+  };
+}
+/* ---------- impression : les 3 étapes sont visibles dès le début (les boutons d'impression sont grisés tant que le prof n'a pas confirmé) ---------- */
+if(typeof pvVue === 'function'){
+  var _pvv = pvVue;
+  pvVue = function(){
+    _pvv();
+    try{
+      var D = PV.D, s = $('pvs'), ab = s && s.querySelector('.actionbar'); if(!ab || PV.back === 'dir' || D.conf) return;
+      var ch = ab.querySelector('.pvch'); if(ch) ch.textContent = T('الخطوة 1: راجِع المعدلات أعلاه، ثم اضغط الزر الأخضر:');
+      var w = el('div', 'pvlock'), p = el('p');
+      p.textContent = T('الخطوة 2: الطباعة والتحميل — تُفتح بعد الضغط على الزر الأخضر');
+      w.appendChild(p);
+      ['🖨️ طباعة في طابعة المدرسة', '⬇ تحميل PDF'].forEach(function(t){ var b = el('button', 'go'); b.type = 'button'; b.disabled = true; b.textContent = T(t); w.appendChild(b); });
+      ab.appendChild(w);
+    }catch(e){}
+  };
+}
+})();
+</script>
+
 </body>
 </html>
