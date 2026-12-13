@@ -1025,7 +1025,6 @@ body.padon #main{padding-bottom:52vh}
       <span class="hbadge"><svg><use href="#i-shieldc"/></svg> فضاء الإدارة</span>
     </div>
     <div class="cartes">
-<button class="carte c-ecole" onclick="adminAbs()"><span class="tx"><b>🤒 غيابات اليوم</b><small>تسجيل الغائبين والعودة من الغياب</small></span></button>
     <button class="carte c-ecole" onclick="ouvrir('eleve')">
       <span class="ic"><svg><use href="#i-cap"/></svg></span>
       <span class="tx"><b>الشهادات المدرسية</b><small>اختر التلميذ وعدد النسخ ثم أرسل الطلب إلى الطابعة</small></span>
@@ -3108,15 +3107,7 @@ function dirAbsBloc(s, classes){
   var info = el('div', 'bdesc'); info.id = 'abinfo'; info.style.margin = '0 0 10px'; bx.appendChild(info);
   var g = el('div', 'abg'); g.id = 'abg'; bx.appendChild(g);
   s.appendChild(bx);
-  if(CODE === '1948'){ dt.style.display = 'none'; ABD.date = dateDuJour(); }
-  if(ABD.classe) dirAbsCharger();
-}
-function adminAbs(){
-  var s = $('dabs'), bk = el('button', 'retour'); s.innerHTML = '';
-  bk.type = 'button'; bk.textContent = 'رجوع'; bk.onclick = function(){ montrer('home'); }; s.appendChild(bk);
-  ABD.classe = '';
-  dirAbsBloc(s, ['تحضيري 1','تحضيري 2','المكيف','أولى 1','أولى 2','ثانية 1','ثانية 2','ثالثة 1','ثالثة 2','ثالثة 3','رابعة 1','رابعة 2','خامسة 1','خامسة 2']);
-  montrer('dabs');
+    if(ABD.classe) dirAbsCharger();
 }
 function dirAbsCharger(){
   var g = $('abg'), inf = $('abinfo'); if(!g) return;
