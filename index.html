@@ -6520,7 +6520,7 @@ tenter();
 
 <script>
 /* =====================================================================
-   V44 — ملف التفتيش (Excel .xlsm) : التعداد · التنظيم التربوي · تلاميذ المكيف · الأجانب
+   V44 — وثائق المدرسة (Excel .xlsm) : التعداد · التنظيم التربوي · تلاميذ المكيف · الأجانب
    Carte du tableau de bord (code 6280). Le fichier se remplit tout seul ; une bannière PULSE quand il est prêt
    ou quand il manque une information à saisir ici.
    ===================================================================== */
@@ -6552,7 +6552,7 @@ afficherDir = function(d){
   _insAD(d);
   var gr = document.querySelector('#dir .grid');
   if(gr){
-    var b = rub(gr, '📑', 'e-or', 'ملف التفتيش (Excel)', 'التعداد · التنظيم التربوي · تلاميذ المكيف والأجانب: يُملأ تلقائيًا', insOuvrir);
+    var b = rub(gr, '📑', 'e-or', 'وثائق المدرسة', 'التعداد · التنظيم التربوي · تلاميذ المكيف والأجانب: يُملأ تلقائيًا', insOuvrir);
     b.id = 'insrub';
   }
   insBanniere();
@@ -6574,7 +6574,7 @@ function insBanniere(){
   var a = el('button', 'insban ' + (E.pret ? 'ok' : 'no')); a.type = 'button';
   var n = E.manques.length + E.attentes.length;
   a.innerHTML = '<span class="ai">' + (E.pret ? '✅' : '📝') + '</span><span style="flex:1"><b></b><small></small></span>';
-  a.querySelector('b').textContent = E.pret ? (E.dl === 2 ? 'تغيّرت المعطيات: حمّل ملف التفتيش من جديد' : 'ملف التفتيش جاهز للتحميل') : 'ملف التفتيش: معلومات ناقصة (' + n + ')';
+  a.querySelector('b').textContent = E.pret ? (E.dl === 2 ? 'تغيّرت المعطيات: حمّل وثائق المدرسة من جديد' : 'وثائق المدرسة جاهز للتحميل') : 'وثائق المدرسة: معلومات ناقصة (' + n + ')';
   a.querySelector('small').textContent = E.pret ? 'اضغط هنا لتحميل الملف (Excel)' : 'اضغط هنا لإكمالها من الواجهة';
   a.onclick = insOuvrir;
   var g = h.querySelector('.greet'); if(g && g.nextSibling) h.insertBefore(a, g.nextSibling); else h.insertBefore(a, h.firstChild);
@@ -6583,7 +6583,7 @@ function insBanniere(){
 }
 function insOuvrir(){
   INS.ouvert = true; montrer('ins');
-  var s = sous('ins', '📑', 'ملف التفتيش (Excel)', 'dir');
+  var s = sous('ins', '📑', 'وثائق المدرسة', 'dir');
   var s0 = s.querySelector('.retour'); if(s0){ var o = s0.onclick; s0.onclick = function(){ INS.ouvert = false; o(); insBanniere(); }; }
   var w = el('p', 'bdesc'); w.id = 'inswait'; w.textContent = 'جارٍ الحساب… (قد يستغرق دقيقة)'; s.appendChild(w);
   insCharger(true).then(function(r){ if(!r){ w.textContent = 'تعذّر التحميل. حاول مرة أخرى.'; } });
@@ -6603,7 +6603,7 @@ function insSelect(p, lab, val, opts, cb, key){
   p.appendChild(w); return s;
 }
 function insDessiner(){
-  var E = INS.etat, C = INS.cfg, s = sous('ins', '📑', 'ملف التفتيش (Excel)', 'dir');
+  var E = INS.etat, C = INS.cfg, s = sous('ins', '📑', 'وثائق المدرسة', 'dir');
   var s0 = s.querySelector('.retour'); if(s0){ var o = s0.onclick; s0.onclick = function(){ INS.ouvert = false; o(); insBanniere(); }; }
   INS.manq = {}; E.manques.forEach(function(m){ INS.manq[m.k] = 1; });
   if(!E.triOk){ var p3 = el('p', 'bdesc'); p3.textContent = 'النموذج الحالي خاص بالفصلين الأول والثاني. للفصل الثالث يلزم نموذج الفصل الثالث.'; s.appendChild(p3); return; }
@@ -6632,7 +6632,7 @@ function insDessiner(){
   insSelect(g1, 'المطعم', C.cantine, [['نعم', 'نعم'], ['لا', 'لا']], function(v){ C.cantine = v; });
   insChamp(f1, 'مكان التحرير', C.lieu, 'text', function(v){ C.lieu = v; });
   /* 2) المكيف */
-  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF. المعدل يُؤخذ من ملف الأستاذة، وإلا أدخله يدويًا (خاصة الوافدين من مؤسسة أخرى).');
+  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF. المعدل يُؤخذ تلقائيًا من محضر النتائج لقسم كل تلميذ؛ لا تُدخل يدويًا إلا من ليس في قوائم المدرسة.');
   C.muk.forEach(function(e, i){
     var bx = el('div', 'inspu'), f = el('div', 'insf'); bx.appendChild(f);
     var ga = el('div', 'insg2'); f.appendChild(ga);
@@ -6643,9 +6643,9 @@ function insDessiner(){
     insChamp(f, 'المدرسة الأصلية', e.orig, 'text', function(v){ e.orig = v; }, 'muk:' + e.id + ':orig');
     insSelect(f, 'هل هو وافد من مؤسسة أخرى؟', e.vient ? '1' : '0', [['0', 'لا'], ['1', 'نعم']], function(v){ e.vient = Number(v); }, null);
     var au = (E.auto.muk || {})[e.id] || {}, info = el('div', 'insnote');
-    info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل من ملف الأستاذة: ' + au.moy + (au.complet ? ' ✓' : ' (غير مكتمل: ' + au.raison + ')') : 'المعدل التلقائي: ' + (au.raison || 'غير متوفر');
+    info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل من محضر ' + (au.classe || '') + ': ' + au.moy + (au.complet ? ' ✓' : ' — ينتظر: ' + (au.attente || []).join(' ، ')) : 'المعدل: ' + (au.raison || 'غير متوفر');
     f.appendChild(info);
-    insChamp(f, 'المعدل يدويًا (من 10) — يُغني عن التلقائي', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'muk:' + e.id + ':moy');
+    if(au.manuel || INS.moy[e.id]) insChamp(f, 'المعدل يدويًا (من 10)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'muk:' + e.id + ':moy');
     var rm = el('button', 'insmini'); rm.type = 'button'; rm.textContent = '🗑 حذف هذا التلميذ'; rm.onclick = function(){ if(confirm('حذف هذا التلميذ من القائمة؟')){ C.muk.splice(i, 1); insDessiner(); } }; bx.appendChild(rm);
     b2.appendChild(bx);
   });
@@ -6663,7 +6663,7 @@ function insDessiner(){
     var au = (E.auto.aj || {})[e.id] || {}, info = el('div', 'insnote');
     info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل المحسوب: ' + au.moy + (au.complet ? ' ✓ (كل الأساتذة أنهوا)' : ' — ينتظر: ' + (au.attente || []).join(' ، ')) : 'المعدل: ' + (au.raison || 'غير متوفر');
     f.appendChild(info);
-    insChamp(f, 'المعدل يدويًا (اختياري)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'aj:' + e.id + ':moy');
+    if(au.manuel || INS.moy[e.id]) insChamp(f, 'المعدل يدويًا (من 10)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'aj:' + e.id + ':moy');
     b3.appendChild(bx);
   });
   /* 4) المعيدون */
