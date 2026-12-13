@@ -6518,5 +6518,219 @@ tenter();
 })();
 </script>
 
+<script>
+/* =====================================================================
+   V44 — ملف التفتيش (Excel .xlsm) : التعداد · التنظيم التربوي · تلاميذ المكيف · الأجانب
+   Carte du tableau de bord (code 6280). Le fichier se remplit tout seul ; une bannière PULSE quand il est prêt
+   ou quand il manque une information à saisir ici.
+   ===================================================================== */
+GAS_FN.ins_etat = ['insEtat', ['code', 'force']];
+GAS_FN.ins_tele = ['insTelecharger', ['code', 'force']];
+var INS = { etat: null, cfg: null, moy: {}, ouvert: false };
+(function(){
+  var st = document.createElement('style');
+  st.textContent =
+    '.insban{display:flex;align-items:center;gap:12px;width:100%;text-align:right;padding:14px 16px;margin:0 0 14px;border-radius:var(--r-lg);border:2px solid;color:#fff;cursor:pointer;font-family:inherit}' +
+    '.insban b{display:block;font-size:16px;line-height:1.5}.insban small{display:block;font-size:12.5px;opacity:.95;margin-top:2px}.insban .ai{font-size:26px;flex:none}' +
+    '.insban.ok{background:linear-gradient(135deg,#16a34a,#166534);border-color:#86efac;animation:insokp 1.4s ease-in-out infinite}' +
+    '.insban.no{background:linear-gradient(135deg,#f59e0b,#c2410c);border-color:#fed7aa;animation:insnop 1.3s ease-in-out infinite}' +
+    '@keyframes insokp{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.65)}60%{box-shadow:0 0 0 16px rgba(22,163,74,0)}}' +
+    '@keyframes insnop{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.75)}60%{box-shadow:0 0 0 16px rgba(245,158,11,0)}}' +
+    '.insf{display:grid;gap:8px;margin:8px 0}.insf label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px}' +
+    '.insf input,.insf select{width:100%;padding:11px;font-size:15px;border-radius:12px;border:1.5px solid var(--line2);background:var(--surf);color:var(--ink);font-family:inherit;box-sizing:border-box}' +
+    '.insg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.insmq input,.insmq select{border-color:#f59e0b!important;background:#fffbeb}' +
+    '.insmq.flash input,.insmq.flash select{animation:insnop 1s 3}.inspu{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;background:var(--surf)}' +
+    '.insnote{font-size:12.5px;color:var(--mut);line-height:1.8;margin:2px 0}.insatt{font-size:13px;color:#b45309;line-height:1.9}' +
+    '.insmini{border:1.5px solid var(--line2);background:var(--surf);border-radius:12px;padding:7px 12px;font-size:13px;font-family:inherit;color:var(--mut);margin:4px 4px 0 0}';
+  document.head.appendChild(st);
+  var d = document.createElement('div'); d.id = 'ins'; d.className = 'screen'; var ref = $('drs'); ref.parentNode.insertBefore(d, ref.nextSibling);
+})();
+var _insMontrer = montrer;
+montrer = function(n){ _insMontrer(n); var e = $('ins'); if(e) e.classList.toggle('on', n === 'ins'); };
+var _insAD = afficherDir;
+afficherDir = function(d){
+  _insAD(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr){
+    var b = rub(gr, '📑', 'e-or', 'ملف التفتيش (Excel)', 'التعداد · التنظيم التربوي · تلاميذ المكيف والأجانب: يُملأ تلقائيًا', insOuvrir);
+    b.id = 'insrub';
+  }
+  insBanniere();
+  if(!INS.etat) insCharger(false, true);
+};
+function insCharger(force, silencieux){
+  return appel({ action: 'ins_etat', code: CODE, force: force ? 1 : 0 }).then(function(r){
+    if(!r || r.err){ if(!silencieux) toast('حدث خطأ، حاول مرة أخرى'); return null; }
+    INS.etat = r; INS.cfg = JSON.parse(JSON.stringify(r.cfg)); INS.moy = JSON.parse(JSON.stringify(r.manuel || {}));
+    insBanniere(); if(INS.ouvert) insDessiner();
+    return r;
+  }, function(){ if(!silencieux) toast('تعذّر الاتصال، حاول مرة أخرى'); return null; });
+}
+function insBanniere(){
+  var h = $('dir'); if(!h) return;
+  var old = h.querySelector('.insban'); if(old) old.parentNode.removeChild(old);
+  var E = INS.etat; if(!E || !E.triOk) return;
+  if(E.dl === 1) return;                                   /* déjà téléchargé et rien n'a changé : plus de signal */
+  var a = el('button', 'insban ' + (E.pret ? 'ok' : 'no')); a.type = 'button';
+  var n = E.manques.length + E.attentes.length;
+  a.innerHTML = '<span class="ai">' + (E.pret ? '✅' : '📝') + '</span><span style="flex:1"><b></b><small></small></span>';
+  a.querySelector('b').textContent = E.pret ? (E.dl === 2 ? 'تغيّرت المعطيات: حمّل ملف التفتيش من جديد' : 'ملف التفتيش جاهز للتحميل') : 'ملف التفتيش: معلومات ناقصة (' + n + ')';
+  a.querySelector('small').textContent = E.pret ? 'اضغط هنا لتحميل الملف (Excel)' : 'اضغط هنا لإكمالها من الواجهة';
+  a.onclick = insOuvrir;
+  var g = h.querySelector('.greet'); if(g && g.nextSibling) h.insertBefore(a, g.nextSibling); else h.insertBefore(a, h.firstChild);
+  var rb = $('insrub');
+  if(rb){ var o = rb.querySelector('.bdg'); if(o) o.parentNode.removeChild(o); var bd = el('span', 'bdg'); bd.textContent = E.pret ? '✓' : n; rb.appendChild(bd); }
+}
+function insOuvrir(){
+  INS.ouvert = true; montrer('ins');
+  var s = sous('ins', '📑', 'ملف التفتيش (Excel)', 'dir');
+  var s0 = s.querySelector('.retour'); if(s0){ var o = s0.onclick; s0.onclick = function(){ INS.ouvert = false; o(); insBanniere(); }; }
+  var w = el('p', 'bdesc'); w.id = 'inswait'; w.textContent = 'جارٍ الحساب… (قد يستغرق دقيقة)'; s.appendChild(w);
+  insCharger(true).then(function(r){ if(!r){ w.textContent = 'تعذّر التحميل. حاول مرة أخرى.'; } });
+}
+function insChamp(p, lab, val, type, cb, key){
+  var w = el('div'), l = el('label'), i = el('input'); l.textContent = lab; i.type = type || 'text'; i.value = (val === null || val === undefined) ? '' : val;
+  if(type === 'number'){ i.min = 0; i.step = 'any'; i.inputMode = 'decimal'; }
+  i.oninput = function(){ cb(i.value); }; w.appendChild(l); w.appendChild(i);
+  if(key){ w.setAttribute('data-k', key); if(INS.manq && INS.manq[key]) w.classList.add('insmq'); }
+  p.appendChild(w); return i;
+}
+function insSelect(p, lab, val, opts, cb, key){
+  var w = el('div'), l = el('label'), s = el('select'); l.textContent = lab;
+  opts.forEach(function(o){ var x = el('option'); x.value = o[0]; x.textContent = o[1]; s.appendChild(x); });
+  s.value = val || ''; s.onchange = function(){ cb(s.value); }; w.appendChild(l); w.appendChild(s);
+  if(key){ w.setAttribute('data-k', key); if(INS.manq && INS.manq[key]) w.classList.add('insmq'); }
+  p.appendChild(w); return s;
+}
+function insDessiner(){
+  var E = INS.etat, C = INS.cfg, s = sous('ins', '📑', 'ملف التفتيش (Excel)', 'dir');
+  var s0 = s.querySelector('.retour'); if(s0){ var o = s0.onclick; s0.onclick = function(){ INS.ouvert = false; o(); insBanniere(); }; }
+  INS.manq = {}; E.manques.forEach(function(m){ INS.manq[m.k] = 1; });
+  if(!E.triOk){ var p3 = el('p', 'bdesc'); p3.textContent = 'النموذج الحالي خاص بالفصلين الأول والثاني. للفصل الثالث يلزم نموذج الفصل الثالث.'; s.appendChild(p3); return; }
+  /* état + téléchargement */
+  var cls = E.dl === 1 ? 'dlok' : (E.pret ? 'pret' : 'r2'), st = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), b = el('b');
+  a.textContent = 'ملف ' + E.tri; b.textContent = E.dl === 1 ? '✓ تم تحميل الملف' : (E.dl === 2 && E.pret ? 'تغيّرت المعطيات بعد تحميلك' : (E.pret ? '✅ جاهز للتحميل' : '⏳ ينقصه ما يلي'));
+  tp.appendChild(a); tp.appendChild(b); st.appendChild(tp);
+  var bar = el('div', 'exbar ' + cls), bi = el('i'); bi.style.width = (E.pret ? 100 : 40) + '%'; bar.appendChild(bi); st.appendChild(bar);
+  var go = el('button', 'go'); go.type = 'button'; go.textContent = '⬇ تحميل الملف (Excel .xlsm)'; go.onclick = function(){ insTelecharger(go, 0); }; st.appendChild(go);
+  if(!E.pret){ var g2 = el('button', 'kfrefresh'); g2.type = 'button'; g2.textContent = 'تحميل رغم ذلك (بالمعطيات الحالية)'; g2.onclick = function(){ if(confirm('بعض المعلومات ناقصة: ستبقى خانات فارغة. هل تريد التحميل رغم ذلك؟')) insTelecharger(g2, 1); }; st.appendChild(g2); }
+  s.appendChild(st);
+  if(E.manques.length || E.attentes.length){
+    var bm = bloc(s, 'ما ينقص الملف', 'اضغط على سطر لتصل إلى الخانة (الخانات البرتقالية).');
+    E.manques.forEach(function(m){ var x = el('button', 'insmini'); x.type = 'button'; x.textContent = '📝 ' + m.t; x.onclick = function(){ insAller(m.k); }; bm.appendChild(x); });
+    E.attentes.forEach(function(t){ var x = el('div', 'insatt'); x.textContent = '⏳ ' + t; bm.appendChild(x); });
+  }
+  var rf = el('button', 'lien'); rf.type = 'button'; rf.textContent = 'تحديث الحساب'; rf.onclick = insOuvrir; s.appendChild(rf);
+  /* 1) المؤسسة */
+  var b1 = bloc(s, 'بيانات المؤسسة', 'تُكتب في رأس كل ورقة من الملف.'), f1 = el('div', 'insf'); b1.appendChild(f1);
+  insChamp(f1, 'المقاطعة', C.district, 'text', function(v){ C.district = v; });
+  var g = el('div', 'insg2'); f1.appendChild(g);
+  insChamp(g, 'الدائرة', C.daira, 'text', function(v){ C.daira = v; }); insChamp(g, 'البلدية', C.commune, 'text', function(v){ C.commune = v; });
+  insChamp(f1, 'اسم المدرسة', C.ecole, 'text', function(v){ C.ecole = v; });
+  var g1 = el('div', 'insg2'); f1.appendChild(g1);
+  insChamp(g1, 'عدد الحجرات', C.salles, 'number', function(v){ C.salles = v; });
+  insSelect(g1, 'المطعم', C.cantine, [['نعم', 'نعم'], ['لا', 'لا']], function(v){ C.cantine = v; });
+  insChamp(f1, 'مكان التحرير', C.lieu, 'text', function(v){ C.lieu = v; });
+  /* 2) المكيف */
+  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF. المعدل يُؤخذ من ملف الأستاذة، وإلا أدخله يدويًا (خاصة الوافدين من مؤسسة أخرى).');
+  C.muk.forEach(function(e, i){
+    var bx = el('div', 'inspu'), f = el('div', 'insf'); bx.appendChild(f);
+    var ga = el('div', 'insg2'); f.appendChild(ga);
+    insChamp(ga, 'اللقب', e.lqb, 'text', function(v){ e.lqb = v; }); insChamp(ga, 'الاسم', e.nom, 'text', function(v){ e.nom = v; });
+    var gb = el('div', 'insg2'); f.appendChild(gb);
+    insChamp(gb, 'تاريخ الازدياد', e.naiss, 'date', function(v){ e.naiss = v; });
+    insSelect(gb, 'الجنس', e.sexe, [['', 'تلقائي (من قائمة الوزارة)'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']], function(v){ e.sexe = v; }, 'muk:' + e.id + ':sexe');
+    insChamp(f, 'المدرسة الأصلية', e.orig, 'text', function(v){ e.orig = v; }, 'muk:' + e.id + ':orig');
+    insSelect(f, 'هل هو وافد من مؤسسة أخرى؟', e.vient ? '1' : '0', [['0', 'لا'], ['1', 'نعم']], function(v){ e.vient = Number(v); }, null);
+    var au = (E.auto.muk || {})[e.id] || {}, info = el('div', 'insnote');
+    info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل من ملف الأستاذة: ' + au.moy + (au.complet ? ' ✓' : ' (غير مكتمل: ' + au.raison + ')') : 'المعدل التلقائي: ' + (au.raison || 'غير متوفر');
+    f.appendChild(info);
+    insChamp(f, 'المعدل يدويًا (من 10) — يُغني عن التلقائي', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'muk:' + e.id + ':moy');
+    var rm = el('button', 'insmini'); rm.type = 'button'; rm.textContent = '🗑 حذف هذا التلميذ'; rm.onclick = function(){ if(confirm('حذف هذا التلميذ من القائمة؟')){ C.muk.splice(i, 1); insDessiner(); } }; bx.appendChild(rm);
+    b2.appendChild(bx);
+  });
+  var ad = el('button', 'insmini'); ad.type = 'button'; ad.textContent = '➕ إضافة تلميذ'; ad.onclick = function(){ C.muk.push({ id: 'n' + (new Date().getTime() % 1000000), lqb: '', nom: '', naiss: '', sexe: '', orig: C.ecole, vient: 0 }); insDessiner(); }; b2.appendChild(ad);
+  /* 3) الأجانب */
+  var b3 = bloc(s, 'التلاميذ الأجانب', 'المعدل يُحسب تلقائيًا عندما ينهي كل أساتذته حجز النقاط (نفس حساب محضر النتائج).');
+  C.ajanib.forEach(function(e){
+    var bx = el('div', 'inspu'), f = el('div', 'insf'); bx.appendChild(f);
+    var ga = el('div', 'insg2'); f.appendChild(ga);
+    insChamp(ga, 'اللقب', e.lqb, 'text', function(v){ e.lqb = v; }); insChamp(ga, 'الاسم', e.nom, 'text', function(v){ e.nom = v; });
+    var gb = el('div', 'insg2'); f.appendChild(gb);
+    insChamp(gb, 'تاريخ الازدياد', e.naiss, 'date', function(v){ e.naiss = v; });
+    insSelect(gb, 'الجنس', e.sexe, [['', 'تلقائي'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']], function(v){ e.sexe = v; }, 'aj:' + e.id + ':sexe');
+    insChamp(f, 'الجنسية الأصلية', e.nation, 'text', function(v){ e.nation = v; }, 'aj:' + e.id + ':nation');
+    var au = (E.auto.aj || {})[e.id] || {}, info = el('div', 'insnote');
+    info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل المحسوب: ' + au.moy + (au.complet ? ' ✓ (كل الأساتذة أنهوا)' : ' — ينتظر: ' + (au.attente || []).join(' ، ')) : 'المعدل: ' + (au.raison || 'غير متوفر');
+    f.appendChild(info);
+    insChamp(f, 'المعدل يدويًا (اختياري)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'aj:' + e.id + ':moy');
+    b3.appendChild(bx);
+  });
+  /* 4) المعيدون */
+  var NIV = [[2, 'السنة 1'], [3, 'السنة 2'], [4, 'السنة 3'], [5, 'السنة 4'], [6, 'السنة 5']];
+  var b4 = bloc(s, 'عدد المعيدين (حاليًا)', E.redoAuto ? 'محسوب من قائمة الوزارة. اكتب رقمًا فقط إن أردت تغييره.' : 'عمود صفة التمدرس غير موجود في قائمة الوزارة: أدخل الأعداد.'), f4 = el('div', 'insf'); b4.appendChild(f4);
+  var g4 = el('div', 'insg2'); f4.appendChild(g4);
+  NIV.forEach(function(n){
+    var i = insChamp(g4, n[1] + (E.redoAuto ? ' (تلقائي: ' + E.redoAuto[n[0]] + ')' : ''), (C.redo || {})[n[0]], 'number', function(v){ C.redo = C.redo || {}; C.redo[n[0]] = v; });
+    if(!E.redoAuto && !E.manques.every(function(m){ return m.k !== 'redo'; })) i.parentNode.classList.add('insmq');
+    i.parentNode.setAttribute('data-k', 'redo');
+  });
+  /* 5) المناصب (اختياري) */
+  var b5 = bloc(s, 'المناصب المالية (اختياري)', 'الأساتذة (تحضيري، مكيف، عربية، فرنسية، إنجليزية، رياضة) يُحسبون تلقائيًا: تحضيري ' + E.profs.prep + ' · مكيف ' + E.profs.muk + ' · عربية ' + E.profs.ar + ' · فرنسية ' + E.profs.fr + ' · إنجليزية ' + E.profs.en + ' · رياضة ' + E.profs.sp + '.'), f5 = el('div', 'insf'); b5.appendChild(f5);
+  var P = C.postes = C.postes || {};
+  insSelect(f5, 'المدير(ة)', P.dirExempt, [['', '—'], ['oui', 'معفى'], ['non', 'غير معفى']], function(v){ P.dirExempt = v; });
+  var g5 = el('div', 'insg2'); f5.appendChild(g5);
+  insChamp(g5, 'ناظر', P.nazir, 'number', function(v){ P.nazir = v; }); insChamp(g5, 'مساعد الحياة المدرسية', P.masaid, 'number', function(v){ P.masaid = v; });
+  insChamp(g5, 'مربي متخصص', P.mrabbi, 'number', function(v){ P.mrabbi = v; }); insChamp(g5, 'مربي متخصص رئيس', P.mrabbiRais, 'number', function(v){ P.mrabbiRais = v; });
+  /* 6) الوضعية المقترحة (اختياري) */
+  var dt = el('details', 'dc'), sm = el('summary'); sm.textContent = 'الوضعية المقترحة للسنة القادمة (اختياري)'; dt.appendChild(sm);
+  var f6 = el('div', 'insf'); dt.appendChild(f6);
+  var L7 = [[0, 'تحضيري'], [1, 'مكيف'], [2, 'س1'], [3, 'س2'], [4, 'س3'], [5, 'س4'], [6, 'س5']];
+  C.admis = C.admis || {}; C.unitesProp = C.unitesProp || {};
+  L7.forEach(function(n){
+    var gg = el('div', 'insg2'); f6.appendChild(gg);
+    insChamp(gg, 'المقبولون — ' + n[1], C.admis[n[0]], 'number', function(v){ C.admis[n[0]] = v; });
+    insChamp(gg, 'الوحدات المقترحة — ' + n[1], C.unitesProp[n[0]], 'number', function(v){ C.unitesProp[n[0]] = v; });
+  });
+  s.appendChild(dt);
+  var sv = el('button', 'go'); sv.type = 'button'; sv.style.marginTop = '14px'; sv.textContent = '💾 حفظ وتحديث الملف'; sv.onclick = function(){ insSauver(sv); }; s.appendChild(sv);
+}
+function insAller(k){
+  var n = document.querySelector('#ins [data-k="' + k + '"]'); if(!n) return;
+  n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.classList.add('flash'); var i = n.querySelector('input,select'); if(i) setTimeout(function(){ try{ i.focus(); }catch(e){} }, 400);
+  setTimeout(function(){ n.classList.remove('flash'); }, 3500);
+}
+function insSauver(btn){
+  var t0 = btn.textContent; btn.disabled = true; btn.textContent = '...جارٍ الحفظ والحساب';
+  var C = INS.cfg, moy = {}; Object.keys(INS.moy).forEach(function(k){ moy[k] = INS.moy[k]; });
+  /* effacer une moyenne manuelle = champ vide : on l'envoie vide pour que le serveur la retire */
+  var body = { district: C.district, daira: C.daira, commune: C.commune, ecole: C.ecole, lieu: C.lieu, salles: C.salles, cantine: C.cantine, postes: C.postes,
+               admis: C.admis, unitesProp: C.unitesProp, redo: C.redo, muk: C.muk, ajanib: C.ajanib, moy: moy };
+  var js = JSON.stringify(body), pr;
+  if(HAS_GAS) pr = new Promise(function(ok, ko){ google.script.run.withSuccessHandler(ok).withFailureHandler(ko).insSauver(CODE, js); });
+  else pr = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ins_sauver', code: CODE, json: js }) }).then(function(r){ return r.json(); }).then(function(j){ return j.r; });
+  pr.then(function(r){
+    btn.disabled = false; btn.textContent = t0;
+    if(!r || r.err){ toast('حدث خطأ، حاول مرة أخرى'); return; }
+    INS.etat = r; INS.cfg = JSON.parse(JSON.stringify(r.cfg)); INS.moy = JSON.parse(JSON.stringify(r.manuel || {}));
+    toast('تم الحفظ ✓'); insDessiner(); insBanniere();
+  }, function(){ btn.disabled = false; btn.textContent = t0; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function insTelecharger(btn, force){
+  var t0 = btn.textContent; btn.disabled = true; btn.textContent = '...جارٍ إعداد الملف';
+  function fin(){ btn.disabled = false; btn.textContent = t0; }
+  appel({ action: 'ins_tele', code: CODE, force: force ? 1 : 0 }).then(function(r){
+    fin();
+    if(!r){ toast('تعذّر الاتصال، حاول مرة أخرى'); return; }
+    if(r.err === 'incomplet'){ toast('الملف غير جاهز بعد'); insCharger(true); return; }
+    if(r.err === 'tri3'){ toast('النموذج خاص بالفصلين الأول والثاني'); return; }
+    if(r.err){ toast('حدث خطأ، حاول مرة أخرى'); return; }
+    var bin = atob(r.b64), u = new Uint8Array(bin.length); for(var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    enregistrer(new Blob([u], { type: 'application/vnd.ms-excel.sheet.macroEnabled.12' }), r.name);
+    toast('تم تحميل الملف ✓'); insCharger(true);
+  }, function(){ fin(); toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+</script>
+
 </body>
 </html>
