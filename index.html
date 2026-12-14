@@ -6924,7 +6924,10 @@ if(typeof pvMenu === 'function'){
     var d1 = el('button', 'go pvdoc'); d1.type = 'button'; d1.innerHTML = '<span style="font-size:26px">📋</span><span style="flex:1"><b></b><small></small></span>';
     d1.querySelector('b').textContent = T('محضر النتائج الفصلية'); d1.querySelector('small').textContent = T('ورقة واحدة بمعدلات كل تلاميذ القسم');
     d1.onclick = function(){ PV.type = 'pv'; pvOuvrir(d1); };
-    s.appendChild(d1);
+    var d2 = el('button', 'go pvdoc alt'); d2.type = 'button'; d2.innerHTML = '<span style="font-size:26px">📄</span><span style="flex:1"><b></b><small></small></span>';
+    d2.querySelector('b').textContent = T('كشوف النقاط'); d2.querySelector('small').textContent = T('ورقة خاصة بكل تلميذ');
+    d2.onclick = function(){ PV.type = 'ks'; pvOuvrir(d2); };
+    s.appendChild(d1); s.appendChild(d2);
   };
 }
 /* ---------- impression : les 3 étapes sont visibles dès le début (les boutons d'impression sont grisés tant que le prof n'a pas confirmé) ---------- */
