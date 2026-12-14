@@ -7054,6 +7054,50 @@ if(typeof ouvrir === 'function'){
     }catch(e){}
   };
 }
+
+/* ---------- V46 : bannière verte « تأكيد المحضر » dès l'ouverture (prof d'arabe) + sur le tableau de bord du censeur ---------- */
+GAS_FN.pv_attente_dir = ['pvAttenteDir', ['code']];
+function pvBanniere(titre, sous2, fn){
+  var a = el('button', 'insban ok pvban'); a.type = 'button';
+  a.innerHTML = '<span class="ai">✅</span><span style="flex:1"><b></b><small></small></span>';
+  a.querySelector('b').textContent = titre; a.querySelector('small').textContent = sous2; a.onclick = fn; return a;
+}
+function placerBanniere(h, a){ var old = h.querySelector('.pvban'); if(old) old.parentNode.removeChild(old); var g = h.querySelector('.greet'); h.insertBefore(a, g ? g.nextSibling : h.firstChild); }
+function profPvBanniere(){
+  var h = $('prof'); if(!h || MODEUI !== 'prof' || !ESP || ESP.m !== 'ar') return;
+  appel({ action: 'pv_attente', code: CODE }).then(function(r){
+    var h2 = $('prof'); if(!h2 || MODEUI !== 'prof') return;
+    var old = h2.querySelector('.pvban'); if(old) old.parentNode.removeChild(old);
+    if(!r || !r.liste || !r.liste.length) return;
+    var x = r.liste[0], cs = ESP.cl.filter(function(c){ return PV_CL.indexOf(c) > -1; });
+    placerBanniere(h2, pvBanniere('نتائج قسم ' + x.c + ' جاهزة للتأكيد' + (r.liste.length > 1 ? ' (+' + (r.liste.length - 1) + ')' : ''),
+      'اضغط هنا، راجِع المعدلات، ثم اضغط الزر الأخضر ليظهر زر الطباعة', function(){
+        PV.cl = x.c; PV.tri = x.tri; PV.type = 'pv';
+        PV.info = '🔔 أنهى كل أساتذة قسم ' + x.c + ' حجز نقاطهم. راجِع المعدلات أدناه، وإذا كانت صحيحة اضغط الزر الأخضر لتظهر أزرار الطباعة والتحميل.';
+        pvMenu(cs, 'prof'); var go = document.querySelector('#pvs button.go'); if(go) pvOuvrir(go);
+      }));
+  }, function(){});
+}
+function dirPvBanniere(){
+  var h = $('dir'); if(!h || MODEUI !== 'dir') return;
+  appel({ action: 'pv_attente_dir', code: CODE }).then(function(r){
+    var h2 = $('dir'); if(!h2 || MODEUI !== 'dir') return;
+    var old = h2.querySelector('.pvban'); if(old) old.parentNode.removeChild(old);
+    if(!r || !r.liste || !r.liste.length) return;
+    var noms = r.liste.map(function(x){ return x.c; }), x = r.liste[0];
+    placerBanniere(h2, pvBanniere('محاضر جاهزة للتأكيد: ' + noms.join('، '), 'اضغط هنا لمعاينة المحضر ثم تأكيده بالزر الأخضر (يمكنك التأكيد مكان الأستاذ)', function(){
+      PV.cl = x.c; PV.tri = x.tri; PV.type = 'pv'; PV.back = 'dir';
+      PV.info = '🔔 محضر ' + x.c + ' جاهز: كل الأساتذة أنهوا. راجِع المعدلات ثم اضغط الزر الأخضر لتأكيده. الأقسام الجاهزة: ' + noms.join('، ');
+      pvMenu(PV_CL, 'dir'); var go = document.querySelector('#pvs button.go'); if(go) pvOuvrir(go);
+    }));
+  }, function(){});
+}
+var _apB = afficherProf;
+afficherProf = function(d){ _apB(d); setTimeout(profPvBanniere, 500); };
+var _adB = afficherDir;
+afficherDir = function(d){ _adB(d); setTimeout(dirPvBanniere, 500); };
+var PVB_T = null, _mB = montrer;
+montrer = function(n){ _mB(n); if(n === 'prof' || n === 'dir'){ clearTimeout(PVB_T); PVB_T = setTimeout(n === 'prof' ? profPvBanniere : dirPvBanniere, 400); } };
 })();
 </script>
 
