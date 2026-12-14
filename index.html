@@ -5157,6 +5157,7 @@ function pvDessinerPV(D){
   var L = 50, R = W - 50, TW = R - L, n = D.eleves.length, nc = D.cols.length;
   pvEntete(x, D, W, 'محضر النتائج الفصلية : ' + D.tri + ' ' + D.annee);
   x.textAlign = 'right'; x.font = kfF(22, 1); x.fillText('القسم : ' + D.classe, R, 312);
+  x.textAlign = 'left'; x.fillText('أستاذ(ة) اللغة العربية : ' + ((D.profs && D.profs.ar) || '—'), L, 312);   /* (V45) prof d'arabe de la classe */
   var cw = Math.floor((TW - 56 - 240 - 48 - 56 - 80 - 90) / nc), cols = [{ l: 'الرقم', w: 56 }, { l: 'لقب و اسم التلميذ', w: 240, nm: 1 }, { l: 'العمر', w: 48 }, { l: 'الإعادة', w: 56 }];
   D.cols.forEach(function(k){ cols.push({ l: k.l, w: cw, k: k.k }); });
   var used = 0; cols.forEach(function(q){ used += q.w; }); cols.push({ l: 'المعدل الفصلي', w: 80, av: 1 }); used += 80; cols.push({ l: 'الجزاء', w: TW - used });
@@ -5175,7 +5176,7 @@ function pvDessinerPV(D){
     xr -= q.w;
   });
   var yb = y0 + HH + n * rh + 38; x.textAlign = 'right'; x.font = kfF(22, 1); x.fillText('حرر في: ' + D.ecole.replace(/.*\((.*)\)/, '$1') + ' بتاريخ: ' + D.date, R, yb);
-  pvCachet(x, L + 20, yb - 20, H, 300);
+  pvCachet(x, L + 10, yb - 20, H, 390);   /* (V45) cachet agrandi */
   return c;
 }
 var KS_SUBS = ['التعبير والتواصل الشفوي', 'القراءة والمحفوظات', 'الكتابة والإملاء'];
@@ -5315,7 +5316,7 @@ function pvDessinerKS(D, e){
   x.fillStyle = '#111'; x.font = amF(23, 0);
   x.textAlign = 'right'; x.fillText('حرر بــ:' + D.commune + ' في :' + D.date, 1167, 1277 + dy);
   x.textAlign = 'left'; x.fillText('مدير المدرسة الابتدائية (اللقب ، الاسم، الختم و الامضاء)', 72, 1277 + dy);
-  pvCachet(x, 110, 1277 + dy + 18, H, 300);
+  pvCachet(x, 90, 1277 + dy + 18, H, 390);   /* (V45) cachet agrandi */
   var av = e.avg === null ? '' : Number(e.avg).toFixed(2);
   var qr;
   qr = [num, e.p, e.q, String(e.b).replace(/\//g, '-'), e.lieu || '', D.codeEcole + ' >> ' + D.codeClasse, D.commune, D.date.replace(/\//g, '.') + ' >> m' + D.triNum + ': ' + av].join('>>');
@@ -6782,21 +6783,21 @@ function insRedoDessiner(filtre){
 (function(){
 var st = document.createElement('style');
 st.textContent =
-  '#prof .greet{display:block;padding:16px 16px 12px;margin-bottom:12px}#prof .gh{font-size:20px}#prof .gs{font-size:13.5px;margin-top:4px}#prof .gmot{display:none}' +
-  '#prof .gbar{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}' +
-  '.gico{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#fff;font-family:inherit;padding:0;min-width:58px;cursor:pointer}' +
-  '.gico .gi{width:44px;height:44px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34)}' +
-  '.gico small{font-size:11px;line-height:1.25;text-align:center;opacity:.97;max-width:70px}' +
-  '.gico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+  '#prof .greet{display:block;padding:12px 14px 10px;margin-bottom:10px}#prof .gh{font-size:18px}#prof .gs{font-size:12.5px;margin-top:2px}#prof .gmot{display:none}' +
+  '#prof .gbar{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}' +
+  '.gico{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:#fff;font-family:inherit;padding:0;min-width:52px;cursor:pointer}' +
+  '.gico .gi{width:38px;height:38px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34)}' +
+  '.gico small{font-size:10.5px;line-height:1.25;text-align:center;opacity:.97;max-width:70px}' +
+  '.gico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
   '.gico .gb{position:absolute;top:-6px;right:4px;min-width:20px;height:20px;border-radius:10px;background:#f43f5e;color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #0a5a54}' +
   '.gico.puls .gi{background:rgba(251,191,36,.38);border-color:#fde68a;animation:profpulse 1.4s ease-in-out infinite}.gico.puls small{font-weight:700;color:#fde68a}' +
   '.gico.on .gi{background:rgba(74,222,128,.38);border-color:#86efac}' +
   '@keyframes profpulse{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.85)}60%{box-shadow:0 0 0 13px rgba(251,191,36,0)}}' +
   '#prof .nextstep,#prof .helpbox,#prof .avis,#prof .staycard,#prof>.lien{display:none!important}' +
   '#exbox .exann,#exbox .exlus,#exbox .exanniv{display:none!important}' +
-  '#prof .grid .rub.big{grid-column:1/-1;flex-direction:row;align-items:center;gap:16px;padding:20px 18px}' +
-  '#prof .grid .rub.big .ei{width:66px;height:66px;font-size:33px;border-radius:21px}#prof .grid .rub.big b{font-size:19px}#prof .grid .rub.big small{font-size:13.5px;margin-top:3px}' +
-  '#prof .grid .rub.big>span:last-child{flex:1;min-width:0}#prof .grid .rub.big .pg{margin-top:9px}' +
+  '#prof .grid{gap:10px}#prof .grid .rub.big{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:12px 14px}#prof .grid .rub:not(.big){padding:11px 12px}#prof .grid .rub:not(.big) .ei{width:40px;height:40px;font-size:21px;border-radius:13px}#prof .grid .rub:not(.big) b{font-size:14.5px}#prof .grid .rub:not(.big) small{font-size:11.5px}' +
+  '#prof .grid .rub.big .ei{width:48px;height:48px;font-size:24px;border-radius:16px}#prof .grid .rub.big b{font-size:17px}#prof .grid .rub.big small{font-size:12.5px;margin-top:2px}' +
+  '#prof .grid .rub.big>span:last-child{flex:1;min-width:0}#prof .grid .rub.big .pg{margin-top:6px}' +
   '#profsheet .sheet{max-height:88vh;overflow-y:auto}#profsheet .exann{margin-top:14px}' +
   '#profsheet .pstep{display:flex;gap:10px;align-items:flex-start;margin:9px 0;font-size:14.5px;line-height:1.8}#profsheet .pstep i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:2px}' +
   '.pvlock{margin-top:14px;padding:12px;border:1.5px dashed var(--line2);border-radius:16px;background:var(--bg)}.pvlock p{margin:0 0 8px;font-size:13.5px;color:var(--mut);line-height:1.8;font-weight:600}' +
@@ -6923,10 +6924,7 @@ if(typeof pvMenu === 'function'){
     var d1 = el('button', 'go pvdoc'); d1.type = 'button'; d1.innerHTML = '<span style="font-size:26px">📋</span><span style="flex:1"><b></b><small></small></span>';
     d1.querySelector('b').textContent = T('محضر النتائج الفصلية'); d1.querySelector('small').textContent = T('ورقة واحدة بمعدلات كل تلاميذ القسم');
     d1.onclick = function(){ PV.type = 'pv'; pvOuvrir(d1); };
-    var d2 = el('button', 'go pvdoc alt'); d2.type = 'button'; d2.innerHTML = '<span style="font-size:26px">📄</span><span style="flex:1"><b></b><small></small></span>';
-    d2.querySelector('b').textContent = T('كشوف النقاط'); d2.querySelector('small').textContent = T('ورقة خاصة بكل تلميذ');
-    d2.onclick = function(){ PV.type = 'ks'; pvOuvrir(d2); };
-    s.appendChild(d1); s.appendChild(d2);
+    s.appendChild(d1);
   };
 }
 /* ---------- impression : les 3 étapes sont visibles dès le début (les boutons d'impression sont grisés tant que le prof n'a pas confirmé) ---------- */
@@ -6942,6 +6940,114 @@ if(typeof pvVue === 'function'){
       w.appendChild(p);
       ['🖨️ طباعة في طابعة المدرسة', '⬇ تحميل PDF'].forEach(function(t){ var b = el('button', 'go'); b.type = 'button'; b.disabled = true; b.textContent = T(t); w.appendChild(b); });
       ab.appendChild(w);
+    }catch(e){}
+  };
+}
+})();
+</script>
+
+<script>
+/* =====================================================================
+   V45b — محضر النتائج visible en grand + confirmation par le censeur · pastilles « الفصل » · bulletins P1 réservés au censeur · attestations : 2 copies max
+   ===================================================================== */
+(function(){
+var st = document.createElement('style');
+st.textContent =
+  '#pvs .actionbar{position:static;margin:16px 0 0;padding:14px 0 0;background:none;backdrop-filter:none;box-shadow:none;border-top:1px solid var(--line)}' +
+  '#pvs .kfpre{margin-top:10px}#pvs .kfpre img{cursor:zoom-in}.pvzoomhint{font-size:12.5px;color:var(--mut);text-align:center;margin:6px 0 0}' +
+  '#pvzoom{position:fixed;inset:0;z-index:9998;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}#pvzoom img{display:block;max-width:none;width:230%}@media(min-width:900px){#pvzoom img{width:100%}}' +
+  '#pvzoom button{position:fixed;top:10px;left:10px;z-index:9999;border:0;border-radius:14px;background:#0f766e;color:#fff;font-family:inherit;font-size:16px;font-weight:700;padding:12px 18px;box-shadow:0 6px 18px rgba(0,0,0,.3)}';
+document.head.appendChild(st);
+
+/* ---------- 1) pastilles des trimestres : « الفصل الأول » + petite icône de médaille ---------- */
+exBadges = function(box){
+  var B = EX.badges, g = document.querySelector('#prof .greet'); if(!B || !g) return;
+  var old = g.querySelector('.bdgz'); if(old) old.parentNode.removeChild(old);
+  var z = el('div', 'bdgz'), N = ['الفصل الأول', 'الفصل الثاني', 'الفصل الثالث'];
+  z.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center';
+  var cap = el('span'); cap.style.cssText = 'font-size:11px;color:#fff;opacity:.85'; cap.textContent = T('وسام إنهاء الحجز في الموعد :'); z.appendChild(cap);
+  [1, 2, 3].forEach(function(i){
+    var b = B.liste.filter(function(x){ return x.tri === i; })[0], c = el('span');
+    c.style.cssText = 'padding:2px 9px;border-radius:99px;font-size:12px;color:#fff;border:1px ' + (!b ? 'dashed rgba(255,255,255,.35);opacity:.55' : b.un ? 'solid #ffd54a;background:rgba(255,200,40,.3)' : 'solid rgba(255,255,255,.55);background:rgba(255,255,255,.16)');
+    c.textContent = (!b ? '🔒 ' : b.un ? '🏆 ' : '🏅 ') + T(N[i - 1]);
+    c.title = T(!b ? 'يُفتح عند إنهاء حجز هذا الفصل في الموعد' : (b.un ? 'كنت السبّاق في إنهاء الحجز' : 'أنهيت حجز هذا الفصل في الموعد'));
+    z.appendChild(c);
+  });
+  var bar = g.querySelector('.gbar'); if(bar) g.insertBefore(z, bar); else g.appendChild(z);
+};
+
+/* ---------- 2) محضر النتائج : l'aperçu passe EN PREMIER, en grand (et se touche pour zoomer) ; le censeur peut confirmer ---------- */
+function pvZoom(src){
+  var o = document.getElementById('pvzoom'); if(o) o.parentNode.removeChild(o);
+  o = el('div'); o.id = 'pvzoom'; var im = new Image(); im.src = src; var b = el('button'); b.type = 'button'; b.textContent = '✕ ' + T('إغلاق');
+  b.onclick = function(){ o.parentNode.removeChild(o); }; o.appendChild(b); o.appendChild(im); document.body.appendChild(o);
+}
+if(typeof pvVue === 'function'){
+  var _pvv2 = pvVue;
+  pvVue = function(){
+    _pvv2();
+    try{
+      var D = PV.D, s = $('pvs'), cd = s.querySelector('.kfcond'), pv = s.querySelector('.kfpre'), nav = s.querySelector('.kfnav');
+      if(cd && pv){ if(nav) s.insertBefore(nav, cd); s.insertBefore(pv, cd);
+        if(!s.querySelector('.pvzoomhint')){ var hn = el('p', 'pvzoomhint'); hn.textContent = T('👆 اضغط على الصورة لتكبيرها'); s.insertBefore(hn, cd); }
+        pv.onclick = function(){ var im = pv.querySelector('img'); if(im) pvZoom(im.src); };
+      }
+      var ab = s.querySelector('.actionbar');
+      if(ab && PV.back === 'dir' && !D.conf){
+        var wb = ab.querySelector('.pvbn.att:last-child');
+        if(wb) wb.textContent = '⏳ لم يؤكّد الأستاذ(ة) بعدُ. يمكنك أنت تأكيد المحضر بالزر الأخضر أدناه، ثم الطباعة أو التحميل.';
+        var ch = el('p', 'pvch'); ch.textContent = T('راجِع المعدلات أعلاه، ثم:'); ab.appendChild(ch);
+        var ok = el('button', 'pvok'); ok.type = 'button'; ok.appendChild(document.createTextNode('✅ تأكيد المحضر (النتائج صحيحة)'));
+        var sm = el('small'); sm.textContent = 'بعد التأكيد تستطيع الطباعة أو التحميل'; ok.appendChild(sm);
+        if(!D.pret) ok.disabled = true; ok.onclick = function(){ pvConfirmerClic(ok); }; ab.appendChild(ok);
+        if(!D.pret){ var nb = el('div', 'pvbn no'); nb.style.marginTop = '10px'; nb.textContent = 'لا يمكن التأكيد قبل أن يُنهي كل أساتذة القسم حجز النقاط.'; ab.appendChild(nb); }
+      }
+    }catch(e){ if(window.console) console.error(e); }
+  };
+}
+
+/* ---------- 3) bulletins P1 : plus d'impression côté prof (aperçu seulement) ; le censeur a sa carte ---------- */
+if(typeof dessinerP1 === 'function'){
+  var _dp1 = dessinerP1;
+  dessinerP1 = function(){ _dp1(); if(MODEUI === 'prof'){ var ab = document.querySelector('#p1 .actionbar'); if(ab) ab.parentNode.removeChild(ab); } };
+}
+var b1 = $('btnp1'); if(b1) b1.textContent = '👁 معاينة ملاحظات القسم كله';
+function dirP1Menu(){
+  montrer('p1'); var s = sous('p1', '📋', 'بطاقات السنة الأولى', 'dir');
+  var p = el('p', 'bdesc'); p.textContent = T('اختر القسم لمعاينة ملاحظاته ثم طباعة بطاقات كل التلاميذ.'); s.appendChild(p);
+  ['أولى 1', 'أولى 2'].forEach(function(c){
+    var b = el('button', 'go pvdoc'); b.type = 'button'; b.innerHTML = '<span style="font-size:26px">📋</span><span style="flex:1"><b></b><small></small></span>';
+    b.querySelector('b').textContent = c; b.querySelector('small').textContent = T('معاينة وطباعة');
+    b.onclick = function(){
+      b.disabled = true;
+      appel({ action: 'apercu_p1', code: CODE, classe: c }).then(function(r){
+        b.disabled = false; if(!r || r.err){ toast('تعذّر تحميل الملاحظات، حاول مرة أخرى'); return; }
+        if(typeof NT === 'undefined' || !NT) NT = {}; NT.p1 = c; P1D = r; dessinerP1();
+        var back = document.querySelector('#p1 .retour'); if(back) back.onclick = dirP1Menu;
+      }, function(){ b.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+    };
+    s.appendChild(b);
+  });
+}
+var _ad3 = afficherDir;
+afficherDir = function(d){
+  _ad3(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr && !gr.querySelector('.p1rub')){ var r = rub(gr, '🖨️', 'e-or', 'بطاقات السنة الأولى', 'معاينة وطباعة ملاحظات أولى 1 وأولى 2', dirP1Menu); r.className += ' p1rub'; }
+};
+
+/* ---------- 4) attestations de travail : 1 ou 2 copies seulement (prof et administration 1948) ---------- */
+function max2(cp){ if(!cp) return; for(var i = 2; i < cp.children.length; i++) cp.children[i].style.display = 'none'; }
+var _apUX2 = afficherProf;
+afficherProf = function(d){ _apUX2(d); try{ if(COP_A > 2) COP_A = 2; max2(document.querySelector('#rattest .copies')); }catch(e){} };
+if(typeof ouvrir === 'function'){
+  var _ouv = ouvrir;
+  ouvrir = function(mode){
+    _ouv(mode);
+    try{
+      var cp = document.querySelector('#ecole .copies'); if(!cp) return;
+      for(var i = 2; i < cp.children.length; i++) cp.children[i].style.display = (mode === 'prof') ? 'none' : '';
+      if(mode === 'prof' && COPIES > 2){ COPIES = 2; nb(2, cp.children[1]); }
     }catch(e){}
   };
 }
