@@ -2580,6 +2580,21 @@ function surNote(fe, lg, j, inp, obs){
   }
   marquer(fe, lg);
   majProg();
+  verifPetite(fe, lg, j, inp, obs);
+}
+
+/* (V46) garde-fou : une note entre 0 et 1 (ex. « 1 » tapé au lieu de « 10 ») demande confirmation */
+function verifPetite(fe, lg, j, inp, obs){
+  clearTimeout(inp._pt);
+  var raw = inp.value;
+  if(raw === '' || /\.$/.test(raw) || !/^\d/.test(raw) || fe.cols[j].max < 10) return;
+  var n = Number(raw);
+  if(!(n >= 0 && n <= 1) || inp._okv === raw) return;
+  inp._pt = setTimeout(function(){
+    if(inp.value !== raw || inp._okv === raw) return;
+    if(confirm('هل أنت متأكد أنك تريد منح النقطة «' + raw + '» لهذا التلميذ؟\n' + (lg.n || '') + '\n\nتنبيه: النقطة بين 0 و 1 — هل كنت تقصد ' + (n === 1 ? '10' : 'نقطة أخرى') + '؟')) inp._okv = raw;
+    else { inp.value = ''; surNote(fe, lg, j, inp, obs); try{ inp.focus(); }catch(e){} }
+  }, 1400);
 }
 
 function marquer(fe, lg){
@@ -6842,6 +6857,7 @@ function insRedoDessiner(filtre){
    Mêmes fiches que celles du prof d'arabe (كشف مستويات التحكم, une page A4 par élève), pour أولى 1 et أولى 2.
    ===================================================================== */
 GAS_FN.kfd_apercu = ['kfdApercu', ['code', 'classe']];
+GAS_FN.pv_fini = ['pvToutFini', ['code']];
 (function(){ var ref = $('drs'); var d = document.createElement('div'); d.id = 'dkf'; d.className = 'screen'; ref.parentNode.insertBefore(d, ref.nextSibling); })();
 var _kfdMontrer = montrer;
 montrer = function(n){ _kfdMontrer(n); var e = $('dkf'); if(e) e.classList.toggle('on', n === 'dkf'); };
@@ -6849,6 +6865,16 @@ var KFD = { classe: '' };
 var _kfdAD = afficherDir;
 afficherDir = function(d){
   _kfdAD(d);
+  /* rappel : tous les profs ont fini de saisir (une seule fois par trimestre) */
+  try{
+    appel({ action: 'pv_fini', code: CODE }).then(function(r){
+      if(!r || r.err || !r.fini) return;
+      var k = 'fini_' + r.tri, deja = ''; try{ deja = localStorage.getItem(k) || ''; }catch(e){}
+      if(deja) return;
+      try{ localStorage.setItem(k, '1'); }catch(e){}
+      alert('✅ كل الأساتذة أنهوا إدخال النقاط (' + r.tri + ' — ' + r.total + ' أقسام).\nملف «وثائق المدرسة» جاهز للتحميل بالمعدلات الكاملة.');
+    }, function(){});
+  }catch(e){}
   var gr = document.querySelector('#dir .grid');
   if(gr && !gr.querySelector('.kfdrub')){ var r = rub(gr, '📋', 'e-vert', 'كشوف السنة الأولى', 'معاينة · تحميل PDF · طباعة كشوف أولى 1 وأولى 2', kfdMenu); r.className += ' kfdrub'; }
 };
