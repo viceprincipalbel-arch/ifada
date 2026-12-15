@@ -1279,6 +1279,9 @@ var GAS_FN = {
   ex_conn:          ['exConnDir',     ['code']],
   ex_graph:         ['exGraph',       ['code','force']],
   rs_etat:          ['rsEtat',        ['code']],
+  cour_etat:        ['courEtat',      ['code']],
+  cour_sauver:      ['courSauver',    ['code','toI','ccI','toD','ccD','auto']],
+  cour_envoyer:     ['courEnvoyer',   ['code','quel','force','test']],
   rs_tele:          ['rsTelecharger', ['code','force']],
   kf_etat:          ['kfEtat',        ['code','classe']],
   kf_apercu:        ['kfApercu',      ['code','classe']],
@@ -6975,6 +6978,87 @@ function kfdImprimer(go, dl, lab){
 }
 </script>
 
+<script>
+/* =====================================================================
+   V47 — إرسال الملفات بالبريد : نتائج التفتيش + وثائق المدرسة (validation par le censeur ou envoi auto)
+   ===================================================================== */
+(function(){ var ref = $('drs'); var d = document.createElement('div'); d.id = 'dml'; d.className = 'screen'; ref.parentNode.insertBefore(d, ref.nextSibling); })();
+var _mlMontrer = montrer;
+montrer = function(n){ _mlMontrer(n); var e = $('dml'); if(e) e.classList.toggle('on', n === 'dml'); };
+var ML = { E: null };
+var _mlAfficherDir = afficherDir;
+afficherDir = function(d){
+  _mlAfficherDir(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr) rub(gr, '📑', 'e-vert', 'إرسال الملفات بالبريد', 'نتائج التفتيش + وثائق المدرسة', mlOuvrir);
+};
+function mlDate(t){ var d = new Date(Number(t)); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function mlOuvrir(){
+  montrer('dml'); var s = sous('dml', '✉', 'إرسال الملفات بالبريد', 'dir');
+  var w = el('p', 'bdesc'); w.textContent = 'جارٍ التحميل…'; s.appendChild(w);
+  appel({ action: 'cour_etat', code: CODE }).then(function(r){
+    if(!r || r.err){ toast('حدث خطأ، حاول مرة أخرى'); return; } ML.E = r; mlDessiner();
+  }, function(){ toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function mlChamp(parent, lab, val, ph){
+  var w = el('label', 'nf'), l = el('span', 'nl'), i = el('input', 'in');
+  l.textContent = lab; i.type = 'email'; i.setAttribute('inputmode', 'email'); i.setAttribute('dir', 'ltr'); i.placeholder = ph || ''; i.value = val || '';
+  i.style.cssText = 'width:100%;height:46px;font-size:16px;margin-bottom:8px;text-align:left';
+  w.appendChild(l); w.appendChild(i); parent.appendChild(w); return i;
+}
+function mlDessiner(){
+  var E = ML.E, s = sous('dml', '✉', 'إرسال الملفات بالبريد', 'dir'), IN = {};
+  var ids = ['insp', 'doc'];
+  ids.forEach(function(k){
+    var F = E.fichiers[k];
+    var b = bloc(s, F.lib + ' — ' + E.tri, F.nom);
+    var st = el('div', 'exfile'), tp = el('div', 'exft'), a = el('span'), c = el('b');
+    a.textContent = 'الحالة'; c.textContent = F.envoye ? ('✓ أُرسل ' + mlDate(F.envoye.t) + (F.envoye.auto ? ' (تلقائيًا)' : '')) : (F.pret ? '✅ جاهز للإرسال' : '⏳ غير جاهز بعد');
+    c.style.color = F.envoye || F.pret ? '#1d6b2b' : '#a42222'; tp.appendChild(a); tp.appendChild(c); st.appendChild(tp); b.appendChild(st);
+    IN[k] = { to: mlChamp(b, 'عنوان المرسَل إليه', F.to, 'name@example.com'), cc: mlChamp(b, 'نسخة إلى (اختياري)', F.cc, 'name@example.com') };
+    var ob = el('p', 'bdesc'); ob.textContent = 'الموضوع: ' + F.objet; b.appendChild(ob);
+    var t1 = el('button', 'kfrefresh'); t1.type = 'button'; t1.textContent = 'إرسال تجريبي (للتأكد من وصول الملف)';
+    t1.onclick = function(){ mlEnvoyer(k, 1, t1, IN); };
+    var go = el('button', 'go'); go.type = 'button'; go.textContent = F.envoye ? '✉ إعادة الإرسال' : '✉ تأكيد وإرسال';
+    go.onclick = function(){ mlEnvoyer(k, 0, go, IN); };
+    b.appendChild(go); b.appendChild(t1);
+  });
+  var b2 = bloc(s, 'الإرسال التلقائي', 'عند اكتمال حجز كل النقاط يُرسل كل ملف مرة واحدة في الفصل إلى عنوانه، دون المرور بك.');
+  var lb = el('label', 'nf'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!E.auto; cb.style.cssText = 'width:22px;height:22px;margin-left:8px';
+  var sp = el('span'); sp.textContent = 'تفعيل الإرسال التلقائي'; lb.appendChild(cb); lb.appendChild(sp); b2.appendChild(lb);
+  var sv = el('button', 'go'); sv.type = 'button'; sv.textContent = 'حفظ العناوين والإعدادات';
+  sv.onclick = function(){ mlSauver(IN, cb, sv, null); }; s.appendChild(sv);
+  ML.IN = IN; ML.cb = cb;
+}
+function mlSauver(IN, cb, btn, suite){
+  var t0 = btn.textContent; btn.disabled = true;
+  appel({ action: 'cour_sauver', code: CODE, toI: IN.insp.to.value.trim(), ccI: IN.insp.cc.value.trim(), toD: IN.doc.to.value.trim(), ccD: IN.doc.cc.value.trim(), auto: cb.checked ? 1 : 0 }).then(function(r){
+    btn.disabled = false; btn.textContent = t0;
+    if(!r || r.err === 'adresse'){ toast('عنوان بريد غير صالح، تحقق منه'); return; }
+    if(!r || r.err){ toast('حدث خطأ، حاول مرة أخرى'); return; }
+    toast('تم الحفظ ✓'); if(suite) suite();
+  }, function(){ btn.disabled = false; btn.textContent = t0; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function mlEnvoyer(k, test, btn, IN){
+  var F = ML.E.fichiers[k], to = IN[k].to.value.trim();
+  if(!to){ toast('اكتب عنوان المرسَل إليه أولًا'); return; }
+  var force = 0;
+  if(!test){
+    if(!F.pret){ if(!confirm('الملف غير مكتمل بعد: ستبقى بعض الخانات فارغة. هل تريد الإرسال رغم ذلك؟')) return; force = 1; }
+    if(!confirm('إرسال «' + F.nom + '» إلى ' + to + ' ؟')) return;
+  } else { force = 1; }
+  var t0 = btn.textContent; btn.disabled = true; btn.textContent = '...جارٍ الإرسال (قد يستغرق دقيقة)';
+  mlSauver(IN, ML.cb, { disabled: false, textContent: '' }, function(){
+    appel({ action: 'cour_envoyer', code: CODE, quel: k, force: force, test: test }).then(function(r){
+      btn.disabled = false; btn.textContent = t0;
+      if(!r || r.err === 'sans_adresse'){ toast('اكتب عنوان المرسَل إليه أولًا'); return; }
+      if(r && r.err === 'incomplet'){ toast('الملف غير جاهز بعد'); return; }
+      if(!r || r.err){ toast('تعذّر الإرسال، حاول مرة أخرى'); return; }
+      toast(test ? 'تم الإرسال التجريبي ✓' : 'تم الإرسال ✓'); setTimeout(mlOuvrir, 800);
+    }, function(){ btn.disabled = false; btn.textContent = t0; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+  });
+}
+</script>
 <script>
 /* =====================================================================
    V45 — ESPACE PROF : plus simple, plus clair (pour des utilisateurs peu à l'aise avec la technologie)
