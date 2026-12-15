@@ -6639,7 +6639,7 @@ function insDessiner(){
   insSelect(g1, 'المطعم', C.cantine, [['نعم', 'نعم'], ['لا', 'لا']], function(v){ C.cantine = v; });
   insChamp(f1, 'مكان التحرير', C.lieu, 'text', function(v){ C.lieu = v; });
   /* 2) المكيف */
-  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF (الورقة 12: القائمة الاسمية لتلاميذ قسم التعليم المكيف). الجنس وتاريخ الازدياد يُؤخذان تلقائيًا من قائمة الوزارة إن وُجد التلميذ فيها.');
+  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF (الورقة 12: القائمة الاسمية، والورقة 13: النتائج — المعدل يُؤخذ من محضر النتائج). الجنس وتاريخ الازدياد يُؤخذان تلقائيًا من قائمة الوزارة إن وُجد التلميذ فيها.');
   C.muk.forEach(function(e, i){
     var bx = el('div', 'inspu'), f = el('div', 'insf'); bx.appendChild(f);
     var ga = el('div', 'insg2'); f.appendChild(ga);
@@ -6649,6 +6649,10 @@ function insDessiner(){
     insSelect(gb, 'الجنس', e.sexe, [['', 'تلقائي (من قائمة الوزارة)'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']], function(v){ e.sexe = v; }, 'muk:' + e.id + ':sexe');
     insChamp(f, 'المدرسة الأصلية', e.orig, 'text', function(v){ e.orig = v; }, 'muk:' + e.id + ':orig');
     insSelect(f, 'هل هو وافد من مؤسسة أخرى؟', e.vient ? '1' : '0', [['0', 'لا'], ['1', 'نعم']], function(v){ e.vient = Number(v); }, null);
+    var au = (E.auto.muk || {})[e.id] || {}, info = el('div', 'insnote');
+    info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل من محضر ' + (au.classe || '') + ': ' + au.moy + (au.complet ? ' ✓' : ' — ينتظر: ' + (au.attente || []).join(' ، ')) : 'المعدل: ' + (au.raison || 'غير متوفر');
+    f.appendChild(info);
+    if(au.manuel || INS.moy[e.id]) insChamp(f, 'المعدل يدويًا (من 10)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'muk:' + e.id + ':moy');
     insChamp(f, 'ملاحظة (اختياري)', e.obs, 'text', function(v){ e.obs = v; });
     var rm = el('button', 'insmini'); rm.type = 'button'; rm.textContent = '🗑 حذف هذا التلميذ'; rm.onclick = function(){ if(confirm('حذف هذا التلميذ من القائمة؟')){ C.muk.splice(i, 1); insDessiner(); } }; bx.appendChild(rm);
     b2.appendChild(bx);
@@ -6681,6 +6685,12 @@ function insDessiner(){
   [['pubPrep', 'مؤسسة عمومية: التربية التحضيرية'], ['pubCoran', 'مؤسسة عمومية: المدارس القرآنية'], ['pubJardin', 'مؤسسة عمومية: رياض الأطفال'], ['privPrep', 'مؤسسة خاصة: التربية التحضيرية'], ['privJardin', 'مؤسسة خاصة: رياض الأطفال']].forEach(function(z, i){
     insChamp(fp, z[1], C.pre[z[0]], 'number', function(v){ C.pre[z[0]] = v; }, i === 0 ? 'pre:pubPrep' : null);
   });
+  /* 2d) الاستمارة رقم 01 : التربية التحضيرية (ورقة 21) */
+  C.prep = C.prep || {};
+  var bq = bloc(s, 'الاستمارة رقم 01 — أقسام التربية التحضيرية (ورقة 21)', 'عدد الأفواج والأطفال (ذكور/إناث) من إحصاء التحضيري' + (E.prep ? ': ' + E.prep.u + ' فوج، ' + E.prep.m + ' ذكور، ' + E.prep.f + ' إناث' : '') + '. أدخل عدد المربين والمستفيدين من التكوين (0 إن لم يوجد).'), fq = el('div', 'insf'); bq.appendChild(fq);
+  insChamp(fq, 'عدد المربين الذكور', C.prep.profM, 'number', function(v){ C.prep.profM = v; }, 'prep:profM');
+  insChamp(fq, 'عدد المربين الإناث', C.prep.profF, 'number', function(v){ C.prep.profF = v; });
+  insChamp(fq, 'المستفيدون من التكوين', C.prep.forma, 'number', function(v){ C.prep.forma = v; });
   /* 2c) تخفيض السن (ورقة 02) */
   C.reduc = C.reduc || [];
   var br = bloc(s, 'التلاميذ المستفيدون من رخصة تخفيض السن (ورقة 02)', 'اختر التلميذ من قائمة السنة الأولى، ثم أدخل مكان الازدياد ووظيفة الولي. تاريخ الازدياد يُؤخذ من قائمة الوزارة.');
@@ -6763,7 +6773,7 @@ function insSauver(btn){
   var C = INS.cfg, moy = {}; Object.keys(INS.moy).forEach(function(k){ moy[k] = INS.moy[k]; });
   /* effacer une moyenne manuelle = champ vide : on l'envoie vide pour que le serveur la retire */
   var body = { district: C.district, daira: C.daira, commune: C.commune, ecole: C.ecole, lieu: C.lieu, salles: C.salles, cantine: C.cantine, postes: C.postes,
-               admis: C.admis, unitesProp: C.unitesProp, redo: C.redo, pre: C.pre, reduc: C.reduc, muk: C.muk, ajanib: C.ajanib, moy: moy };
+               admis: C.admis, unitesProp: C.unitesProp, redo: C.redo, pre: C.pre, prep: C.prep, reduc: C.reduc, muk: C.muk, ajanib: C.ajanib, moy: moy };
   var js = JSON.stringify(body), pr;
   if(HAS_GAS) pr = new Promise(function(ok, ko){ google.script.run.withSuccessHandler(ok).withFailureHandler(ko).insSauver(CODE, js); });
   else pr = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ins_sauver', code: CODE, json: js }) }).then(function(r){ return r.json(); }).then(function(j){ return j.r; });
