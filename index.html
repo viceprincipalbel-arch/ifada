@@ -6521,7 +6521,7 @@ tenter();
 
 <script>
 /* =====================================================================
-   V44 — وثائق المدرسة (Excel .xlsm) : التعداد · التنظيم التربوي · تلاميذ المكيف · الأجانب
+   V44/V46 — وثائق المدرسة 2026-2027 (Excel .xlsm) : 01 ما قبل المدرسة · 02 تخفيض السن · 03 التعداد · 04 المعيدون · 05/06 الأجانب · 12 المكيف · 16 التنظيم التربوي
    Carte du tableau de bord (code 6280). Le fichier se remplit tout seul ; une bannière PULSE quand il est prêt
    ou quand il manque une information à saisir ici.
    ===================================================================== */
@@ -6530,6 +6530,7 @@ GAS_FN.ins_tele = ['insTelecharger', ['code', 'force']];
 GAS_FN.ins_redo = ['insRedoListe', ['code']];
 GAS_FN.ins_redo_add = ['insRedoAjouter', ['code', 'id']];
 GAS_FN.ins_redo_del = ['insRedoRetirer', ['code', 'id']];
+GAS_FN.ins_eleves1 = ['insEleves1', ['code']];
 var INS = { etat: null, cfg: null, moy: {}, ouvert: false };
 (function(){
   var st = document.createElement('style');
@@ -6556,7 +6557,7 @@ afficherDir = function(d){
   _insAD(d);
   var gr = document.querySelector('#dir .grid');
   if(gr){
-    var b = rub(gr, '📑', 'e-or', 'وثائق المدرسة', 'التعداد · التنظيم التربوي · تلاميذ المكيف والأجانب: يُملأ تلقائيًا', insOuvrir);
+    var b = rub(gr, '📑', 'e-or', 'وثائق المدرسة', 'ما قبل المدرسة · تخفيض السن · التعداد · المعيدون · الأجانب · المكيف · التنظيم التربوي: يُملأ تلقائيًا', insOuvrir);
     b.id = 'insrub';
     rub(gr, '👥', 'e-rose', 'المعيدون', 'اختر التلاميذ المعيدين من قائمة التلاميذ: تُستعمل في المحضر وفي ملف وثائق المدرسة', insRedoOuvrir);
   }
@@ -6638,7 +6639,7 @@ function insDessiner(){
   insSelect(g1, 'المطعم', C.cantine, [['نعم', 'نعم'], ['لا', 'لا']], function(v){ C.cantine = v; });
   insChamp(f1, 'مكان التحرير', C.lieu, 'text', function(v){ C.lieu = v; });
   /* 2) المكيف */
-  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF. المعدل يُؤخذ تلقائيًا من محضر النتائج لقسم كل تلميذ؛ لا تُدخل يدويًا إلا من ليس في قوائم المدرسة.');
+  var b2 = bloc(s, 'تلاميذ التعليم المكيف', 'القائمة من ملف PDF (الورقة 12: القائمة الاسمية لتلاميذ قسم التعليم المكيف). الجنس وتاريخ الازدياد يُؤخذان تلقائيًا من قائمة الوزارة إن وُجد التلميذ فيها.');
   C.muk.forEach(function(e, i){
     var bx = el('div', 'inspu'), f = el('div', 'insf'); bx.appendChild(f);
     var ga = el('div', 'insg2'); f.appendChild(ga);
@@ -6648,16 +6649,13 @@ function insDessiner(){
     insSelect(gb, 'الجنس', e.sexe, [['', 'تلقائي (من قائمة الوزارة)'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']], function(v){ e.sexe = v; }, 'muk:' + e.id + ':sexe');
     insChamp(f, 'المدرسة الأصلية', e.orig, 'text', function(v){ e.orig = v; }, 'muk:' + e.id + ':orig');
     insSelect(f, 'هل هو وافد من مؤسسة أخرى؟', e.vient ? '1' : '0', [['0', 'لا'], ['1', 'نعم']], function(v){ e.vient = Number(v); }, null);
-    var au = (E.auto.muk || {})[e.id] || {}, info = el('div', 'insnote');
-    info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل من محضر ' + (au.classe || '') + ': ' + au.moy + (au.complet ? ' ✓' : ' — ينتظر: ' + (au.attente || []).join(' ، ')) : 'المعدل: ' + (au.raison || 'غير متوفر');
-    f.appendChild(info);
-    if(au.manuel || INS.moy[e.id]) insChamp(f, 'المعدل يدويًا (من 10)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'muk:' + e.id + ':moy');
+    insChamp(f, 'ملاحظة (اختياري)', e.obs, 'text', function(v){ e.obs = v; });
     var rm = el('button', 'insmini'); rm.type = 'button'; rm.textContent = '🗑 حذف هذا التلميذ'; rm.onclick = function(){ if(confirm('حذف هذا التلميذ من القائمة؟')){ C.muk.splice(i, 1); insDessiner(); } }; bx.appendChild(rm);
     b2.appendChild(bx);
   });
-  var ad = el('button', 'insmini'); ad.type = 'button'; ad.textContent = '➕ إضافة تلميذ'; ad.onclick = function(){ C.muk.push({ id: 'n' + (new Date().getTime() % 1000000), lqb: '', nom: '', naiss: '', sexe: '', orig: C.ecole, vient: 0 }); insDessiner(); }; b2.appendChild(ad);
+  var ad = el('button', 'insmini'); ad.type = 'button'; ad.textContent = '➕ إضافة تلميذ'; ad.onclick = function(){ C.muk.push({ id: 'n' + (new Date().getTime() % 1000000), lqb: '', nom: '', naiss: '', sexe: '', orig: C.ecole, vient: 0, obs: '' }); insDessiner(); }; b2.appendChild(ad);
   /* 3) الأجانب */
-  var b3 = bloc(s, 'التلاميذ الأجانب', 'المعدل يُحسب تلقائيًا عندما ينهي كل أساتذته حجز النقاط (نفس حساب محضر النتائج).');
+  var b3 = bloc(s, 'التلاميذ الأجانب', 'الورقتان 05 (القائمة الاسمية) و06 (النتائج). المعدل يُحسب تلقائيًا عندما ينهي كل أساتذته حجز النقاط (نفس حساب محضر النتائج).');
   C.ajanib.forEach(function(e){
     var bx = el('div', 'inspu'), f = el('div', 'insf'); bx.appendChild(f);
     var ga = el('div', 'insg2'); f.appendChild(ga);
@@ -6666,21 +6664,43 @@ function insDessiner(){
     insChamp(gb, 'تاريخ الازدياد', e.naiss, 'date', function(v){ e.naiss = v; });
     insSelect(gb, 'الجنس', e.sexe, [['', 'تلقائي'], ['ذكر', 'ذكر'], ['أنثى', 'أنثى']], function(v){ e.sexe = v; }, 'aj:' + e.id + ':sexe');
     insChamp(f, 'الجنسية الأصلية', e.nation, 'text', function(v){ e.nation = v; }, 'aj:' + e.id + ':nation');
+    var gj = el('div', 'insg2'); f.appendChild(gj);
+    insChamp(gj, 'مهنة الأب', e.jobP, 'text', function(v){ e.jobP = v; }, 'aj:' + e.id + ':jobP'); insChamp(gj, 'مهنة الأم', e.jobM, 'text', function(v){ e.jobM = v; }, 'aj:' + e.id + ':jobM');
+    var gm = el('div', 'insg2'); f.appendChild(gm);
+    insChamp(gm, 'أفراد العائلة: ذكور', e.famM, 'number', function(v){ e.famM = v; }, 'aj:' + e.id + ':fam'); insChamp(gm, 'أفراد العائلة: إناث', e.famF, 'number', function(v){ e.famF = v; });
+    insChamp(f, 'العنوان العائلي (اختياري)', e.adr, 'text', function(v){ e.adr = v; });
     var au = (E.auto.aj || {})[e.id] || {}, info = el('div', 'insnote');
     info.textContent = au.moy !== null && au.moy !== undefined ? 'المعدل المحسوب: ' + au.moy + (au.complet ? ' ✓ (كل الأساتذة أنهوا)' : ' — ينتظر: ' + (au.attente || []).join(' ، ')) : 'المعدل: ' + (au.raison || 'غير متوفر');
     f.appendChild(info);
     if(au.manuel || INS.moy[e.id]) insChamp(f, 'المعدل يدويًا (من 10)', INS.moy[e.id], 'number', function(v){ INS.moy[e.id] = v; }, 'aj:' + e.id + ':moy');
     b3.appendChild(bx);
   });
+  /* 2b) ما قبل المدرسة (ورقة 01) */
+  C.pre = C.pre || {};
+  var bp = bloc(s, 'التربية ما قبل المدرسية — تلاميذ السنة الأولى (ورقة 01)', 'عدد تلاميذ السنة الأولى حاليًا: ' + (E.pre ? E.pre.n1 : '') + '. أدخل عدد التلاميذ حسب نوع المؤسسة التي كانوا بها (اكتب 0 إن لم يوجد). عدد من لم يستفيدوا يُحسب تلقائيًا' + (E.pre && E.pre.none !== null ? ': ' + E.pre.none : '') + '.'), fp = el('div', 'insf'); bp.appendChild(fp);
+  [['pubPrep', 'مؤسسة عمومية: التربية التحضيرية'], ['pubCoran', 'مؤسسة عمومية: المدارس القرآنية'], ['pubJardin', 'مؤسسة عمومية: رياض الأطفال'], ['privPrep', 'مؤسسة خاصة: التربية التحضيرية'], ['privJardin', 'مؤسسة خاصة: رياض الأطفال']].forEach(function(z, i){
+    insChamp(fp, z[1], C.pre[z[0]], 'number', function(v){ C.pre[z[0]] = v; }, i === 0 ? 'pre:pubPrep' : null);
+  });
+  /* 2c) تخفيض السن (ورقة 02) */
+  C.reduc = C.reduc || [];
+  var br = bloc(s, 'التلاميذ المستفيدون من رخصة تخفيض السن (ورقة 02)', 'اختر التلميذ من قائمة السنة الأولى، ثم أدخل مكان الازدياد ووظيفة الولي. تاريخ الازدياد يُؤخذ من قائمة الوزارة.');
+  C.reduc.forEach(function(e, i){
+    var bx = el('div', 'inspu'), f = el('div', 'insf'), hd = el('b'); hd.textContent = e.lqb + ' ' + e.nom; bx.appendChild(f); f.appendChild(hd);
+    insChamp(f, 'تاريخ الازدياد', e.naiss, 'date', function(v){ e.naiss = v; }, 'rd:' + e.id + ':naiss');
+    insChamp(f, 'مكان الازدياد', e.lieu, 'text', function(v){ e.lieu = v; }, 'rd:' + e.id + ':lieu');
+    insChamp(f, 'وظيفة الولي', e.job, 'text', function(v){ e.job = v; }, 'rd:' + e.id + ':job');
+    var rm = el('button', 'insmini'); rm.type = 'button'; rm.textContent = '🗑 حذف هذا التلميذ'; rm.onclick = function(){ if(confirm('حذف هذا التلميذ من القائمة؟')){ C.reduc.splice(i, 1); insDessiner(); } }; bx.appendChild(rm);
+    br.appendChild(bx);
+  });
+  var ar = el('button', 'insmini'); ar.type = 'button'; ar.textContent = '➕ إضافة تلميذ'; ar.onclick = function(){ ar.disabled = true; insReducPicker(br, ar); }; br.appendChild(ar);
   /* 4) الوضعية المقترحة (توقعات) */
   var L7 = [[0, 'تحضيري'], [1, 'مكيف'], [2, 'السنة 1'], [3, 'السنة 2'], [4, 'السنة 3'], [5, 'السنة 4'], [6, 'السنة 5']];
   C.admis = C.admis || {}; C.unitesProp = C.unitesProp || {}; C.redo = C.redo || {};
-  var b4 = bloc(s, 'الوضعية المقترحة للسنة القادمة (توقعات)', 'مقترحة تلقائيًا: عدد التلاميذ الحالي مقرَّبًا إلى العشرة الأعلى (62 ← 70). غيّر الرقم إن شئت، واترك الخانة فارغة لاستعمال المقترح. المعيدون: توقع فقط (يتأكد في الفصل الثالث).');
+  var b4 = bloc(s, 'الوضعية المقترحة للسنة القادمة (توقعات)', 'مقترحة تلقائيًا: عدد التلاميذ الحالي مقرَّبًا إلى العشرة الأعلى (62 ← 70). غيّر الرقم إن شئت، واترك الخانة فارغة لاستعمال المقترح. الوحدات التربوية تُحسب تلقائيًا داخل الملف. المعيدون: توقع فقط (يتأكد في الفصل الثالث).');
   L7.forEach(function(n){
     var d = el('div', 'inspu'), h = el('b'), f = el('div', 'insf'), g = el('div', 'insg2'); h.textContent = n[1] + ' — حاليًا: ' + (E.niv[n[0]].m + E.niv[n[0]].f);
     d.appendChild(h); f.appendChild(g); d.appendChild(f);
     insChamp(g, 'المقبولون', C.admis[n[0]], 'number', function(v){ C.admis[n[0]] = v; }).placeholder = E.def.admis[n[0]];
-    insChamp(g, 'الوحدات التربوية', C.unitesProp[n[0]], 'number', function(v){ C.unitesProp[n[0]] = v; }).placeholder = E.def.unites[n[0]];
     if(n[0] >= 2) insChamp(g, 'المعيدون (توقع)', C.redo[n[0]], 'number', function(v){ C.redo[n[0]] = v; }).placeholder = E.def.redo[n[0]];
     b4.appendChild(d);
   });
@@ -6689,12 +6709,12 @@ function insDessiner(){
   var b5 = bloc(s, 'المناصب المالية الحالية (' + 'اختياري' + ')', 'الأساتذة يُحسبون تلقائيًا: تحضيري ' + E.profs.prep + ' · مكيف ' + E.profs.muk + ' · عربية ' + E.profs.ar + ' · فرنسية ' + E.profs.fr + ' · إنجليزية ' + E.profs.en + ' · رياضة ' + E.profs.sp + '.'), f5 = el('div', 'insf'); b5.appendChild(f5);
   insSelect(f5, 'المدير(ة)', P.dirExempt, [['', '—'], ['oui', 'معفى'], ['non', 'غير معفى']], function(v){ P.dirExempt = v; });
   var g5 = el('div', 'insg2'); f5.appendChild(g5);
-  insChamp(g5, 'ناظر', P.nazir, 'number', function(v){ P.nazir = v; }); insChamp(g5, 'مساعد الحياة المدرسية', P.masaid, 'number', function(v){ P.masaid = v; });
-  insChamp(g5, 'مربي متخصص', P.mrabbi, 'number', function(v){ P.mrabbi = v; }); insChamp(g5, 'مربي متخصص رئيس', P.mrabbiRais, 'number', function(v){ P.mrabbiRais = v; });
+  insChamp(g5, 'مساعد المدير', P.nazir, 'number', function(v){ P.nazir = v; }); insChamp(g5, 'مساعد الحياة المدرسية', P.masaid, 'number', function(v){ P.masaid = v; });
+  insChamp(g5, 'مربي مختص في الدعم البيداغوجي', P.mrabbi, 'number', function(v){ P.mrabbi = v; }); insChamp(g5, 'مربي رئيسي مختص في الدعم البيداغوجي', P.mrabbiRais, 'number', function(v){ P.mrabbiRais = v; });
   var b6 = bloc(s, 'المناصب المالية المتوقعة للسنة القادمة', 'تُملأ تلقائيًا بنفس مناصب هذه السنة. غيّر الخانة فقط إذا تغيّر شيء (الخانة الفارغة = نفس هذه السنة).'), f6 = el('div', 'insf'); b6.appendChild(f6);
   insSelect(f6, 'المدير(ة)', P2.dirExempt, [['', 'نفس هذه السنة'], ['oui', 'معفى'], ['non', 'غير معفى']], function(v){ P2.dirExempt = v; });
   var g6 = el('div', 'insg2'); f6.appendChild(g6);
-  [['nazir', 'ناظر'], ['masaid', 'مساعد الحياة المدرسية'], ['mrabbi', 'مربي متخصص'], ['mrabbiRais', 'مربي متخصص رئيس'], ['prep', 'أستاذ تحضيري'], ['muk', 'أستاذ مكيف'], ['ar', 'أستاذ عربية'], ['fr', 'أستاذ فرنسية'], ['en', 'أستاذ إنجليزية'], ['sp', 'أستاذ رياضة'], ['am', 'أستاذ أمازيغية']].forEach(function(z){
+  [['nazir', 'مساعد المدير'], ['masaid', 'مساعد الحياة المدرسية'], ['mrabbi', 'مربي مختص في الدعم البيداغوجي'], ['mrabbiRais', 'مربي رئيسي مختص في الدعم البيداغوجي'], ['prep', 'أستاذ تحضيري'], ['muk', 'أستاذ مكيف'], ['ar', 'أستاذ عربية'], ['fr', 'أستاذ فرنسية'], ['en', 'أستاذ إنجليزية'], ['sp', 'أستاذ رياضة'], ['am', 'أستاذ أمازيغية']].forEach(function(z){
     var i = insChamp(g6, z[1], P2[z[0]], 'number', function(v){ P2[z[0]] = v; }); i.placeholder = (PD[z[0]] === null || PD[z[0]] === undefined || PD[z[0]] === '') ? '' : PD[z[0]];
   });
   var sv = el('button', 'go'); sv.type = 'button'; sv.style.marginTop = '14px'; sv.textContent = '💾 حفظ وتحديث الملف'; sv.onclick = function(){ insSauver(sv); }; s.appendChild(sv);
@@ -6704,12 +6724,46 @@ function insAller(k){
   n.scrollIntoView({ behavior: 'smooth', block: 'center' }); n.classList.add('flash'); var i = n.querySelector('input,select'); if(i) setTimeout(function(){ try{ i.focus(); }catch(e){} }, 400);
   setTimeout(function(){ n.classList.remove('flash'); }, 3500);
 }
+/* ---- (V46) choisir un élève de 1re année pour la feuille 02 (تخفيض السن) ---- */
+function insIso(s){
+  s = String(s || '').replace(/\s+/g, ''); var m = /^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/.exec(s), j;
+  function d2(x){ return ('0' + x).slice(-2); }
+  if(m) return m[1] + '-' + d2(m[2]) + '-' + d2(m[3]);
+  j = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(s); return j ? j[3] + '-' + d2(j[2]) + '-' + d2(j[1]) : '';
+}
+function insReducPicker(box, btn){
+  function dessiner(){
+    var w = el('div', 'insf'); box.appendChild(w);
+    var q = el('input'); q.type = 'text'; q.placeholder = 'بحث بالاسم أو القسم'; w.appendChild(q);
+    var sel = el('select'); w.appendChild(sel);
+    var ad = el('button', 'go'); ad.type = 'button'; ad.textContent = '➕ إضافة إلى القائمة'; w.appendChild(ad);
+    function remplir(){
+      sel.innerHTML = ''; var fl = String(q.value).replace(/\s+/g, ' ').trim(), cur = '', og = null, used = {};
+      INS.cfg.reduc.forEach(function(r){ used[r.ident] = 1; });
+      INS.el1.forEach(function(e){
+        var n = e.lqb + ' ' + e.nom; if(used[e.id] || (fl && (n + ' ' + e.c).indexOf(fl) === -1)) return;
+        if(e.c !== cur){ cur = e.c; og = el('optgroup'); og.label = cur; sel.appendChild(og); }
+        var o = el('option'); o.value = e.id; o.textContent = n; og.appendChild(o);
+      });
+    }
+    q.oninput = remplir; remplir();
+    ad.onclick = function(){
+      var e = INS.el1.filter(function(x){ return x.id === sel.value; })[0]; if(!e) return;
+      INS.cfg.reduc.push({ id: 'r' + (new Date().getTime() % 1000000), ident: e.id, lqb: e.lqb, nom: e.nom, naiss: insIso(e.nai), lieu: '', job: '' }); insDessiner();
+    };
+  }
+  if(INS.el1){ dessiner(); return; }
+  appel({ action: 'ins_eleves1', code: CODE }).then(function(r){
+    if(!r || r.err){ btn.disabled = false; toast('حدث خطأ، حاول مرة أخرى'); return; }
+    INS.el1 = r.eleves; dessiner();
+  }, function(){ btn.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+}
 function insSauver(btn){
   var t0 = btn.textContent; btn.disabled = true; btn.textContent = '...جارٍ الحفظ والحساب';
   var C = INS.cfg, moy = {}; Object.keys(INS.moy).forEach(function(k){ moy[k] = INS.moy[k]; });
   /* effacer une moyenne manuelle = champ vide : on l'envoie vide pour que le serveur la retire */
   var body = { district: C.district, daira: C.daira, commune: C.commune, ecole: C.ecole, lieu: C.lieu, salles: C.salles, cantine: C.cantine, postes: C.postes,
-               admis: C.admis, unitesProp: C.unitesProp, redo: C.redo, muk: C.muk, ajanib: C.ajanib, moy: moy };
+               admis: C.admis, unitesProp: C.unitesProp, redo: C.redo, pre: C.pre, reduc: C.reduc, muk: C.muk, ajanib: C.ajanib, moy: moy };
   var js = JSON.stringify(body), pr;
   if(HAS_GAS) pr = new Promise(function(ok, ko){ google.script.run.withSuccessHandler(ok).withFailureHandler(ko).insSauver(CODE, js); });
   else pr = fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'ins_sauver', code: CODE, json: js }) }).then(function(r){ return r.json(); }).then(function(j){ return j.r; });
@@ -6769,6 +6823,119 @@ function insRedoDessiner(filtre){
     tp.appendChild(a); tp.appendChild(x); row.appendChild(tp); bl.appendChild(row);
   });
   var dl = el('button', 'go'); dl.type = 'button'; dl.style.marginTop = '12px'; dl.textContent = '⬇ تحميل ملف وثائق المدرسة (Excel)'; dl.onclick = function(){ insTelecharger(dl, 0); }; s.appendChild(dl);
+}
+</script>
+
+<script>
+/* =====================================================================
+   V46 — كشوف السنة الأولى côté CENSEUR (code directeur) : معاينة · تحميل PDF · طباعة
+   Mêmes fiches que celles du prof d'arabe (كشف مستويات التحكم, une page A4 par élève), pour أولى 1 et أولى 2.
+   ===================================================================== */
+GAS_FN.kfd_apercu = ['kfdApercu', ['code', 'classe']];
+(function(){ var ref = $('drs'); var d = document.createElement('div'); d.id = 'dkf'; d.className = 'screen'; ref.parentNode.insertBefore(d, ref.nextSibling); })();
+var _kfdMontrer = montrer;
+montrer = function(n){ _kfdMontrer(n); var e = $('dkf'); if(e) e.classList.toggle('on', n === 'dkf'); };
+var KFD = { classe: '' };
+var _kfdAD = afficherDir;
+afficherDir = function(d){
+  _kfdAD(d);
+  var gr = document.querySelector('#dir .grid');
+  if(gr && !gr.querySelector('.kfdrub')){ var r = rub(gr, '📋', 'e-vert', 'كشوف السنة الأولى', 'معاينة · تحميل PDF · طباعة كشوف أولى 1 وأولى 2', kfdMenu); r.className += ' kfdrub'; }
+};
+function kfdMsg(e){
+  if(e === 'aucun_prof') return 'لم يُعثر على أستاذ اللغة العربية لهذا القسم';
+  if(e === 'refuse') return 'غير مسموح';
+  return kfMsg(e);
+}
+function kfdCharger(c, cb, fail){
+  appel({ action: 'kfd_apercu', code: CODE, classe: c }).then(function(r){
+    if(!r || r.err){ fail(kfdMsg(r && r.err)); return; }
+    KF.P = r; KFD.classe = c; cb(r);
+  }, function(){ fail('تعذّر الاتصال، حاول مرة أخرى'); });
+}
+function kfdMenu(){
+  montrer('dkf'); var s = sous('dkf', '📋', 'كشوف السنة الأولى', 'dir');
+  var p = el('p', 'bdesc'); p.textContent = 'اختر القسم: ستظهر كشوف التلاميذ (ورقة لكل تلميذ)، ثم يمكنك تحميلها (PDF) أو طباعتها في المدرسة.'; s.appendChild(p);
+  ['أولى 1', 'أولى 2'].forEach(function(c){
+    var b = el('button', 'go pvdoc'); b.type = 'button'; b.innerHTML = '<span style="font-size:26px">📋</span><span style="flex:1"><b></b><small></small></span>';
+    b.querySelector('b').textContent = c; b.querySelector('small').textContent = 'معاينة · تحميل · طباعة';
+    b.onclick = function(){
+      b.disabled = true; KF.pi = 0;
+      kfdCharger(c, function(){ b.disabled = false; kfdDessiner(); }, function(m){ b.disabled = false; toast(m); });
+    };
+    s.appendChild(b);
+  });
+}
+function kfdDessiner(){
+  var D = KF.P, s = sous('dkf', '📋', 'كشوف ' + D.classe + ' · ' + D.triNom, 'dir');
+  s.firstChild.onclick = kfdMenu;
+  var inf = el('div', 'resume'), a = el('span'), b = el('b'); a.textContent = 'عدد الكشوف: ' + D.eleves.length + ' (ورقة لكل تلميذ)'; b.textContent = D.eleves.length; inf.appendChild(a); inf.appendChild(b); s.appendChild(inf);
+  var okMoi = D.moi.fait === D.moi.tot, okSp = !!D.sport.fin, cd = el('div', 'bloc kfcond');
+  var l1 = el('div', 'kfcl ' + (okMoi ? 'ok' : 'no')); l1.textContent = (okMoi ? '✓ ' : '✗ ') + 'تقديرات أستاذ العربية' + (D.profAr ? ' (' + D.profAr + ')' : '') + ' (5 مواد): ' + D.moi.fait + ' من ' + D.moi.tot; cd.appendChild(l1);
+  var l2 = el('div', 'kfcl ' + (okSp ? 'ok' : 'no')); l2.textContent = (okSp ? '✓ ' : '✗ ') + 'أستاذ التربية البدنية' + (D.sport.prof ? ' (' + D.sport.prof + ')' : '') + ': ' + (okSp ? 'أنهى تقييم القسم كله' : 'قيّم ' + D.sport.fait + ' من ' + D.sport.tot + ' ولم يُنهِ بعد'); cd.appendChild(l2);
+  var ra = el('button', 'kfrefresh'); ra.type = 'button'; ra.textContent = '🔄 تحديث';
+  ra.onclick = function(){ ra.disabled = true; kfdCharger(KFD.classe, function(){ kfdDessiner(); }, function(m){ ra.disabled = false; toast(m); }); };
+  cd.appendChild(ra);
+  var note = el('p', 'bdesc'); note.style.margin = '8px 0 0'; note.textContent = D.pret ? 'كل شيء جاهز: يمكنك التحميل أو الطباعة.' : 'الكشوف غير مكتملة بعد: يمكنك المعاينة، وعند التحميل أو الطباعة ستبقى بعض الخانات فارغة (سيُطلب منك التأكيد).'; cd.appendChild(note);
+  s.appendChild(cd);
+  var nav = el('div', 'kfnav'), pr = el('button'), nx = el('button'), sel = el('select');
+  pr.type = nx.type = 'button'; pr.textContent = '›'; nx.textContent = '‹'; pr.setAttribute('aria-label', 'السابق'); nx.setAttribute('aria-label', 'التالي');
+  D.eleves.forEach(function(e, i){ var o = el('option'); o.value = i; o.textContent = (i + 1 < 10 ? '0' : '') + (i + 1) + ' · ' + e.n; sel.appendChild(o); });
+  nav.appendChild(nx); nav.appendChild(sel); nav.appendChild(pr); s.appendChild(nav);
+  var pv = el('div', 'ecpre kfpre'); s.appendChild(pv);
+  function montrerPage(i){
+    if(i < 0 || i >= D.eleves.length) return; KF.pi = i; sel.value = i;
+    pv.innerHTML = ''; var w = el('p', 'bdesc'); w.textContent = 'جارٍ الرسم…'; pv.appendChild(w);
+    kfPret().then(function(){ var im = new Image(); im.src = kfPage(D, D.eleves[i]).toDataURL('image/jpeg', 0.85); pv.innerHTML = ''; pv.appendChild(im); });
+  }
+  sel.onchange = function(){ montrerPage(Number(sel.value)); };
+  pr.onclick = function(){ montrerPage(KF.pi - 1); }; nx.onclick = function(){ montrerPage(KF.pi + 1); };
+  montrerPage(KF.pi);
+  var ab = el('div', 'actionbar'), lb = el('p', 'lab'); lb.style.marginTop = '0'; lb.textContent = 'عدد النسخ لكل تلميذ (للطباعة)'; ab.appendChild(lb);
+  if(KF.cop > 2) KF.cop = 1;
+  var cp = copiesBtns(function(){ return KF.cop; }, function(k){ KF.cop = k; });
+  for(var i = 2; i < cp.children.length; i++) cp.children[i].style.display = 'none';
+  ab.appendChild(cp);
+  var lab = '🖨️ طباعة كشوف القسم كله (' + D.eleves.length + ' ورقة)';
+  var go = el('button', 'go'); go.type = 'button'; go.textContent = lab;
+  var dl = el('button', 'go kfdl'); dl.type = 'button'; dl.textContent = '⬇ تحميل PDF';
+  go.onclick = function(){ kfdImprimer(go, dl, lab); };
+  dl.onclick = function(){ kfdTelecharger(go, dl); };
+  ab.appendChild(go); ab.appendChild(dl); s.appendChild(ab);
+}
+function kfdTelecharger(go, dl){
+  var D = KF.P; if(!D || !D.eleves.length) return;
+  if(!D.pret && !confirm('الكشوف غير مكتملة بعد: ستبقى بعض الخانات فارغة. هل تريد التحميل رغم ذلك؟')) return;
+  go.disabled = dl.disabled = true;
+  kfFabriquerPdf(dl, '...جارٍ الإعداد', function(blob){
+    enregistrer(blob, 'كشوف_' + D.classe.replace(/\s+/g, '') + '_' + D.triNom.replace(/\s+/g, '_') + '.pdf');
+    go.disabled = dl.disabled = false; dl.textContent = '⬇ تحميل PDF'; toast('تم تحميل الملف ✓');
+  });
+}
+function kfdPost(d){
+  if(HAS_GAS) return new Promise(function(ok, ko){ google.script.run.withSuccessHandler(ok).withFailureHandler(ko).kfdImprimer(d.code, d.classe, String(d.copies), d.pdf, String(d.force)); });
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+    .then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){ return j.r; });
+}
+function kfdImprimer(go, dl, lab){
+  var D = KF.P; if(!D || !D.eleves.length) return;
+  var force = 0;
+  if(!D.pret){ if(!confirm('الكشوف غير مكتملة بعد: ستبقى بعض الخانات فارغة. هل تريد الطباعة رغم ذلك؟')) return; force = 1; }
+  if(!confirm('سيتم إرسال ' + D.eleves.length + ' ورقة (' + (KF.cop === 1 ? 'نسخة واحدة' : 'نسختان') + ' لكل تلميذ) إلى طابعة المدرسة. متابعة؟')) return;
+  go.disabled = dl.disabled = true;
+  kfFabriquerPdf(go, '...جارٍ إعداد الكشوف', function(blob){
+    go.textContent = '...جارٍ الإرسال';
+    var fr = new FileReader();
+    fr.onload = function(){
+      var b64 = String(fr.result).split(',')[1];
+      kfdPost({ action: 'kfd_imprimer', code: CODE, classe: KFD.classe, copies: KF.cop, pdf: b64, force: force }).then(function(r){
+        go.textContent = lab;
+        toast(r === 'ok' ? 'تم إرسال الكشوف إلى المدرسة ✓ ستجدها عند الطابعة' : (r === 'pas_pret' ? kfMsg('pas_pret') : 'تعذّر إرسال الطلب، حاول مرة أخرى'));
+        setTimeout(function(){ go.disabled = dl.disabled = false; }, 5000);
+      }, function(){ go.textContent = lab; go.disabled = dl.disabled = false; toast('تعذّر الاتصال، حاول مرة أخرى'); });
+    };
+    fr.readAsDataURL(blob);
+  });
 }
 </script>
 
