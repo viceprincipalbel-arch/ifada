@@ -1002,6 +1002,17 @@ table.sgt td.sgo img{max-width:110px;max-height:46px;display:block;margin:0 auto
 .sghist b{color:var(--ink)}
 .sgin{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surf);font-family:inherit;font-size:15.5px;padding:0 12px;margin-bottom:10px}
 .c-sig{--ac:#7c3aed;--acl:#ede9fe}
+.sgsteps{display:flex;gap:6px;margin:4px 0 12px}
+.sgsteps span{flex:1;background:#eef7f5;border:1.5px solid #bfe3dc;border-radius:14px;padding:10px 6px;text-align:center;font-size:14px;font-weight:700;color:var(--pri-d);line-height:1.6}
+.sgsteps span b{display:block;font-size:20px;color:#0f766e}
+.sgsteps2{flex-direction:column}.sgsteps2 span{text-align:right;padding:8px 12px;font-size:15px}.sgsteps2 span b{display:inline;margin-left:8px}
+.sgbig{background:#16a34a;color:#fff;border-radius:12px;padding:10px;text-align:center;font-weight:800;font-size:17px}
+.go.sgbig2{min-height:72px;font-size:24px;font-weight:800;border-radius:20px}
+.sgbig3{min-height:64px!important;font-size:20px!important}
+.sgzone{text-align:center}
+.sgok{padding:6px 0 10px}.sgokc{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;background:#16a34a;color:#fff;font-size:54px;line-height:84px;font-weight:800}
+.sgok h3{font-size:22px;color:#166534;margin-bottom:6px}.sgok p{font-size:16px;line-height:1.9;color:var(--mut)}
+.sgtools button{min-height:56px!important;font-size:16px!important}
 @keyframes sgpls{0%{box-shadow:0 0 0 0 rgba(245,158,11,.75);transform:scale(1)}60%{box-shadow:0 0 0 14px rgba(245,158,11,0);transform:scale(1.025)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0);transform:scale(1)}}
 .sgpulse{animation:sgpls 1.5s ease-out infinite;border-color:#f59e0b!important}
 .rub.sgpulse .bdg,.carte.sgpulse .bdg{animation:sgpls 1.5s ease-out infinite}
@@ -7467,7 +7478,7 @@ montrer = function(n){ _mB(n); if(n === 'prof' || n === 'dir'){ clearTimeout(PVB
 (function(){
 var SG = window.SG = { educ: null, ctx: null };
 var INK = '#0a1a5c';
-var LAB = { ccp:'الحساب البريدي', nom:'اللقب و الاسم', rang:'الرتبة', cat:'الصنف', deg:'الدرجة', note:'العلامة', abs:'عدد أيام الغياب', obs:'الملاحظات', no:'الرقم' };
+var LAB = { dat:'تاريخ التوقيع', ccp:'الحساب البريدي', nom:'اللقب و الاسم', rang:'الرتبة', cat:'الصنف', deg:'الدرجة', note:'العلامة', abs:'عدد أيام الغياب', obs:'الملاحظات', no:'الرقم' };
 var ST = { brouillon:['مسودة (غير منشورة)', 'g'], ouvert:['مفتوحة للتوقيع', 'o'], ferme:['مغلقة', 'v'] };
 var ERR = { faux:'الرمز غير صالح', interdit:'غير مسموح', introuvable:'الوثيقة غير موجودة', ferme:'الوثيقة مغلقة', non_publie:'الوثيقة غير منشورة بعد',
   pas_concerne:'هذه الوثيقة لا تخصّك', deja:'لقد وقّعت هذه الوثيقة من قبل', confirmation:'يجب تأكيد التوقيع', pas_de_signature:'لم تسجّل توقيعك بعد',
@@ -7572,7 +7583,7 @@ function creerPad(box){
 function padUI(parent){
   var box = el('div', 'sgbox'); parent.appendChild(box);
   var pad = creerPad(box), t = el('div', 'sgtools');
-  var b1 = mk('button', '', '🗑 مسح وإعادة المحاولة'), b2 = mk('button', '', '↩ تراجع');
+  var b1 = mk('button', '', '🗑 مسح وإعادة المحاولة'), b2 = mk('button', '', '↩ تراجع خط');
   b1.type = b2.type = 'button'; b1.onclick = function(){ pad.effacer(); }; b2.onclick = function(){ pad.annuler(); };
   t.appendChild(b1); t.appendChild(b2); parent.appendChild(t);
   return pad;
@@ -7599,7 +7610,14 @@ function fenetreEnregistrer(apres){
 
 /* ---------- 2) écran « التوقيع الإلكتروني » : ma signature + mes documents ---------- */
 function ouvrir(ctx){
-  SG.ctx = ctx; vueMoi();
+  SG.ctx = ctx;
+  var s = sgSous('sgm', '✍️', 'التوقيع الإلكتروني'); montrer('sgm');
+  var w = mk('p', 'bdesc', 'جارٍ التحميل…'); s.appendChild(w);
+  call('sig_mes_docs').then(function(r){
+    if(!r || !r.ok){ w.textContent = msgErr(r); return; }
+    var att = r.docs.filter(function(d){ return !d.mon && d.statut === 'ouvert'; });
+    if(att.length === 1) vueDocMoi(att[0].id); else vueMoi();     /* une seule وثيقة en attente : on l'ouvre directement */
+  }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
 }
 function vueMoi(){
   var s = sgSous('sgm', '✍️', 'التوقيع الإلكتروني'); montrer('sgm');
@@ -7610,11 +7628,25 @@ function vueMoi(){
   }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
 }
 function rendreMoi(s, moi, docs){
-  var b1 = bloc(s, 'توقيعي الشخصي', 'تسجّله مرة واحدة فقط، ثم يُدرَج في كل وثيقة بعد أن تؤكّد أنت ذلك بنفسك.');
+  var att = docs.filter(function(d){ return !d.mon && d.statut === 'ouvert'; }), fait = docs.filter(function(d){ return !(!d.mon && d.statut === 'ouvert'); });
+  function carte(b, d){
+    var x = el('button', 'sgdoc'); x.type = 'button'; x.appendChild(mk('b', '', d.titre));
+    var m = el('div', 'sgm');
+    if(!d.mon && d.statut === 'ouvert'){ m.appendChild(chip('⏳ بانتظار توقيعك', 'o')); x.classList.add('sgpulse'); var g = mk('div', 'sgbig', 'اضغط هنا لقراءة الوثيقة وتوقيعها ←'); g.style.marginTop = '10px'; x.appendChild(g); }
+    else m.appendChild(d.mon ? chip('✓ وقّعتَ', 'v') : chip('مغلقة', 'g'));
+    m.appendChild(mk('span', '', d.date)); x.insertBefore(m, x.children[1] || null);
+    x.onclick = function(){ vueDocMoi(d.id); }; b.appendChild(x);
+  }
+  var b2 = bloc(s, att.length ? 'وثائق تنتظر توقيعك' : 'لا توجد وثيقة تنتظر توقيعك', att.length ? 'اضغط على الوثيقة ثم على الزر الأخضر.' : 'عندما يرسل لك الناظر وثيقة ستظهر هنا.');
+  att.forEach(function(d){ carte(b2, d); });
+  if(fait.length){ var b3 = bloc(s, 'وثائق سابقة'); fait.forEach(function(d){ carte(b3, d); }); }
+  /* ma signature : en bas, repliée (rarement utile) */
+  var dt = el('details', 'dc'), sm = mk('summary', '', '✍️ توقيعي المحفوظ (عرض · تعديل · حذف)'); dt.appendChild(sm); dt.style.marginTop = '14px'; s.appendChild(dt);
+  var b1 = el('div'); b1.style.padding = '4px 2px 10px'; dt.appendChild(b1);
   if(moi.a){
     var pv = el('div', 'sgprev'), im = el('img', 'sgimg'); im.src = moi.png; im.alt = 'توقيعي'; pv.appendChild(im);
     pv.appendChild(mk('small', '', 'آخر تعديل: ' + moi.t)); b1.appendChild(pv);
-    var r = el('div', 'sgrow'), e = mk('button', 'sgbtn', '✏️ تعديل / استبدال توقيعي'), d = mk('button', 'sgbtn bad', '🗑 حذف توقيعي');
+    var r = el('div', 'sgrow'), e = mk('button', 'sgbtn', '✏️ تغيير توقيعي'), d = mk('button', 'sgbtn bad', '🗑 حذف توقيعي');
     e.type = d.type = 'button';
     e.onclick = function(){ fenetreEnregistrer(function(){ vueMoi(); }); };
     d.onclick = function(){
@@ -7623,20 +7655,9 @@ function rendreMoi(s, moi, docs){
     };
     r.appendChild(e); r.appendChild(d); b1.appendChild(r);
   } else {
-    b1.appendChild(mk('p', 'bdesc', 'لم تسجّل توقيعك بعد.'));
-    var g = mk('button', 'go', '✍️ تسجيل توقيعي الشخصي'); g.type = 'button'; g.onclick = function(){ fenetreEnregistrer(function(){ vueMoi(); }); }; b1.appendChild(g);
+    b1.appendChild(mk('p', 'bdesc', 'لم تسجّل توقيعك بعد. سيُطلب منك رسمه أول مرة توقّع فيها، ثم يُحفظ.'));
+    var g2 = mk('button', 'sgbtn', '✍️ تسجيل توقيعي الآن'); g2.type = 'button'; g2.onclick = function(){ fenetreEnregistrer(function(){ vueMoi(); }); }; b1.appendChild(g2);
   }
-  var b2 = bloc(s, 'الوثائق المطلوب توقيعها', 'اختر وثيقة للاطلاع عليها وتوقيعها.');
-  if(!docs.length) b2.appendChild(mk('p', 'bdesc', 'لا توجد وثائق للتوقيع حاليًا.'));
-  docs.forEach(function(d){
-    var x = el('button', 'sgdoc'); x.type = 'button';
-    x.appendChild(mk('b', '', d.titre));
-    var m = el('div', 'sgm');
-    m.appendChild(d.mon ? chip('✓ وقّعتَ', 'v') : (d.statut === 'ouvert' ? chip('⏳ بانتظار توقيعك', 'o sgpulse') : chip('مغلقة', 'g')));
-    if(!d.mon && d.statut === 'ouvert') x.classList.add('sgpulse');
-    m.appendChild(mk('span', '', d.n + ' / ' + d.total + ' وقّعوا · ' + d.date));
-    x.appendChild(m); x.onclick = function(){ vueDocMoi(d.id); }; b2.appendChild(x);
-  });
 }
 
 /* ---------- 3) un document : consultation + « أوافق وأوقّع » ---------- */
@@ -7673,43 +7694,41 @@ function tableDoc(d, adminCols){
   t.appendChild(tb); tw.appendChild(t); return tw;
 }
 function rendreDocMoi(s, d, aSig){
+  var me = d.rows[d.moi], peut = (d.statut === 'ouvert' && !me.s);
+  if(peut){ var st = el('div', 'sgsteps'); st.innerHTML = '<span><b>1</b> اقرأ الوثيقة</span><span><b>2</b> اضغط الزر الأخضر</span><span><b>3</b> انتهى ✓</span>'; s.appendChild(st); }
   var b = bloc(s, d.titre, 'حُرّر بتاريخ ' + d.date);
   var m = el('div', 'sgm'); m.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px';
-  m.appendChild(chip(ST[d.statut][0], ST[d.statut][1])); m.appendChild(mk('span', '', d.n + ' / ' + d.total + ' وقّعوا')); b.appendChild(m); b.appendChild(barre(d.total ? Math.round(d.n * 100 / d.total) : 0));
-  var me = d.rows[d.moi];
+  m.appendChild(mk('span', '', d.n + ' من ' + d.total + ' وقّعوا')); b.appendChild(m); b.appendChild(barre(d.total ? Math.round(d.n * 100 / d.total) : 0));
   if(d.modele === 'prime'){
     var c = el('div', 'sgme');
     c.innerHTML = '<b>بياناتك في الجدول:</b><br>الرتبة: ' + esc(me.rang) + '<br>الصنف: ' + esc(me.cat) + ' · الدرجة: ' + esc(me.deg) + ' · العلامة: ' + esc(me.note) + ' · عدد أيام الغياب: ' + esc(me.abs);
     s.appendChild(c);
   }
   if(d.pdf){
-    var vb = bloc(s, 'الملف المطلوب توقيعه', 'اطّلع على الملف ثم وقّع في سطرك بالجدول أدناه.'), fr = el('iframe'); fr.style.cssText = 'width:100%;height:420px;border:1.5px solid var(--line2);border-radius:14px;background:#fff'; vb.appendChild(fr);
+    var vb = bloc(s, 'الملف المطلوب توقيعه', 'اقرأ الملف (مرّر للأسفل داخل الإطار).'), fr = el('iframe'); fr.style.cssText = 'width:100%;height:420px;border:1.5px solid var(--line2);border-radius:14px;background:#fff'; vb.appendChild(fr);
     var ob = mk('button', 'sgbtn', '📄 فتح الملف كاملًا في صفحة جديدة'); ob.type = 'button'; ob.style.marginTop = '8px'; ob.onclick = function(){ voirPdf(d.id); }; vb.appendChild(ob);
     call('sig_pdf', { id: d.id }).then(function(r){ if(r && r.ok && r.pdf) fr.src = URL.createObjectURL(new Blob([b64octets(r.pdf)], { type: 'application/pdf' })); }, function(){});
   }
-  s.appendChild(tableDoc(d));
-  var z = el('div', 'bloc'); s.appendChild(z);
+  /* ---- la zone de signature, AVANT le tableau : un seul gros bouton ---- */
+  var z = el('div', 'bloc sgzone'); s.appendChild(z);
   if(me.s){
-    z.appendChild(mk('h3', '', '✓ لقد وقّعت هذه الوثيقة'));
-    z.appendChild(mk('p', 'bdesc', 'بتاريخ ' + me.tt + '. توقيعك مُدرَج في خانة «الملاحظات» الخاصة بك، والسطر مقفل.'));
-    return;
+    var ok = el('div', 'sgok'); ok.innerHTML = '<div class="sgokc">✓</div><h3>تم التوقيع بنجاح</h3><p>شكرًا لك. وقّعتَ هذه الوثيقة بتاريخ ' + esc(me.tt) + '.<br>لا حاجة لأي إجراء آخر.</p>';
+    z.appendChild(ok);
+    var bk = mk('button', 'go', 'العودة'); bk.type = 'button'; bk.onclick = function(){ montrer(SG.ctx.back); }; z.appendChild(bk);
+  } else if(d.statut !== 'ouvert'){ z.appendChild(mk('p', 'bdesc', 'هذه الوثيقة مغلقة، لا يمكن التوقيع عليها الآن.'));
+  } else {
+    if(aSig){
+      var pv = el('div', 'sgprev'); pv.appendChild(mk('small', '', 'جارٍ تحميل توقيعك…')); z.appendChild(pv);
+      call('sig_moi').then(function(r){ if(r && r.png){ pv.innerHTML = ''; var im = el('img', 'sgimg'); im.src = r.png; pv.appendChild(im); pv.appendChild(mk('small', '', 'هذا هو توقيعك — سيوضع في خانتك')); } }, function(){});
+    }
+    var go = mk('button', 'go sgbig2 sgpulse', '✅ أوافق وأوقّع'); go.type = 'button';
+    go.onclick = function(){ if(aSig) signer(d.id, { mode: 'saved' }, go, '✅ أوافق وأوقّع'); else fenetreSigner(d, false); };
+    z.appendChild(go);
+    if(aSig){ var l = mk('button', 'lien', 'ارسم توقيعًا جديدًا لهذه الوثيقة'); l.type = 'button'; l.onclick = function(){ fenetreSigner(d, true); }; z.appendChild(l); }
+    else z.appendChild(mk('p', 'bdesc', 'ستُطلب منك رسم توقيعك بإصبعك مرة واحدة فقط، ثم يُحفظ لكل الوثائق القادمة.'));
   }
-  if(d.statut !== 'ouvert'){ z.appendChild(mk('p', 'bdesc', 'هذه الوثيقة مغلقة، لا يمكن التوقيع عليها الآن.')); return; }
-  z.appendChild(mk('h3', '', 'التوقيع'));
-  if(!aSig){
-    z.appendChild(mk('p', 'bdesc', 'لم تسجّل توقيعك الشخصي بعد. سجّله مرة واحدة فقط، وسيُستعمل في كل الوثائق القادمة.'));
-    var g = mk('button', 'go', '✍️ تسجيل توقيعي الشخصي'); g.type = 'button';
-    g.onclick = function(){ fenetreEnregistrer(function(){ vueDocMoi(d.id); }); }; z.appendChild(g);
-    var l0 = mk('button', 'lien', 'أو ارسم توقيعًا لهذه الوثيقة فقط'); l0.type = 'button'; l0.onclick = function(){ fenetreSigner(d, aSig); }; z.appendChild(l0);
-    return;
-  }
-  z.appendChild(mk('p', 'bdesc', 'اطّلع على الجدول، ثم اضغط الزر لإدراج توقيعك المسجّل في خانة «الملاحظات» الخاصة بك.'));
-  var pv = el('div', 'sgprev'); pv.appendChild(mk('small', '', 'جارٍ تحميل توقيعك…')); z.appendChild(pv);
-  call('sig_moi').then(function(r){ if(r && r.png){ pv.innerHTML = ''; var im = el('img', 'sgimg'); im.src = r.png; pv.appendChild(im); pv.appendChild(mk('small', '', 'هذا هو توقيعك المسجّل')); } }, function(){});
-  var go = mk('button', 'go sgpulse', 'أوافق وأوقّع'); go.type = 'button'; go.style.marginTop = '8px';
-  go.onclick = function(){ signer(d.id, { mode: 'saved' }, go, 'أوافق وأوقّع'); };
-  z.appendChild(go);
-  var l = mk('button', 'lien', '✏️ أفضّل رسم توقيع جديد بدل المسجّل'); l.type = 'button'; l.onclick = function(){ fenetreSigner(d, true); }; z.appendChild(l);
+  s.appendChild(mk('div', 'sgh2', 'جدول الوثيقة'));
+  s.appendChild(tableDoc(d));
 }
 function esc(t){ return String(t === undefined || t === null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function signer(id, p, btn, txt){
@@ -7717,26 +7736,23 @@ function signer(id, p, btn, txt){
   var o = { id: id, mode: p.mode, confirme: '1' }; if(p.png) o.png = p.png; if(p.sauver) o.sauver = '1';
   call('sig_signer', o).then(function(r){
     if(!r || !r.ok){ btn.disabled = false; btn.textContent = txt; toast(msgErr(r)); if(r && (r.err === 'deja' || r.err === 'ferme')) vueDocMoi(id); return; }
-    toast('تم إدراج توقيعك في الوثيقة ✓'); vueDocMoi(id); majBadges();
+    toast('تم التوقيع بنجاح ✓'); vueDocMoi(id); majBadges(); try{ window.scrollTo(0, 0); var mm = document.getElementById('main'); if(mm) mm.scrollTop = 0; }catch(_){}
   }, function(){ btn.disabled = false; btn.textContent = txt; netErr(); });
 }
-/* signer avec un nouveau dessin (au lieu de la signature enregistrée) */
+/* signer en dessinant (première fois, ou si on préfère redessiner) */
 function fenetreSigner(d, aSig){
   var m = modal(), c = m.card;
-  c.appendChild(mk('h3', '', 'ارسم توقيعك'));
-  c.appendChild(mk('p', 'sgp', 'سيُدرَج هذا التوقيع في خانة «الملاحظات» الخاصة بك في هذه الوثيقة.'));
-  var pad = padUI(c), sauve = null;
-  if(!aSig){
-    var l = el('label', 'sgchk'), cb = el('input'); cb.type = 'checkbox'; cb.checked = true; l.appendChild(cb); l.appendChild(mk('span', '', 'حفظ هذا الرسم كتوقيعي الشخصي لاستعماله في الوثائق القادمة'));
-    c.appendChild(l); sauve = cb;
-  }
-  var r = el('div', 'sgrow'), ok = mk('button', 'sgbtn pri', 'أوافق وأوقّع'), no = mk('button', 'sgbtn', 'إلغاء'); ok.type = no.type = 'button';
+  c.appendChild(mk('h3', '', 'ارسم توقيعك هنا'));
+  var st = el('div', 'sgsteps sgsteps2'); st.innerHTML = '<span><b>1</b> ارسم توقيعك بإصبعك داخل المربع</span><span><b>2</b> اضغط «أوافق وأوقّع»</span>'; c.appendChild(st);
+  var pad = padUI(c);
+  c.appendChild(mk('p', 'sgp', aSig ? 'سيوضع هذا التوقيع في خانتك بهذه الوثيقة.' : 'سيُحفظ توقيعك، فلن تحتاج لرسمه من جديد في الوثائق القادمة.'));
+  var r = el('div', 'sgrow'), ok = mk('button', 'sgbtn pri sgbig3', '✅ أوافق وأوقّع'), no = mk('button', 'sgbtn', 'إلغاء'); ok.type = no.type = 'button';
   no.onclick = function(){ pad.detruire(); m.close(); };
   ok.onclick = function(){
-    if(pad.vide()){ toast('ارسم توقيعك أولًا'); return; }
-    var png = pad.png(), sv = !!(sauve && sauve.checked); pad.detruire(); m.close();
+    if(pad.vide()){ toast('ارسم توقيعك أولًا داخل المربع'); return; }
+    var png = pad.png(); pad.detruire(); m.close();
     var fake = document.createElement('button'); fake.type = 'button';
-    signer(d.id, { mode: 'draw', png: png, sauver: sv }, fake, 'أوافق وأوقّع');
+    signer(d.id, { mode: 'draw', png: png, sauver: !aSig }, fake, '✅ أوافق وأوقّع');
   };
   r.appendChild(ok); r.appendChild(no); c.appendChild(r);
 }
@@ -7999,10 +8015,11 @@ function telechargerPdf(id, btn){
 }
 function trNum(t){ return { 'الأول': 1, 'الثاني': 2, 'الثالث': 3, 'الرابع': 4 }[t] || 0; }
 function sgPages(D, imgs){
-  var W = 1240, H = 1754, PER = 18, RH = 60, HH = 80, TX = 40, TW = 1160, out = [];
+  var W = 1240, H = 1754, HH = 80, TX = 40, TW = 1160, out = [];
   var simple = D.modele !== 'prime';
-  var cols = simple ? ['no', 'nom', 'rang', 'obs'] : D.cols;
-  var LW = simple ? { no: 70, nom: 320, rang: 400, obs: 370 } : { ccp: 145, nom: 205, rang: 265, cat: 65, deg: 65, note: 70, abs: 85, obs: 260 };
+  var PER = simple ? 12 : 18, RH = simple ? 78 : 60;
+  var cols = simple ? ['no', 'nom', 'rang', 'dat', 'obs'] : D.cols;
+  var LW = simple ? { no: 60, nom: 300, rang: 320, dat: 180, obs: 300 } : { ccp: 145, nom: 205, rang: 265, cat: 65, deg: 65, note: 70, abs: 85, obs: 260 };
   var F = function(px, b){ return (b ? 'bold ' : '') + px + 'px Tajawal, Tahoma, Arial, sans-serif'; };
   var n = D.rows.length, np = Math.max(1, Math.ceil(n / PER)), nt = np + (simple ? 0 : 1);
   var nw = new Date(), z2 = function(v){ return ('0' + v).slice(-2); }, auj = z2(nw.getDate()) + '/' + z2(nw.getMonth() + 1) + '/' + nw.getFullYear();
@@ -8029,8 +8046,18 @@ function sgPages(D, imgs){
       var xr = W / 2 + tot / 2; parts.forEach(function(p, i){ x.fillStyle = p[1]; x.fillText(p[0], xr, 345); xr -= ws[i]; });
     } else { x.textAlign = 'center'; x.fillStyle = '#111'; x.font = F(32, 1); x.fillText(D.titre, W / 2, 345, TW); }
     x.fillStyle = '#111';
+    var y = 395;
+    if(simple){                                              /* attestation : les personnes citées ont lu et signé */
+      var att = (D.modele === 'pdf' ? 'نحن الموقّعون أدناه، المذكورة أسماؤنا في الجدول، نشهد بأننا اطّلعنا على الوثيقة المرفقة المعنونة : «' + D.titre + '» وأننا وافقنا عليها ووقّعنا في الخانة المخصصة لكل واحد منا.'
+        : 'نحن الموقّعون أدناه، المذكورة أسماؤنا في الجدول، نشهد بأننا اطّلعنا على مضمون هذه الوثيقة وأننا وافقنا عليها ووقّعنا في الخانة المخصصة لكل واحد منا.');
+      x.font = F(25, 0); x.textAlign = 'right'; x.fillStyle = '#111';
+      var ws = att.split(' '), ln = '', ly = 418;
+      ws.forEach(function(wd){ var t2 = ln ? ln + ' ' + wd : wd; if(x.measureText(t2).width > TW - 30 && ln){ x.fillText(ln, TX + TW - 15, ly); ly += 42; ln = wd; } else ln = t2; });
+      if(ln){ x.fillText(ln, TX + TW - 15, ly); ly += 42; }
+      y = ly + 18;
+    }
     /* tableau */
-    var y = 395, xr2 = TX + TW;
+    var xr2 = TX + TW;
     x.fillStyle = '#eef7f5'; x.fillRect(TX, y, TW, HH); x.fillStyle = '#111'; x.strokeStyle = '#222'; x.lineWidth = 2;
     cols.forEach(function(k){
       var w = LW[k]; xr2 -= w; x.strokeRect(xr2, y, w, HH); x.textAlign = 'center'; x.font = F(21, 1);
@@ -8051,8 +8078,8 @@ function sgPages(D, imgs){
           } else if(r.s){ x.textAlign = 'center'; x.fillStyle = '#b91c1c'; x.font = F(16, 1); x.fillText('⚠ توقيع غير صالح', xr2 + w / 2, y + RH / 2); }
           x.fillStyle = '#111'; return;
         }
-        var t = k === 'no' ? String(i + 1) : String(r[k] === undefined ? '' : r[k]);
-        var rouge = (k === 'deg' || k === 'note' || k === 'abs'), fs = (k === 'ccp' || rouge || k === 'cat' || k === 'no') ? 24 : 21;
+        var t = k === 'no' ? String(i + 1) : (k === 'dat' ? (r.tt ? String(r.tt).split(' ')[0] : '') : String(r[k] === undefined ? '' : r[k]));
+        var rouge = (k === 'deg' || k === 'note' || k === 'abs'), fs = (k === 'ccp' || rouge || k === 'cat' || k === 'no' || k === 'dat') ? 24 : 21;
         x.fillStyle = rouge ? '#c00' : '#111';
         var al = (k === 'nom' || k === 'rang') ? 'right' : 'center', px = al === 'right' ? xr2 + w - 10 : xr2 + w / 2, maxW = w - 20;
         x.textAlign = al; x.font = F(fs, 0);
@@ -8069,9 +8096,9 @@ function sgPages(D, imgs){
     /* pied de page */
     var yf = Math.max(y + 55, 0);
     x.fillStyle = '#111'; x.textAlign = 'right'; x.font = F(28, 1);
-    var pp = [['حرر ب' + D.ville + ' في : ', '#111'], [auj, '#c00']], w1 = x.measureText(pp[0][0]).width;
-    x.fillStyle = '#111'; x.fillText(pp[0][0], W - 60, yf); x.fillStyle = '#c00'; x.fillText(pp[1][0], W - 60 - w1, yf);
-    x.fillStyle = '#111'; x.fillText('الختم و الامضاء', W - 60, yf + 50);
+    var pp = [['حرر ب' + D.ville + ' في : ', '#111'], [auj, '#c00']], w1 = x.measureText(pp[0][0]).width, XL = 480;
+    x.fillStyle = '#111'; x.fillText(pp[0][0], XL, yf); x.fillStyle = '#c00'; x.fillText(pp[1][0], XL - w1, yf);
+    x.fillStyle = '#111'; x.fillText('الختم و الامضاء', XL, yf + 55);
     out.push(u8(c.toDataURL('image/jpeg', 0.93)));
   }
   if(!simple){
@@ -8118,8 +8145,8 @@ function majBadges(){
       var bd = o.el.querySelector('.bdg'); if(bd) bd.parentNode.removeChild(bd);
       var sm = o.el.querySelector('small');
       o.el.classList.toggle('sgpulse', r.pend > 0);
-      if(r.pend > 0){ var x = el('span', 'bdg'); x.textContent = r.pend; o.el.appendChild(x); if(sm) sm.textContent = 'لديك ' + r.pend + ' وثيقة تنتظر توقيعك'; }
-      else if(sm) sm.textContent = r.a ? 'وثائق المنحة وغيرها: وقّع إلكترونيًا بدل الورقة' : 'سجّل توقيعك الشخصي مرة واحدة ثم وقّع بضغطة';
+      if(r.pend > 0){ var x = el('span', 'bdg'); x.textContent = r.pend; o.el.appendChild(x); if(sm) sm.textContent = 'لديك ' + r.pend + ' وثيقة تنتظر توقيعك — اضغط هنا'; }
+      else if(sm) sm.textContent = 'لا توجد وثيقة تنتظر توقيعك حاليًا';
     }, function(){ SG.ctx = sv; });
   });
 }
@@ -8131,7 +8158,7 @@ afficherProf = function(d){
   try{
     var gr = document.querySelector('#prof .grid'); if(!gr) return;
     var ctx = { role: 'prof', pin: PIN, back: 'prof' };
-    var b = ajouterCarte(gr, '✍️', 'e-violet', 'التوقيع الإلكتروني', 'وثائق المنحة وغيرها: وقّع إلكترونيًا بدل الورقة', function(){ ouvrir({ role: 'prof', pin: PIN, back: 'prof' }); });
+    var b = ajouterCarte(gr, '✍️', 'e-violet', 'التوقيع الإلكتروني', 'وقّع الوثائق بإصبعك بدل الورقة', function(){ ouvrir({ role: 'prof', pin: PIN, back: 'prof' }); });
     suivre(b, ctx);
   }catch(e){ if(window.console) console.error(e); }
 };
