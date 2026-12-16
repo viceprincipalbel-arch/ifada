@@ -1002,6 +1002,9 @@ table.sgt td.sgo img{max-width:110px;max-height:46px;display:block;margin:0 auto
 .sghist b{color:var(--ink)}
 .sgin{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surf);font-family:inherit;font-size:15.5px;padding:0 12px;margin-bottom:10px}
 .c-sig{--ac:#7c3aed;--acl:#ede9fe}
+table.sged input{width:100%;min-width:54px;height:40px;border:1.5px solid var(--line2);border-radius:8px;text-align:center;font:inherit;font-size:15px;font-weight:700;background:#fff}
+table.sged input.sgrg{min-width:210px;text-align:right;font-size:13.5px;font-weight:600}
+table.sged{min-width:900px}
 </style>
 </head>
 <body>
@@ -7466,7 +7469,7 @@ var ERR = { faux:'الرمز غير صالح', interdit:'غير مسموح', int
   pas_concerne:'هذه الوثيقة لا تخصّك', deja:'لقد وقّعت هذه الوثيقة من قبل', confirmation:'يجب تأكيد التوقيع', pas_de_signature:'لم تسجّل توقيعك بعد',
   png:'تعذّر قبول التوقيع، أعد رسمه', signe:'هذا السطر موقَّع: ألغِ التوقيع أولًا لتعديله', valeur:'قيمة غير صالحة', etat:'هذا الإجراء غير ممكن في الحالة الحالية',
   aucun_signataire:'اختر موقّعًا واحدًا على الأقل', titre:'اكتب عنوان الوثيقة', erreur:'حدث خطأ، حاول مرة أخرى' };
-function msgErr(r){ return ERR[r && r.err] || ERR.erreur; }
+function msgErr(r){ if(!r || typeof r !== 'object') return 'الخادم لا يعرف هذا الطلب: انشر نسخة جديدة من Apps Script (نشر ← إدارة عمليات النشر ← تعديل ← نسخة جديدة ← نشر)'; return ERR[r.err] || ERR.erreur; }
 
 /* ---------- appel serveur (POST : le code personnel ne passe jamais dans l'adresse) ---------- */
 function call(action, obj){
@@ -7730,7 +7733,17 @@ function fenetreSigner(d, aSig){
 
 /* ---------- 4) GESTION (censeur 6280) ---------- */
 function ouvrirAdmin(){
-  SG.ctx = { role: 'dir', pin: CODE, back: 'dir' }; vueListeAdmin();
+  SG.ctx = { role: 'dir', pin: CODE, back: 'dir' }; SG.direct = false; vueListeAdmin();
+}
+/* carte « منحة المردودية » du censeur : le tableau du trimestre en cours (créé automatiquement en brouillon) */
+function ouvrirPrime(){
+  SG.ctx = { role: 'dir', pin: CODE, back: 'dir' }; SG.direct = true;
+  var s = sgSous('sgd', '💰', 'منحة المردودية'); montrer('sgd');
+  var w = mk('p', 'bdesc', 'جارٍ تحضير الجدول…'); s.appendChild(w);
+  call('sig_dir_prime').then(function(r){
+    if(!r || !r.ok){ w.textContent = msgErr(r); return; }
+    vueDocAdmin(r.id);
+  }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
 }
 function vueListeAdmin(){
   var s = sgSous('sga', '✍️', 'إدارة التوقيعات'); montrer('sga');
@@ -7788,7 +7801,7 @@ function vueCreer(){
 }
 /* un document côté censeur */
 function vueDocAdmin(id){
-  var s = sgSous('sgd', '📄', 'متابعة الوثيقة', vueListeAdmin); montrer('sgd');
+  var s = sgSous('sgd', '📄', SG.direct ? 'منحة المردودية' : 'متابعة الوثيقة', SG.direct ? null : vueListeAdmin); montrer('sgd');
   var w = mk('p', 'bdesc', 'جارٍ التحميل…'); s.appendChild(w);
   call('sig_dir_doc', { id: id }).then(function(r){
     if(!r || !r.ok){ w.textContent = msgErr(r); return; }
@@ -7800,7 +7813,7 @@ function action(act, d, txt, confirmMsg, extra){
   var o = { id: d.id }, k; for(k in (extra || {})) o[k] = extra[k];
   call(act, o).then(function(r){
     if(!r || !r.ok){ toast(msgErr(r)); return; }
-    if(act === 'sig_dir_supprimer'){ toast('تم حذف الوثيقة'); vueListeAdmin(); return; }
+    if(act === 'sig_dir_supprimer'){ toast('تم حذف الوثيقة'); if(SG.direct) montrer('dir'); else vueListeAdmin(); return; }
     toast(txt || 'تم ✓');
     if(act === 'sig_dir_relancer') toast('تم التذكير (' + r.att + ' في الانتظار)');
     vueDocAdmin(d.id);
@@ -7820,7 +7833,7 @@ function rendreDocAdmin(s, d){
   /* boutons */
   var ac = el('div', 'sgrow');
   function bt(txt, cls, fn){ var x = mk('button', 'sgbtn ' + cls, txt); x.type = 'button'; x.onclick = fn; ac.appendChild(x); return x; }
-  if(d.statut === 'brouillon') bt('📤 نشر الوثيقة للتوقيع', 'pri', function(){ action('sig_dir_publier', d, 'تم نشر الوثيقة ✓', 'نشر الوثيقة الآن؟ سيراها الموقّعون في فضائهم ويمكنهم التوقيع.'); });
+  if(d.statut === 'brouillon') bt('📤 تفعيل التوقيع للجميع', 'pri', function(){ action('sig_dir_publier', d, 'تم نشر الوثيقة ✓', 'تفعيل التوقيع الآن؟ سيرى الأساتذة والمربيات الوثيقة في فضائهم ويمكنهم التوقيع. (قبل ذلك لا يراها أحد)'); });
   if(d.statut === 'ouvert'){
     bt('🔔 تذكير المتأخرين', '', function(){ action('sig_dir_relancer', d, 'تم التذكير'); });
     bt('🔒 إغلاق الوثيقة', '', function(){ action('sig_dir_fermer', d, 'أُغلقت الوثيقة ✓', 'إغلاق الوثيقة؟ لن يتمكن أحد من التوقيع حتى تعيد فتحها.'); });
@@ -7831,47 +7844,52 @@ function rendreDocAdmin(s, d){
   if(d.statut !== 'brouillon' && d.rows.some(function(r){ return r.k === 'D'; }) && !d.rows.filter(function(r){ return r.k === 'D'; })[0].s && d.statut === 'ouvert'){
     bt('✍️ توقيعي على هذه الوثيقة', 'pri', function(){ SG.ctx = { role: 'dir', pin: CODE, back: 'dir' }; vueDocMoi(d.id); });
   }
+  bt('✍️ توقيعي الشخصي ووثائقي', '', function(){ SG.ctx = { role: 'dir', pin: CODE, back: 'dir' }; vueMoi(); });
   bt('🗑 حذف الوثيقة', 'bad', function(){ action('sig_dir_supprimer', d, '', 'حذف هذه الوثيقة نهائيًا مع كل توقيعاتها؟'); });
   s.appendChild(ac);
   if(d.statut === 'ouvert'){
     var att = d.rows.filter(function(r){ return !r.s; });
     if(att.length){ var pb2 = bloc(s, 'بانتظار التوقيع (' + att.length + ')', att.map(function(r){ return r.nom; }).join(' ، ')); pb2.style.marginTop = '12px'; }
   }
-  s.appendChild(mk('div', 'sgh2', 'الأسطر — يمكنك تعديل الرتبة والصنف والدرجة والعلامة وعدد أيام الغياب قبل التوقيع'));
+  s.appendChild(mk('div', 'sgh2', d.modele === 'prime' ? 'الجدول — عدّل الرتبة والصنف والدرجة والعلامة وعدد أيام الغياب (يُحفظ تلقائيًا عند الخروج من الخانة)' : 'الجدول — يمكنك تعديل الرتبة (يُحفظ تلقائيًا)'));
+  var prime = d.modele === 'prime', cs = prime ? ['no', 'nom', 'rang', 'cat', 'deg', 'note', 'abs', 'st'] : ['no', 'nom', 'rang', 'st'];
+  var tw = el('div', 'sgtw'), tb = el('table', 'sgt sged'), hr = el('tr');
+  cs.forEach(function(c){ hr.appendChild(mk('th', '', c === 'st' ? 'التوقيع' : LAB[c])); });
+  var th = el('thead'); th.appendChild(hr); tb.appendChild(th);
+  var tbd = el('tbody');
   d.rows.forEach(function(r, i){
-    var dt = el('details', 'dc'), sm = el('summary'), l1 = mk('span', '', (i + 1) + '. ' + r.nom), l2 = mk('span', '', r.s ? '✓ وقّع' : '⏳');
-    l2.style.cssText = 'font-size:13px;font-weight:700;color:' + (r.s ? 'var(--ok)' : '#92400e');
-    sm.appendChild(l1); sm.appendChild(l2); dt.appendChild(sm);
-    var editable = !r.s && d.statut !== 'ferme', prime = d.modele === 'prime';
-    var f = el('div', 'sgf'), ins = {};
-    function champ(key, lab, w2){
-      var dv = el('div', w2 ? 'w2' : ''), lb = mk('label', '', lab), ip = el('input'); ip.type = 'text'; ip.value = r[key] === undefined ? '' : r[key]; ip.disabled = !editable;
-      if(key === 'rang'){ ip.setAttribute('list', 'sgrangs'); ip.inputMode = 'text'; } else ip.inputMode = 'decimal';
-      dv.appendChild(lb); dv.appendChild(ip); f.appendChild(dv); ins[key] = ip;
-    }
-    champ('rang', 'الرتبة', true);
-    if(prime){ champ('cat', 'الصنف'); champ('deg', 'الدرجة'); champ('note', 'العلامة'); champ('abs', 'عدد أيام الغياب'); }
-    dt.appendChild(f);
-    if(prime) dt.appendChild(mk('p', 'bdesc', 'الحساب البريدي: ' + r.ccp));
-    if(editable){
-      var sv = mk('button', 'sgbtn pri', 'حفظ التعديل'); sv.type = 'button'; sv.style.marginBottom = '12px';
-      sv.onclick = function(){
-        var ch = {}; for(var k in ins) ch[k] = ins[k].value;
-        sv.disabled = true;
+    var tr = el('tr'), editable = !r.s && d.statut !== 'ferme', ins = {};
+    cs.forEach(function(c){
+      var td = el('td');
+      if(c === 'no') td.textContent = i + 1;
+      else if(c === 'nom'){ td.className = 'sgl'; td.textContent = r.nom; }
+      else if(c === 'st'){
+        if(r.s){
+          td.appendChild(mk('div', '', '✓ ' + r.tt));
+          var cn = mk('button', 'sgbtn bad sm', 'إلغاء'); cn.type = 'button'; cn.style.minHeight = '34px';
+          cn.onclick = function(){ action('sig_dir_annuler', d, 'أُلغي التوقيع', 'إلغاء توقيع «' + r.nom + '»؟ سيُسجَّل ذلك في السجل وعليه أن يوقّع من جديد.', { k: r.k }); };
+          td.appendChild(cn);
+        } else td.textContent = '⏳';
+      } else {
+        var ip = el('input'); ip.type = 'text'; ip.value = r[c] === undefined ? '' : r[c]; ip.disabled = !editable;
+        if(c === 'rang'){ ip.setAttribute('list', 'sgrangs'); ip.className = 'sgrg'; } else ip.inputMode = 'decimal';
+        ins[c] = ip; td.appendChild(ip);
+      }
+      tr.appendChild(td);
+    });
+    if(editable) Object.keys(ins).forEach(function(c){
+      ins[c].onchange = function(){
+        var ch = {}; Object.keys(ins).forEach(function(k){ ch[k] = ins[k].value; });
+        ins[c].style.borderColor = '#f59e0b';
         call('sig_dir_modifier', { id: d.id, k: r.k, ch: ch }).then(function(x){
-          sv.disabled = false; if(!x || !x.ok){ toast(msgErr(x)); return; } toast('تم حفظ التعديل ✓');
-          r.rang = ch.rang; if(prime){ r.cat = ch.cat; r.deg = ch.deg; r.note = ch.note; r.abs = ch.abs; }
-        }, function(){ sv.disabled = false; netErr(); });
+          if(!x || !x.ok){ ins[c].style.borderColor = '#dc2626'; toast(msgErr(x)); return; }
+          ins[c].style.borderColor = '#16a34a'; Object.keys(ch).forEach(function(k){ r[k] = ch[k]; });
+        }, function(){ ins[c].style.borderColor = '#dc2626'; netErr(); });
       };
-      dt.appendChild(sv);
-    } else if(r.s){
-      dt.appendChild(mk('p', 'bdesc', 'وقّع بتاريخ ' + r.tt + ' · ' + (r.m === 'saved' ? 'بالتوقيع المسجّل' : 'برسم جديد') + ' · السطر مقفل.'));
-      var cn = mk('button', 'sgbtn bad', 'إلغاء هذا التوقيع (إعادة فتح السطر)'); cn.type = 'button'; cn.style.marginBottom = '12px';
-      cn.onclick = function(){ action('sig_dir_annuler', d, 'أُلغي التوقيع', 'إلغاء توقيع «' + r.nom + '»؟ سيُسجَّل ذلك في السجل وعليه أن يوقّع من جديد.', { k: r.k }); };
-      dt.appendChild(cn);
-    } else dt.appendChild(mk('p', 'bdesc', 'الوثيقة مغلقة: لا تعديل. أعد فتحها للتعديل.'));
-    s.appendChild(dt);
+    });
+    tbd.appendChild(tr);
   });
+  tb.appendChild(tbd); tw.appendChild(tb); s.appendChild(tw);
   var dl = el('datalist'); dl.id = 'sgrangs'; (d.rangs || []).forEach(function(x){ var o = el('option'); o.value = x; dl.appendChild(o); }); s.appendChild(dl);
   var hd = el('details', 'dc'), hs = mk('summary', '', 'سجل العمليات (آخر ' + d.hist.length + ')'); hd.appendChild(hs); hd.style.marginTop = '12px';
   d.hist.forEach(function(e){
@@ -7909,7 +7927,8 @@ function sgPages(D, imgs){
   var cols = simple ? ['no', 'nom', 'rang', 'obs'] : D.cols;
   var LW = simple ? { no: 70, nom: 320, rang: 400, obs: 370 } : { ccp: 145, nom: 205, rang: 265, cat: 65, deg: 65, note: 70, abs: 85, obs: 260 };
   var F = function(px, b){ return (b ? 'bold ' : '') + px + 'px Tajawal, Tahoma, Arial, sans-serif'; };
-  var n = D.rows.length, np = Math.max(1, Math.ceil(n / PER));
+  var n = D.rows.length, np = Math.max(1, Math.ceil(n / PER)), nt = np + (simple ? 0 : 1);
+  var nw = new Date(), z2 = function(v){ return ('0' + v).slice(-2); }, auj = z2(nw.getDate()) + '/' + z2(nw.getMonth() + 1) + '/' + nw.getFullYear();
   for(var pg = 0; pg < np; pg++){
     var c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
@@ -7978,13 +7997,42 @@ function sgPages(D, imgs){
     /* pied de page */
     var yf = Math.max(y + 55, 0);
     x.fillStyle = '#111'; x.textAlign = 'right'; x.font = F(28, 1);
-    var pp = [['حرر ب' + D.ville + ' في : ', '#111'], [D.date, '#c00']], w1 = x.measureText(pp[0][0]).width;
+    var pp = [['حرر ب' + D.ville + ' في : ', '#111'], [auj, '#c00']], w1 = x.measureText(pp[0][0]).width;
     x.fillStyle = '#111'; x.fillText(pp[0][0], W - 60, yf); x.fillStyle = '#c00'; x.fillText(pp[1][0], W - 60 - w1, yf);
     x.fillStyle = '#111'; x.fillText('الختم و الامضاء', W - 60, yf + 50);
     x.textAlign = 'center'; x.fillStyle = '#6b7686'; x.font = F(17, 0);
-    x.fillText('صفحة ' + (pg + 1) + ' / ' + np + (D.complet ? '' : ' · نسخة مؤقتة') + ' · وثيقة موقّعة إلكترونيًا عبر تطبيق إفادة · رقم التحقق: ' + String(D.h || '').substr(0, 16).toUpperCase(), W / 2, H - 40);
+    x.fillText('صفحة ' + (pg + 1) + ' / ' + nt + (D.complet ? '' : ' · نسخة مؤقتة') + ' · وثيقة موقّعة إلكترونيًا عبر تطبيق إفادة · رقم التحقق: ' + String(D.h || '').substr(0, 16).toUpperCase(), W / 2, H - 40);
     if(!D.complet){ x.save(); x.translate(W / 2, H / 2 + 100); x.rotate(-0.6); x.globalAlpha = 0.07; x.fillStyle = '#b91c1c'; x.font = F(210, 1); x.textAlign = 'center'; x.fillText('مؤقت', 0, 0); x.restore(); }
     out.push(u8(c.toDataURL('image/jpeg', 0.93)));
+  }
+  if(!simple){
+    /* bordereau d'envoi (dernière page) : trimestre, année et date mis à jour automatiquement */
+    var cb = document.createElement('canvas'); cb.width = W; cb.height = H;
+    var q = cb.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, W, H); q.direction = 'rtl'; q.textBaseline = 'middle';
+    var yb2 = 22;
+    if(!D.complet){ q.strokeStyle = '#b91c1c'; q.lineWidth = 3; q.strokeRect(TX, yb2, TW, 46); q.fillStyle = '#b91c1c'; q.textAlign = 'center'; q.font = F(26, 1); q.fillText('نسخة مؤقتة — توقيعات ناقصة (' + D.n + ' / ' + D.total + ')', W / 2, yb2 + 24); }
+    q.fillStyle = '#111'; q.textAlign = 'center'; q.font = F(34, 1); q.fillText('الجمهورية الجزائرية الديمقراطية الشعبية', W / 2, 135);
+    q.font = F(30, 1); q.fillText('وزارة التربية الوطنية', W / 2, 185);
+    q.textAlign = 'right'; q.font = F(26, 1); q.fillText(D.direction, W - 70, 270); q.fillText(D.ecolePdf || D.ecole, W - 70, 313);
+    var l1 = 'الارسال : ....../', wl = q.measureText(l1).width; q.fillText(l1, W - 70, 356); q.fillStyle = '#c00'; q.fillText(D.annee, W - 70 - wl, 356);
+    q.fillStyle = '#111'; var l2 = 'حرر بسيدي بلعباس يوم : '; q.textAlign = 'left'; var wd = q.measureText(auj).width; q.fillStyle = '#c00'; q.fillText(auj, 70, 270); q.fillStyle = '#111'; q.fillText(l2, 70 + wd + 10, 270);
+    q.fillStyle = '#111'; q.textAlign = 'right'; q.font = F(27, 1); q.fillText('الى السيد : مدير متوسطة الواحة قادة', 640, 470); q.fillText('سيدي بلعباس', 520, 525);
+    var bx = 70, bw = 1100, by = 660, hh = 74, bh = 520, c1 = 560, c2 = 120, c3 = bw - c1 - c2;
+    q.strokeStyle = '#111'; q.lineWidth = 2.5; q.strokeRect(bx, by, bw, hh + bh);
+    var xa = bx + bw - c1, xb = xa - c2;
+    q.beginPath(); q.moveTo(xa, by); q.lineTo(xa, by + hh + bh); q.moveTo(xb, by); q.lineTo(xb, by + hh + bh); q.moveTo(bx, by + hh); q.lineTo(bx + bw, by + hh); q.stroke();
+    q.textAlign = 'center'; q.font = F(30, 1); q.fillText('نـوع الوثـائـق', xa + c1 / 2, by + hh / 2); q.fillText('العدد', xb + c2 / 2, by + hh / 2); q.fillText('الملاحظـات', bx + c3 / 2, by + hh / 2);
+    q.textAlign = 'right'; q.font = F(27, 1); q.fillText('تجدون رفقة هذا الجدول :', bx + bw - 18, by + hh + 38);
+    var pa = [['• منحة المردودية و تحسين الأداء التسييري للثلاثي', '#111']];
+    q.fillStyle = '#111'; q.font = F(24, 1); q.fillText('• منحة المردودية و تحسين الأداء التسييري للثلاثي', bx + bw - 26, by + hh + 95); q.font = F(27, 1);
+    var l3 = ' لسنة : ', w3 = q.measureText(l3).width, rx = bx + bw - 26; q.fillText(D.tri, rx, by + hh + 145); var wt = q.measureText(D.tri).width;
+    q.fillStyle = '#c00'; q.fillText(D.tri, rx, by + hh + 145); q.fillStyle = '#111'; q.fillText(l3, rx - wt, by + hh + 145); q.fillStyle = '#c00'; q.fillText(D.annee, rx - wt - w3, by + hh + 145);
+    q.fillStyle = '#111'; q.textAlign = 'center'; q.font = F(40, 1); q.fillText(z2(np), xb + c2 / 2, by + hh + 60);
+    q.textAlign = 'right'; q.font = F(27, 1); q.fillText('الخاص ب :', bx + c3 - 20, by + hh + 38); q.fillText('– أسلاك التدريس', bx + c3 - 30, by + hh + 95); q.fillText('– الموظفين الاداريين', bx + c3 - 30, by + hh + 145);
+    q.textAlign = 'left'; q.font = F(32, 1); q.fillText('المديرة', 150, by + hh + bh + 110);
+    q.textAlign = 'center'; q.fillStyle = '#6b7686'; q.font = F(17, 0);
+    q.fillText('صفحة ' + nt + ' / ' + nt + (D.complet ? '' : ' · نسخة مؤقتة') + ' · رقم التحقق: ' + String(D.h || '').substr(0, 16).toUpperCase(), W / 2, H - 40);
+    out.push(u8(cb.toDataURL('image/jpeg', 0.93)));
   }
   return out;
 }
@@ -8026,7 +8074,7 @@ afficherDir = function(d){
   try{
     var gr = document.querySelector('#dir .grid'); if(!gr) return;
     var b2 = ajouterCarte(gr, '✍️', 'e-violet', 'إدارة التوقيعات', 'إنشاء وثيقة للتوقيع، المتابعة، التذكير وتحميل PDF', function(){ ouvrirAdmin(); });
-    var b1 = ajouterCarte(gr, '📝', 'e-vert', 'منحة المردودية — توقيعي', 'وقّع الوثائق الموجّهة إليك وسجّل توقيعك الشخصي', function(){ ouvrir({ role: 'dir', pin: CODE, back: 'dir' }); });
+    var b1 = ajouterCarte(gr, '💰', 'e-vert', 'منحة المردودية', 'جدول الثلاثي: تعديل البيانات، تفعيل التوقيع، المتابعة وPDF', function(){ ouvrirPrime(); });
     suivre(b1, { role: 'dir', pin: CODE, back: 'dir' });
   }catch(e){ if(window.console) console.error(e); }
 };
