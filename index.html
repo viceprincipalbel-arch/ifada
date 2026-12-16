@@ -7757,7 +7757,8 @@ function ouvrirPrime(){
 }
 function vueListeAdmin(){
   var s = sgSous('sga', '✍️', 'إدارة التوقيعات'); montrer('sga');
-  var nw = mk('button', 'go', '＋ طلب توقيع جديد'); nw.type = 'button'; nw.onclick = vueCreer; s.appendChild(nw);
+  var nw = mk('button', 'go', '＋ وثيقة جديدة للتوقيع (لكل الأساتذة أو لبعضهم)'); nw.type = 'button'; nw.onclick = function(){ vueCreer(); }; s.appendChild(nw);
+  var np = mk('button', 'go', '📄 رفع ملف PDF للتوقيع'); np.type = 'button'; np.style.marginTop = '8px'; np.onclick = function(){ vueCreer('pdf'); }; s.appendChild(np);
   var w = mk('p', 'bdesc', 'جارٍ التحميل…'); w.style.marginTop = '14px'; s.appendChild(w);
   call('sig_dir_liste').then(function(r){
     if(!r || !r.ok){ w.textContent = msgErr(r); return; }
@@ -7772,8 +7773,8 @@ function vueListeAdmin(){
   }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
 }
 /* création : modèle, titre, signataires */
-function vueCreer(){
-  var s = sgSous('sga', '＋', 'طلب توقيع جديد', vueListeAdmin); montrer('sga');
+function vueCreer(pre){
+  var s = sgSous('sga', '＋', 'وثيقة جديدة للتوقيع', vueListeAdmin); montrer('sga');
   var w = mk('p', 'bdesc', 'جارٍ التحميل…'); s.appendChild(w);
   call('sig_dir_annuaire').then(function(r){
     if(!r || !r.ok){ w.textContent = msgErr(r); return; }
@@ -7806,7 +7807,9 @@ function vueCreer(){
         lab.appendChild(cb); lab.appendChild(mk('span', '', a.nom)); b2.appendChild(lab); boxes.push(cb);
       });
     });
-    var go = mk('button', 'go', 'إنشاء الوثيقة (مسودة)'); go.type = 'button'; go.style.marginTop = '10px';
+    var env = el('label', 'sgchk'), ecb = el('input'); ecb.type = 'checkbox'; ecb.checked = true; env.appendChild(ecb); env.appendChild(mk('span', '', 'إرسالها للتوقيع فورًا إلى المحدّدين أعلاه'));
+    env.style.marginTop = '12px'; s.appendChild(env);
+    var go = mk('button', 'go', 'إنشاء الوثيقة'); go.type = 'button'; go.style.marginTop = '10px';
     go.onclick = function(){
       var ks = boxes.filter(function(x){ return x.checked; }).map(function(x){ return x.value; });
       go.disabled = true;
@@ -7814,10 +7817,12 @@ function vueCreer(){
       call('sig_dir_creer', { modele: modele, titre: ti.value, ks: ks, pdf: modele === 'pdf' ? pdf64 : '' }).then(function(x){
         go.disabled = false;
         if(!x || !x.ok){ toast(msgErr(x)); return; }
+        if(ecb.checked){ call('sig_dir_publier', { id: x.id }).then(function(){ toast('تم إنشاء الوثيقة وإرسالها للمحدّدين ✓'); vueDocAdmin(x.id); }, function(){ vueDocAdmin(x.id); }); return; }
         toast('تم إنشاء الوثيقة كمسودة ✓'); vueDocAdmin(x.id);
       }, function(){ go.disabled = false; netErr(); });
     };
     s.appendChild(go);
+    if(pre === 'pdf') c3.onclick();
   }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
 }
 /* un document côté censeur */
@@ -7879,7 +7884,7 @@ function rendreDocAdmin(s, d){
     if(att.length){ var pb2 = bloc(s, 'بانتظار التوقيع (' + att.length + ')', att.map(function(r){ return r.nom; }).join(' ، ')); pb2.style.marginTop = '12px'; }
   }
   s.appendChild(mk('div', 'sgh2', d.modele === 'prime' ? 'الجدول — عدّل الرتبة والصنف والدرجة والعلامة وعدد أيام الغياب (يُحفظ تلقائيًا عند الخروج من الخانة)' : 'الجدول — يمكنك تعديل الرتبة (يُحفظ تلقائيًا)'));
-  var prime = d.modele === 'prime', cs = prime ? ['sel', 'no', 'nom', 'rang', 'cat', 'deg', 'note', 'abs', 'st'] : ['sel', 'no', 'nom', 'rang', 'st'];
+  var prime = d.modele === 'prime', cs = prime ? ['no', 'nom', 'rang', 'cat', 'deg', 'note', 'abs', 'st'] : ['sel', 'no', 'nom', 'rang', 'st'];
   var tl = el('div', 'sgrow'), cbs = [];
   function barre2(txt, cls, fn){ var x = mk('button', 'sgbtn sm ' + cls, txt); x.type = 'button'; x.onclick = fn; tl.appendChild(x); return x; }
   function choisis(){ return d.rows.filter(function(r){ return sel[r.k]; }).map(function(r){ return r.k; }); }
@@ -7887,7 +7892,7 @@ function rendreDocAdmin(s, d){
   barre2('☐ إلغاء تحديد الكل', '', function(){ sel = {}; cbs.forEach(function(c){ c.checked = false; }); });
   barre2('📤 تفعيل للمحدّدين', 'pri', function(){ var ks = choisis(); if(!ks.length){ toast('حدّد شخصًا واحدًا على الأقل'); return; } action('sig_dir_activer', d, 'تم إرسال الوثيقة للمحدّدين ✓', '', { ks: ks, on: '1' }); });
   barre2('⏸ إيقاف للمحدّدين', '', function(){ var ks = choisis(); if(!ks.length){ toast('حدّد شخصًا واحدًا على الأقل'); return; } action('sig_dir_activer', d, 'تم الإيقاف', '', { ks: ks, on: '0' }); });
-  if(d.statut !== 'ferme') s.appendChild(tl);
+  if(!prime && d.statut !== 'ferme') s.appendChild(tl);
   var tw = el('div', 'sgtw'), tb = el('table', 'sgt sged'), hr = el('tr');
   cs.forEach(function(c){ hr.appendChild(mk('th', '', c === 'st' ? 'التوقيع' : (c === 'sel' ? '☑' : LAB[c]))); });
   var th = el('thead'); th.appendChild(hr); tb.appendChild(th);
