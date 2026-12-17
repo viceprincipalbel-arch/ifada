@@ -1020,6 +1020,21 @@ table.sgt td.sgo img{max-width:110px;max-height:46px;display:block;margin:0 auto
 table.sged input{width:100%;min-width:54px;height:40px;border:1.5px solid var(--line2);border-radius:8px;text-align:center;font:inherit;font-size:15px;font-weight:700;background:#fff}
 table.sged input.sgrg{min-width:210px;text-align:right;font-size:13.5px;font-weight:600}
 table.sged{min-width:900px}
+
+.fxgris{opacity:.5;filter:grayscale(1);cursor:not-allowed}
+.fxq{background:var(--surf);border:1.5px solid var(--line2);border-radius:18px;padding:14px;margin:12px 0}
+.fxq h4{font-size:18px;font-weight:800;margin:0 0 4px;color:var(--ink)}
+.fxq .hint{font-size:14px;color:var(--mut);margin:0 0 10px;line-height:1.8}
+.fxq .pre{display:inline-block;background:#e0f2fe;color:#075985;border-radius:999px;font-size:13px;padding:2px 10px;margin-bottom:8px;font-weight:700}
+.fxq input,.fxq select{width:100%;min-height:58px;font-size:20px;border:2px solid var(--line2);border-radius:14px;padding:8px 12px;background:#fff;color:#111;font-family:inherit;box-sizing:border-box}
+.fxch{display:flex;flex-direction:column;gap:8px}
+.fxch button{min-height:60px;border-radius:14px;border:2px solid var(--line2);background:#fff;font-size:18px;font-weight:700;color:#222;font-family:inherit;padding:8px 12px;text-align:right}
+.fxch button.on{background:#16a34a;border-color:#15803d;color:#fff}
+.fxch button small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.fx2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fxtot{position:sticky;bottom:8px;background:#0f766e;color:#fff;border-radius:16px;padding:12px;text-align:center;font-size:19px;font-weight:800;margin:14px 0;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.fxsave{width:100%;min-height:72px;border:0;border-radius:20px;background:#16a34a;color:#fff;font-size:24px;font-weight:800;font-family:inherit}
+.fxl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fxl span{background:#fee2e2;color:#991b1b;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}.fxl.ok span{background:#dcfce7;color:#166534}
 </style>
 </head>
 <body>
@@ -1115,6 +1130,11 @@ table.sged{min-width:900px}
     <button class="carte c-sig" id="carteSig" style="display:none" onclick="SG.ouvrirEduc()">
       <span class="ic"><svg><use href="#i-edit"/></svg></span>
       <span class="tx"><b>منحة المردودية — التوقيع</b><small>اطّلعي على الوثيقة ووقّعي إلكترونيًا بدل الورقة</small></span>
+      <span class="fl"><svg><use href="#i-left"/></svg></span>
+    </button>
+    <button class="carte c-sig fxgris" id="carteFx" style="display:none" onclick="SG.ouvrirFxEduc()">
+      <span class="ic"><svg><use href="#i-edit"/></svg></span>
+      <span class="tx"><b>ترتيب الموظفين (مقياس الفائض)</b><small>مفتوحة من 5 إلى 20 جانفي من كل سنة</small></span>
       <span class="fl"><svg><use href="#i-left"/></svg></span>
     </button>
     </div>
@@ -8152,6 +8172,290 @@ function majBadges(){
 }
 function suivre(elm, ctx){ BADGES = BADGES.filter(function(o){ return document.body.contains(o.el) && o.el !== elm; }); BADGES.push({ el: elm, ctx: ctx }); majBadges(); }
 
+/* ===== générateur de classeur Excel (.xlsx) sans bibliothèque externe : tout se passe dans la page, rien n'est envoyé ailleurs ===== */
+function fxColL(n){ var s = ''; n++; while(n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function fxEsc(t){ return String(t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+var FX_CRC = null;
+function fxCrc(b){
+  if(!FX_CRC){ FX_CRC = []; for(var n = 0; n < 256; n++){ var c = n; for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); FX_CRC[n] = c >>> 0; } }
+  var r = 0xFFFFFFFF; for(var i = 0; i < b.length; i++) r = FX_CRC[(r ^ b[i]) & 255] ^ (r >>> 8); return (r ^ 0xFFFFFFFF) >>> 0;
+}
+function fxZip(files){                       /* files : [{n:'chemin', d:Uint8Array}] — méthode « stockée » (sans compression) */
+  var enc = new TextEncoder(), parts = [], cen = [], off = 0;
+  function u16(v){ return [v & 255, (v >>> 8) & 255]; }
+  function u32(v){ return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+  files.forEach(function(f){
+    var nm = enc.encode(f.n), crc = fxCrc(f.d), sz = f.d.length;
+    var lh = [0x50, 0x4b, 3, 4].concat(u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nm.length), u16(0));
+    parts.push(new Uint8Array(lh), nm, f.d);
+    cen.push(new Uint8Array([0x50, 0x4b, 1, 2].concat(u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(sz), u32(sz), u16(nm.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nm);
+    off += lh.length + nm.length + sz;
+  });
+  var cs = 0; cen.forEach(function(p){ cs += p.length; });
+  var end = new Uint8Array([0x50, 0x4b, 5, 6].concat(u16(0), u16(0), u16(files.length), u16(files.length), u32(cs), u32(off), u16(0)));
+  var all = parts.concat(cen, [end]), tot = 0; all.forEach(function(p){ tot += p.length; });
+  var out = new Uint8Array(tot), o = 0; all.forEach(function(p){ out.set(p, o); o += p.length; }); return out;
+}
+/* styles : indices utilisés dans les cellules */
+var FXS = { def: 0, titre: 1, tete: 2, c: 3, nom: 4, gras: 5, date: 6, lib: 7, txt: 8, sous: 9, rouge: 10, note: 11 };
+function fxStyles(){
+  var F = '<font><sz val="11"/><name val="Arial"/></font>' + '<font><b/><sz val="11"/><name val="Arial"/></font>' + '<font><b/><sz val="15"/><name val="Arial"/></font>' +
+          '<font><b/><sz val="12"/><name val="Arial"/></font>' + '<font><b/><sz val="11"/><color rgb="FFC00000"/><name val="Arial"/></font>' + '<font><sz val="10"/><color rgb="FF555555"/><name val="Arial"/></font>';
+  var B = '<border><left/><right/><top/><bottom/><diagonal/></border>' + '<border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border>';
+  function xf(font, fill, border, h, wrap, nf){ return '<xf numFmtId="' + (nf || 0) + '" fontId="' + font + '" fillId="' + fill + '" borderId="' + border + '" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"' + (nf ? ' applyNumberFormat="1"' : '') + '><alignment horizontal="' + h + '" vertical="center"' + (wrap ? ' wrapText="1"' : '') + ' readingOrder="2"/></xf>'; }
+  var X = [
+    xf(0, 0, 0, 'general', 0), xf(2, 0, 0, 'center', 0), xf(1, 2, 1, 'center', 1), xf(0, 0, 1, 'center', 1), xf(0, 0, 1, 'general', 1), xf(1, 0, 1, 'center', 1),
+    xf(0, 0, 1, 'center', 0, 164), xf(1, 0, 0, 'general', 0), xf(0, 0, 0, 'general', 1), xf(3, 0, 0, 'center', 0), xf(4, 0, 1, 'center', 1), xf(5, 0, 0, 'general', 1)
+  ];
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts>' +
+    '<fonts count="6">' + F + '</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E2F3"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="2">' + B + '</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="' + X.length + '">' + X.join('') + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+}
+function fxSheetXml(sh){
+  var rows = '', merges = '', maxc = 0;
+  sh.rows.forEach(function(r, i){
+    var cs = '';
+    (r.c || []).forEach(function(c, j){
+      if(c === null || c === undefined) return;
+      var ref = fxColL(j) + (i + 1), s = c.s || 0, v = c.v, a = '<c r="' + ref + '" s="' + s + '"';
+      if(j + 1 > maxc) maxc = j + 1;
+      if(c.f){
+        var ch = (typeof v === 'string') ? ' t="str"' : '';
+        cs += a + ch + '><f>' + fxEsc(c.f) + '</f>' + (v === undefined || v === '' ? '' : '<v>' + fxEsc(v) + '</v>') + '</c>';
+      } else if(typeof v === 'number') cs += a + '><v>' + v + '</v></c>';
+      else if(v === undefined || v === '' || v === null) cs += a + '/>';
+      else cs += a + ' t="inlineStr"><is><t xml:space="preserve">' + fxEsc(v) + '</t></is></c>';
+    });
+    rows += '<row r="' + (i + 1) + '"' + (r.h ? ' ht="' + r.h + '" customHeight="1"' : '') + '>' + cs + '</row>';
+  });
+  (sh.merges || []).forEach(function(m){ merges += '<mergeCell ref="' + m + '"/>'; });
+  var cols = (sh.widths || []).map(function(w, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('');
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView rightToLeft="1" workbookViewId="0"' + (sh.sel ? ' tabSelected="1"' : '') + '/></sheetViews><sheetFormatPr defaultRowHeight="18"/>' +
+    (cols ? '<cols>' + cols + '</cols>' : '') + '<sheetData>' + rows + '</sheetData>' + (merges ? '<mergeCells count="' + sh.merges.length + '">' + merges + '</mergeCells>' : '') +
+    '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+}
+function fxXlsxBuild(sheets){
+  var enc = new TextEncoder(), files = [];
+  function add(n, t){ files.push({ n: n, d: enc.encode(t) }); }
+  var ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
+  sheets.forEach(function(s, i){ ct += '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; });
+  add('[Content_Types].xml', ct + '</Types>');
+  add('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView rtl="1" activeTab="0"/></bookViews><sheets>', rl = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  sheets.forEach(function(s, i){ wb += '<sheet name="' + fxEsc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; rl += '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; add('xl/worksheets/sheet' + (i + 1) + '.xml', fxSheetXml(s)); });
+  rl += '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  add('xl/workbook.xml', wb + '</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+  add('xl/_rels/workbook.xml.rels', rl); add('xl/styles.xml', fxStyles());
+  return fxZip(files);
+}
+
+/* ===== contenu : D = réponse de sig_fx_dir_donnees ===== */
+function fxSerial(s){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Math.round((Date.UTC(+m[1], +m[2] - 1, +m[3]) - Date.UTC(1899, 11, 30)) / 86400000) : ''; }
+function fxQ(n){ return "'" + String(n).replace(/'/g, "''") + "'"; }
+function fxWorkbook(D){
+  var S = FXS, AN = D.annee, N_BAR = 'المقياس', N_GEN = 'الترتيب العام', REF = fxQ(N_BAR) + '!$C$3', B = D.bar;
+  var nw = new Date(), z2 = function(v){ return ('0' + v).slice(-2); }, auj = z2(nw.getDate()) + '/' + z2(nw.getMonth() + 1) + '/' + nw.getFullYear();
+  var gens = [], sheets = [], pos = {};            /* pos[nom] = {sheet, row (1-based)} */
+  var RANGS = D.rangsOrdre || [];
+  function entete(rows, merges, ncol, titre){
+    var last = fxColL(ncol - 1);
+    [['الجمهورية الجزائرية الديمقراطية الشعبية', S.titre], ['وزارة التربية الوطنية', S.sous], [D.direction, S.sous], ['المؤسسة : ' + D.ecole, S.lib]].forEach(function(t){
+      rows.push({ c: [{ v: t[0], s: t[1] }] }); merges.push('A' + rows.length + ':' + last + rows.length);
+    });
+    rows.push({ c: [] });
+    rows.push({ h: 26, c: [{ v: 'ترتيب الموظفين على أساس مقياس تشخيص الفائض — سنة ' + AN, s: S.titre }] }); merges.push('A' + rows.length + ':' + last + rows.length);
+    rows.push({ c: [{ v: '( المنشور الوزاري رقم 576 بتاريخ 1996/05/22 )', s: S.sous }] }); merges.push('A' + rows.length + ':' + last + rows.length);
+    rows.push({ c: [] });
+  }
+  var HEAD = ['الرقم', 'اللقب والاسم', 'تاريخ\nأول توظيف', 'تاريخ التعيين\nفي المنصب الحالي', 'الأقدمية\nالعامة', 'الأقدمية في\nالمنصب (÷2)', 'النقطة\nالتربوية', 'النقطة\nالإدارية', 'متزوج\nله أولاد', 'متزوج ليس\nله أولاد', 'زوج في\nالقطاع', 'ذوو\nالحقوق', 'العقوبة\n(تُخصم)', 'المجموع', 'الترتيب', 'توقيع الموظف'];
+  var ncol = HEAD.length;
+  /* ---- une feuille par تخصص ; dans chaque feuille, un tableau par رتبة ---- */
+  Object.keys(D.specs).forEach(function(sk){
+    var mem = D.faits.filter(function(p){ return p.spec === sk; });
+    if(!mem.length) return;
+    var rows = [], merges = [];
+    entete(rows, merges, ncol);
+    var groupes = {}; mem.forEach(function(p){ (groupes[p.rang] = groupes[p.rang] || []).push(p); });
+    var ordre = Object.keys(groupes).sort(function(a, b){ var i = RANGS.indexOf(a), j = RANGS.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+    ordre.forEach(function(rg){
+      var L = groupes[rg].slice().sort(function(a, b){ return b.c.total - a.c.total || a.nom.localeCompare(b.nom, 'ar'); });
+      rows.push({ h: 24, c: [{ v: 'الوظيفة : ' + rg, s: S.lib }, null, null, null, null, null, null, null, { v: 'التخصص : ' + D.specs[sk], s: S.lib }] });
+      merges.push('A' + rows.length + ':H' + rows.length, 'I' + rows.length + ':P' + rows.length);
+      rows.push({ h: 50, c: HEAD.map(function(t){ return { v: t, s: S.tete }; }) });
+      var r0 = rows.length + 1, r1 = r0 + L.length - 1;
+      L.forEach(function(p, i){
+        var r = rows.length + 1, c = p.c;
+        pos[p.nom] = { sh: D.specs[sk], row: r };
+        rows.push({ h: 34, c: [
+          { v: i + 1, s: S.c }, { v: p.nom, s: S.nom },
+          { v: fxSerial(p.d1), s: S.date }, { v: fxSerial(p.d2), s: S.date },
+          { f: 'MAX(0,' + REF + '-YEAR(C' + r + '))', v: c.anc, s: S.c }, { f: 'MAX(0,' + REF + '-YEAR(D' + r + '))/2', v: c.post, s: S.c },
+          { v: c.ped, s: S.c }, { v: c.adm, s: S.c },
+          { v: c.fam, s: S.c }, { v: 0, s: S.c }, { v: c.conj, s: S.c }, { v: c.droits, s: S.c }, { v: c.sanc, s: S.c },
+          { f: 'E' + r + '+F' + r + '+G' + r + '+H' + r + '+I' + r + '+J' + r + '+K' + r + '+L' + r + '-M' + r, v: c.total, s: S.gras },
+          { f: 'RANK(N' + r + ',$N$' + r0 + ':$N$' + r1 + ')', v: 1 + L.filter(function(q){ return q.c.total > c.total; }).length, s: S.gras }, { v: '', s: S.c }
+        ] });
+        if(p.fam === 'sans'){ var rr = rows[rows.length - 1].c; rr[8].v = 0; rr[9].v = B.sansEnfant; }
+      });
+      rows.push({ c: [] });
+    });
+    rows.push({ c: [] });
+    rows.push({ c: [null, null, null, null, null, null, null, null, null, null, { v: 'حرر بـ : سيدي بلعباس    يوم : ' + auj, s: S.lib }] }); merges.push('K' + rows.length + ':P' + rows.length);
+    rows.push({ c: [null, null, null, null, null, null, null, null, null, null, { v: 'مدير(ة) المؤسسة', s: S.lib }] }); merges.push('K' + rows.length + ':P' + rows.length);
+    sheets.push({ name: D.specs[sk], rows: rows, merges: merges, widths: [7, 30, 13, 15, 10, 12, 9, 9, 10, 10, 9, 9, 10, 11, 9, 24] });
+  });
+  /* ---- classement général : tout le monde, du plus grand au plus petit ---- */
+  var tous = D.faits.slice().sort(function(a, b){ return b.c.total - a.c.total || b.c.anc - a.c.anc || a.nom.localeCompare(b.nom, 'ar'); });
+  var G = [], gm = [];
+  entete(G, gm, 11);
+  G.push({ h: 26, c: [{ v: 'الترتيب العام لجميع الموظفين (من الأعلى نقطة إلى الأدنى)', s: S.sous }] }); gm.push('A' + G.length + ':K' + G.length);
+  G.push({ c: [] });
+  G.push({ h: 46, c: ['الترتيب', 'اللقب والاسم', 'التخصص', 'الرتبة', 'الأقدمية\nالعامة', 'الأقدمية في\nالمنصب', 'التنقيط\n(تربوي+إداري)', 'الحالة العائلية\nوالزوج', 'ذوو\nالحقوق', 'العقوبة\n(تُخصم)', 'المجموع'].map(function(t){ return { v: t, s: S.tete }; }) });
+  var g0 = G.length + 1, g1 = g0 + tous.length - 1;
+  tous.forEach(function(p){
+    var r = G.length + 1, q = pos[p.nom], sh = fxQ(q.sh), rr = q.row, c = p.c;
+    G.push({ h: 32, c: [
+      { f: 'RANK(K' + r + ',$K$' + g0 + ':$K$' + g1 + ')', v: 1 + tous.filter(function(o){ return o.c.total > c.total; }).length, s: S.gras },
+      { f: sh + '!B' + rr, v: p.nom, s: S.nom }, { v: D.specs[p.spec], s: S.c }, { v: p.rang, s: S.nom },
+      { f: sh + '!E' + rr, v: c.anc, s: S.c }, { f: sh + '!F' + rr, v: c.post, s: S.c },
+      { f: sh + '!G' + rr + '+' + sh + '!H' + rr, v: c.ped + c.adm, s: S.c },
+      { f: sh + '!I' + rr + '+' + sh + '!J' + rr + '+' + sh + '!K' + rr, v: c.fam + c.conj, s: S.c },
+      { f: sh + '!L' + rr, v: c.droits, s: S.c }, { f: sh + '!M' + rr, v: c.sanc, s: S.c },
+      { f: sh + '!N' + rr, v: c.total, s: S.gras }
+    ] });
+  });
+  if(D.manque.length){
+    G.push({ c: [] });
+    G.push({ h: 24, c: [{ v: 'لم يُدخلوا بياناتهم بعد (غير مدرجين في الترتيب) :', s: S.rouge }] }); gm.push('A' + G.length + ':K' + G.length);
+    D.manque.forEach(function(m){ G.push({ c: [null, { v: m.nom, s: S.nom }, { v: m.spec, s: S.c }] }); });
+  }
+  G.push({ c: [] });
+  G.push({ c: [null, null, null, null, null, null, { v: 'حرر بـ : سيدي بلعباس    يوم : ' + auj, s: S.lib }] }); gm.push('G' + G.length + ':K' + G.length);
+  G.push({ c: [null, null, null, null, null, null, { v: 'مدير(ة) المؤسسة', s: S.lib }] }); gm.push('G' + G.length + ':K' + G.length);
+  var gen = { name: N_GEN, rows: G, merges: gm, widths: [9, 30, 18, 32, 11, 12, 14, 15, 10, 11, 11], sel: 1 };
+  /* ---- المقياس : barème utilisé + année de référence (modifiable) ---- */
+  var M = [{ h: 26, c: [{ v: 'المقياس المعتمد في الحساب', s: S.titre }] }, { c: [] },
+    { c: [{ v: 'سنة الحساب (يمكن تغييرها فتُحدَّث كل الأقدميات)', s: S.lib }, null, { v: AN, s: S.gras }] }, { c: [] },
+    { h: 30, c: [{ v: 'العنصر', s: S.tete }, null, { v: 'النقاط', s: S.tete }] }];
+  [['الأقدمية العامة', '1 نقطة عن كل سنة منذ أول توظيف'], ['الأقدمية في المنصب الحالي', '½ نقطة عن كل سنة منذ التعيين'],
+   ['النقطة التربوية + النقطة الإدارية', 'الحد الأقصى ' + B.notesMax + ' نقاط'], ['متزوج له أولاد', B.enfants], ['متزوج ليس له أولاد', B.sansEnfant],
+   ['زوج(ة) في القطاع', B.conjoint], ['ذوو الحقوق (عضو منظمة المجاهدين / أرملة شهيد / ابن أو بنت شهيد)', B.droits],
+   ['عقوبة من الدرجة 1 (تُخصم)', B.sanction[1]], ['عقوبة من الدرجة 2 (تُخصم)', B.sanction[2]], ['عقوبة من الدرجة 3 (تُخصم)', B.sanction[3]]].forEach(function(r){
+    M.push({ h: 28, c: [{ v: r[0], s: S.nom }, { v: '', s: S.nom }, { v: r[1], s: S.c }] });
+  });
+  var mm = ['A3:B3'];
+  for(var i = 6; i <= M.length; i++) mm.push('A' + i + ':B' + i);
+  mm.push('A5:B5', 'A1:C1');
+  var bar = { name: N_BAR, rows: M, merges: mm.filter(function(x, i, a){ return a.indexOf(x) === i; }), widths: [58, 4, 34] };
+  return [gen].concat(sheets, [bar]);
+}
+function fxXlsx(D){ return fxXlsxBuild(fxWorkbook(D)); }
+
+/* ====== ترتيب الموظفين (مقياس الفائض) : carte enseignant / éducatrice + carte censeur ====== */
+var FXERR = { ferme: 'هذه الخدمة مغلقة الآن. تفتح من 5 إلى 20 جانفي.', rang: 'اختر رتبتك', d1: 'أدخل تاريخ أول توظيف صحيحًا', d2: 'أدخل تاريخ التعيين في المنصب الحالي صحيحًا', ordre: 'تاريخ التعيين لا يمكن أن يكون قبل تاريخ أول توظيف', notes: 'تحقق من النقطتين', notesmax: 'مجموع النقطة التربوية والإدارية لا يتجاوز 5 نقاط', fam: 'اختر الحالة العائلية', sanc: 'تحقق من العقوبة' };
+function fxCalcC(f, v){
+  var an = v.annee, B = v.bar, a1 = +String(f.d1 || '').slice(0, 4), a2 = +String(f.d2 || '').slice(0, 4);
+  var t = (a1 ? Math.max(0, an - a1) : 0) + (a2 ? Math.max(0, an - a2) / 2 : 0) + (+f.ped || 0) + (+f.adm || 0)
+        + (f.fam === 'enf' ? B.enfants : (f.fam === 'sans' ? B.sansEnfant : 0)) + (f.conj ? B.conjoint : 0) + (f.droits ? B.droits : 0) - (B.sanction[+f.sanc || 0] || 0);
+  return Math.round(t * 100) / 100;
+}
+function fxCarte(btn, ctx){
+  if(!btn) return;
+  var sm = btn.querySelector('small'), sv = SG.ctx; SG.ctx = ctx;
+  call('sig_fx_resume').then(function(r){
+    SG.ctx = sv;
+    if(!r || !r.ok) return;
+    btn.setAttribute('data-ouvert', r.ouvert ? '1' : '0');
+    btn.classList.toggle('fxgris', !r.ouvert);
+    btn.classList.toggle('sgpulse', !!(r.ouvert && !r.deja));
+    if(sm) sm.textContent = !r.ouvert ? 'مفتوحة من 5 إلى 20 جانفي من كل سنة' : (r.deja ? 'تم تسجيل بياناتك ✓ — يمكنك تعديلها حتى 20 جانفي' : 'املأ بياناتك الآن — اضغط هنا');
+  }, function(){ SG.ctx = sv; });
+}
+function ouvrirFx(ctx, btn){
+  if(btn && btn.getAttribute('data-ouvert') !== '1'){ toast('هذه الخدمة مفتوحة من 5 إلى 20 جانفي من كل سنة'); return; }
+  SG.ctx = ctx;
+  var s = sgSous('sgm', '📊', 'ترتيب الموظفين (مقياس الفائض)'); montrer('sgm');
+  var w = mk('p', 'bdesc', 'جارٍ التحميل…'); s.appendChild(w);
+  call('sig_fx_moi').then(function(v){
+    if(!v || !v.ok){ w.textContent = msgErr(v); return; }
+    s.removeChild(w); rendreFx(s, v, btn);
+  }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
+}
+function rendreFx(s, v, btn){
+  var f = JSON.parse(JSON.stringify(v.fiche)); f.ped = f.ped === 0 ? '0' : (f.ped || ''); f.adm = f.adm === 0 ? '0' : (f.adm || '');
+  var b = bloc(s, 'بياناتك لسنة ' + v.annee, 'املأ الخانات التالية ثم اضغط «حفظ». ما تم ملؤه مسبقًا يمكنك تغييره.');
+  if(v.ancien) b.appendChild(mk('p', 'bdesc', 'ملاحظة: تم ملء بعض الخانات من إجاباتك لسنة ' + v.ancien + ' — تأكد منها.'));
+  b.appendChild(mk('p', 'bdesc', 'الاسم : ' + v.nom + ' — التخصص : ' + v.specNom));
+  var tot = mk('div', 'fxtot');
+  function maj(){ tot.textContent = 'مجموع نقاطك الآن : ' + fxCalcC(f, v); }
+  function q(titre, hint, pre){ var d = el('div', 'fxq'); if(pre) d.appendChild(mk('span', 'pre', 'تم ملؤها تلقائيًا — يمكنك تعديلها')); d.appendChild(mk('h4', '', titre)); if(hint) d.appendChild(mk('p', 'hint', hint)); s.appendChild(d); return d; }
+  function choix(d, opts, cle, num){
+    var bx = el('div', 'fxch'), bt = [];
+    opts.forEach(function(o){
+      var x = el('button'); x.type = 'button'; x.appendChild(document.createTextNode(o[1])); if(o[2]) x.appendChild(mk('small', '', o[2]));
+      x.onclick = function(){ f[cle] = o[0]; bt.forEach(function(y){ y.b.classList.toggle('on', y.v === o[0]); }); maj(); };
+      bt.push({ b: x, v: o[0] }); x.classList.toggle('on', (f[cle] === undefined ? '' : f[cle]) === o[0] || (o[0] === 'none' && !f[cle] && v.deja)); bx.appendChild(x);
+    });
+    d.appendChild(bx);
+  }
+  var d1 = q('① الرتبة', 'اختر رتبتك الحالية', !!v.fiche.rang && !v.deja), sel = el('select');
+  sel.appendChild(new Option('— اختر —', '')); v.rangs.forEach(function(r){ sel.appendChild(new Option(r, r)); }); sel.value = f.rang || '';
+  sel.onchange = function(){ f.rang = sel.value; }; d1.appendChild(sel);
+  var q2 = q('② تاريخ أول توظيف', 'اضغط على الخانة ثم اختر التاريخ'), i2 = el('input'); i2.type = 'date'; i2.value = f.d1 || ''; i2.onchange = i2.oninput = function(){ f.d1 = i2.value; maj(); }; q2.appendChild(i2);
+  var q3 = q('③ تاريخ التعيين في المنصب الحالي', 'تاريخ تعيينك في الرتبة/المنصب الذي تشغله الآن'), i3 = el('input'); i3.type = 'date'; i3.value = f.d2 || ''; i3.onchange = i3.oninput = function(){ f.d2 = i3.value; maj(); }; q3.appendChild(i3);
+  choix(q('④ الحالة العائلية'), [['none', 'أعزب / مطلق / أرمل', '0 نقطة'], ['enf', 'متزوج(ة) وله أولاد', v.bar.enfants + ' نقطتان'], ['sans', 'متزوج(ة) وليس له أولاد', v.bar.sansEnfant + ' نقطة']], 'fam');
+  choix(q('⑤ هل زوجك(ك) يعمل في قطاع التربية؟'), [[0, 'لا', '0 نقطة'], [1, 'نعم', v.bar.conjoint + ' نقطتان']], 'conj');
+  choix(q('⑥ ذوو الحقوق', 'عضو في منظمة المجاهدين / أرملة شهيد / ابن أو بنت شهيد'), [[0, 'لا', '0 نقطة'], [1, 'نعم', v.bar.droits + ' نقطتان']], 'droits');
+  var q7 = q('⑦ النقطتان', 'النقطة التربوية (آخر تفتيش) والنقطة الإدارية — المجموع لا يتجاوز ' + v.bar.notesMax + ' نقاط. إن لم تكن لديك اتركها 0 وسيُكملها المدير.');
+  var g = el('div', 'fx2'), ip = el('input'), ia = el('input'); [ip, ia].forEach(function(x){ x.type = 'number'; x.min = 0; x.max = 5; x.step = '0.25'; x.inputMode = 'decimal'; });
+  ip.value = f.ped; ia.value = f.adm; ip.placeholder = 'التربوية'; ia.placeholder = 'الإدارية';
+  ip.oninput = function(){ f.ped = ip.value; maj(); }; ia.oninput = function(){ f.adm = ia.value; maj(); };
+  g.appendChild(ip); g.appendChild(ia); q7.appendChild(g);
+  choix(q('⑧ العقوبات', 'عقوبة لم تُلغَ بعد'), [[0, 'لا توجد عقوبة', '0'], [1, 'عقوبة من الدرجة 1', 'تُخصم ' + v.bar.sanction[1] + ' نقطتان'], [2, 'عقوبة من الدرجة 2', 'تُخصم ' + v.bar.sanction[2] + ' نقاط'], [3, 'عقوبة من الدرجة 3', 'تُخصم ' + v.bar.sanction[3] + ' نقاط']], 'sanc');
+  s.appendChild(tot); maj();
+  var sv = mk('button', 'fxsave', '💾 حفظ بياناتي'); sv.type = 'button';
+  sv.onclick = function(){
+    sv.disabled = true; sv.textContent = 'جارٍ الحفظ…';
+    call('sig_fx_enreg', { fiche: f }).then(function(r){
+      sv.disabled = false; sv.textContent = '💾 حفظ بياناتي';
+      if(r && r.ok){ rendreFxOk(r); if(btn) fxCarte(btn, SG.ctx); }
+      else toast(r && r.err && FXERR[r.err] ? FXERR[r.err] : msgErr(r));
+    }, function(){ sv.disabled = false; sv.textContent = '💾 حفظ بياناتي'; netErr(); });
+  };
+  s.appendChild(sv); s.appendChild(mk('p', 'bdesc', 'يمكنك العودة وتعديل بياناتك في أي وقت حتى 20 جانفي.'));
+}
+function rendreFxOk(r){
+  var s = sgSous('sgm', '📊', 'ترتيب الموظفين (مقياس الفائض)'); montrer('sgm');
+  var z = el('div', 'bloc sgzone'), ok = el('div', 'sgok'); ok.innerHTML = '<div class="sgokc">✓</div><h3>تم حفظ بياناتك</h3><p>مجموع نقاطك : <b>' + r.total + '</b><br>شكرًا لك. لا حاجة لأي إجراء آخر.</p>';
+  z.appendChild(ok); var bk = mk('button', 'go', 'العودة'); bk.type = 'button'; bk.onclick = function(){ montrer(SG.ctx.back); }; z.appendChild(bk); s.appendChild(z);
+}
+/* censeur : classement + fichier Excel */
+function ouvrirFxDir(an){
+  SG.ctx = { role: 'dir', pin: CODE, back: 'dir' };
+  var s = sgSous('sga', '📊', 'ترتيب الموظفين — ملف Excel'); montrer('sga');
+  var w = mk('p', 'bdesc', 'جارٍ التحميل…'); s.appendChild(w);
+  call('sig_fx_dir_donnees', an ? { annee: an } : {}).then(function(D){
+    if(!D || !D.ok){ w.textContent = msgErr(D); return; }
+    s.removeChild(w);
+    var b = bloc(s, 'سنة ' + D.annee, D.ouvert ? 'الخدمة مفتوحة الآن للأساتذة (من 5 إلى 20 جانفي).' : 'الخدمة مغلقة، تفتح من 5 إلى 20 جانفي.');
+    if(D.annees.length > 1){ var sl = el('select'); D.annees.forEach(function(y){ sl.appendChild(new Option(String(y), y)); }); sl.value = D.annee; sl.onchange = function(){ ouvrirFxDir(sl.value); }; b.appendChild(sl); }
+    b.appendChild(mk('p', 'bdesc', D.faits.length + ' من ' + (D.faits.length + D.manque.length) + ' أدخلوا بياناتهم'));
+    if(D.manque.length){ b.appendChild(mk('p', 'bdesc', 'لم يدخلوها بعد :')); var l = el('div', 'fxl'); D.manque.forEach(function(m){ l.appendChild(mk('span', '', m.nom)); }); b.appendChild(l); }
+    if(D.faits.length){ b.appendChild(mk('p', 'bdesc', 'أدخلوها :')); var l2 = el('div', 'fxl ok'); D.faits.slice().sort(function(a, c){ return c.c.total - a.c.total; }).forEach(function(m){ l2.appendChild(mk('span', '', m.nom + ' — ' + m.c.total)); }); b.appendChild(l2); }
+    var dl = mk('button', 'fxsave', '⬇ تحميل ملف Excel (الجداول + الترتيب العام)'); dl.type = 'button';
+    dl.onclick = function(){
+      if(!D.faits.length){ toast('لا توجد بيانات بعد'); return; }
+      try{ enregistrer(new Blob([fxXlsx(D)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'classement_surplus_' + D.annee + '.xlsx'); toast('تم تحميل الملف'); }
+      catch(e){ toast('تعذّر إنشاء الملف'); }
+    };
+    s.appendChild(dl);
+    s.appendChild(mk('p', 'bdesc', 'الملف: ورقة لكل تخصص (جدول لكل رتبة) + ورقة «الترتيب العام» مرتّبة من الأعلى نقطة إلى الأدنى + ورقة «المقياس». يمكنك تعديل أي خانة وتتحدث المجاميع والترتيب تلقائيًا.'));
+  }, function(){ w.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
+}
+SG.ouvrirFxEduc = function(){ var c = $('carteFx'); if(SG.educ) ouvrirFx({ role: 'educ', pin: SG.educ.pin, back: 'home' }, c); };
+
 var _sgAP = afficherProf;
 afficherProf = function(d){
   _sgAP(d);
@@ -8160,6 +8464,8 @@ afficherProf = function(d){
     var ctx = { role: 'prof', pin: PIN, back: 'prof' };
     var b = ajouterCarte(gr, '✍️', 'e-violet', 'التوقيع الإلكتروني', 'وقّع الوثائق بإصبعك بدل الورقة', function(){ ouvrir({ role: 'prof', pin: PIN, back: 'prof' }); });
     suivre(b, ctx);
+    var fb = rub(gr, '📊', 'e-or', 'ترتيب الموظفين (مقياس الفائض)', 'مفتوحة من 5 إلى 20 جانفي من كل سنة', function(){ ouvrirFx({ role: 'prof', pin: PIN, back: 'prof' }, fb); });
+    fb.classList.add('fxgris'); fxCarte(fb, { role: 'prof', pin: PIN, back: 'prof' });
   }catch(e){ if(window.console) console.error(e); }
 };
 var _sgAD = afficherDir;
@@ -8170,6 +8476,7 @@ afficherDir = function(d){
     var b2 = ajouterCarte(gr, '✍️', 'e-violet', 'إدارة التوقيعات', 'إنشاء وثيقة للتوقيع، المتابعة، التذكير وتحميل PDF', function(){ ouvrirAdmin(); });
     var b1 = ajouterCarte(gr, '💰', 'e-vert', 'منحة المردودية', 'جدول الثلاثي: تعديل البيانات، تفعيل التوقيع، المتابعة وPDF', function(){ ouvrirPrime(); });
     suivre(b1, { role: 'dir', pin: CODE, back: 'dir' });
+    rub(gr, '📊', 'e-or', 'ترتيب الموظفين (ملف Excel)', 'بيانات الأساتذة مصنّفة حسب المقياس وتحميل الملف', function(){ ouvrirFxDir(); });
   }catch(e){ if(window.console) console.error(e); }
 };
 /* éducatrice : même interface que 1948 (garde CODE = 1948 pour les fonctions existantes) + carte prime/signature */
@@ -8178,6 +8485,7 @@ SG.entreeEduc = function(r, codePerso){
   var hi = document.querySelector('#home .hero .hi'); if(hi) hi.textContent = salut() + '، ' + r.pre;
   var hs = document.querySelector('#home .hero .hs'); if(hs) hs.textContent = 'فضاء المربية: ' + r.nom;
   var c = $('carteSig'); if(c){ c.style.display = ''; suivre(c, { role: 'educ', pin: codePerso, back: 'home' }); }
+  var cf = $('carteFx'); if(cf){ cf.style.display = ''; fxCarte(cf, { role: 'educ', pin: codePerso, back: 'home' }); }
 };
 SG.ouvrirEduc = function(){ if(SG.educ) ouvrir({ role: 'educ', pin: SG.educ.pin, back: 'home' }); };
 var _sgSortir = sortir;
@@ -8185,6 +8493,7 @@ sortir = function(){
   SG.educ = null; SG.ctx = null; BADGES = [];
   var hi = document.querySelector('#home .hero .hi'); if(hi) hi.textContent = 'مرحبًا بك';
   var hs = document.querySelector('#home .hero .hs'); if(hs) hs.textContent = 'اختر الخدمة المطلوبة';
+  var cf = $('carteFx'); if(cf) cf.style.display = 'none';
   var c = $('carteSig'); if(c){ c.style.display = 'none'; var bd = c.querySelector('.bdg'); if(bd) bd.parentNode.removeChild(bd); }
   _sgSortir();
 };
