@@ -8340,7 +8340,7 @@ function fxWorkbook(D){
     { c: [{ v: 'سنة الحساب (يمكن تغييرها فتُحدَّث كل الأقدميات)', s: S.lib }, null, { v: AN, s: S.gras }] }, { c: [] },
     { h: 30, c: [{ v: 'العنصر', s: S.tete }, null, { v: 'النقاط', s: S.tete }] }];
   [['الأقدمية العامة', '1 نقطة عن كل سنة منذ أول توظيف'], ['الأقدمية في المنصب الحالي', '½ نقطة عن كل سنة منذ التعيين'],
-   ['النقطة التربوية + النقطة الإدارية', 'الحد الأقصى ' + B.notesMax + ' نقاط'], ['متزوج له أولاد', B.enfants], ['متزوج ليس له أولاد', B.sansEnfant],
+   ['النقطة التربوية + النقطة الإدارية', 'تُجمع كما هي (كل نقطة من 20)'], ['متزوج له أولاد', B.enfants], ['متزوج ليس له أولاد', B.sansEnfant],
    ['زوج(ة) في القطاع', B.conjoint], ['ذوو الحقوق (عضو منظمة المجاهدين / أرملة شهيد / ابن أو بنت شهيد)', B.droits],
    ['عقوبة من الدرجة 1 (تُخصم)', B.sanction[1]], ['عقوبة من الدرجة 2 (تُخصم)', B.sanction[2]], ['عقوبة من الدرجة 3 (تُخصم)', B.sanction[3]]].forEach(function(r){
     M.push({ h: 28, c: [{ v: r[0], s: S.nom }, { v: '', s: S.nom }, { v: r[1], s: S.c }] });
@@ -8354,7 +8354,7 @@ function fxWorkbook(D){
 function fxXlsx(D){ return fxXlsxBuild(fxWorkbook(D)); }
 
 /* ====== ترتيب الموظفين (مقياس الفائض) : carte enseignant / éducatrice + carte censeur ====== */
-var FXERR = { ferme: 'هذه الخدمة مغلقة الآن. تفتح من 5 إلى 20 جانفي.', rang: 'اختر رتبتك', d1: 'أدخل تاريخ أول توظيف صحيحًا', d2: 'أدخل تاريخ التعيين في المنصب الحالي صحيحًا', ordre: 'تاريخ التعيين لا يمكن أن يكون قبل تاريخ أول توظيف', notes: 'تحقق من النقطتين', notesmax: 'مجموع النقطة التربوية والإدارية لا يتجاوز 5 نقاط', fam: 'اختر الحالة العائلية', sanc: 'تحقق من العقوبة' };
+var FXERR = { ferme: 'هذه الخدمة مغلقة الآن. تفتح من 5 إلى 20 جانفي.', rang: 'اختر رتبتك', d1: 'أدخل تاريخ أول توظيف صحيحًا', d2: 'أدخل تاريخ التعيين في المنصب الحالي صحيحًا', ordre: 'تاريخ التعيين لا يمكن أن يكون قبل تاريخ أول توظيف', notes: 'تحقق من النقطتين', notesmax: 'كل نقطة تكون بين 0 و 20', fam: 'اختر الحالة العائلية', sanc: 'تحقق من العقوبة' };
 function fxCalcC(f, v){
   var an = v.annee, B = v.bar, a1 = +String(f.d1 || '').slice(0, 4), a2 = +String(f.d2 || '').slice(0, 4);
   var t = (a1 ? Math.max(0, an - a1) : 0) + (a2 ? Math.max(0, an - a2) / 2 : 0) + (+f.ped || 0) + (+f.adm || 0)
@@ -8408,9 +8408,9 @@ function rendreFx(s, v, btn){
   choix(q('④ الحالة العائلية'), [['none', 'أعزب / مطلق / أرمل', '0 نقطة'], ['enf', 'متزوج(ة) وله أولاد', v.bar.enfants + ' نقطتان'], ['sans', 'متزوج(ة) وليس له أولاد', v.bar.sansEnfant + ' نقطة']], 'fam');
   choix(q('⑤ هل زوجك(ك) يعمل في قطاع التربية؟'), [[0, 'لا', '0 نقطة'], [1, 'نعم', v.bar.conjoint + ' نقطتان']], 'conj');
   choix(q('⑥ ذوو الحقوق', 'عضو في منظمة المجاهدين / أرملة شهيد / ابن أو بنت شهيد'), [[0, 'لا', '0 نقطة'], [1, 'نعم', v.bar.droits + ' نقطتان']], 'droits');
-  var q7 = q('⑦ النقطتان', 'النقطة التربوية (آخر تفتيش) والنقطة الإدارية — المجموع لا يتجاوز ' + v.bar.notesMax + ' نقاط. إن لم تكن لديك اتركها 0 وسيُكملها المدير.');
-  var g = el('div', 'fx2'), ip = el('input'), ia = el('input'); [ip, ia].forEach(function(x){ x.type = 'number'; x.min = 0; x.max = 5; x.step = '0.25'; x.inputMode = 'decimal'; });
-  ip.value = f.ped; ia.value = f.adm; ip.placeholder = 'التربوية'; ia.placeholder = 'الإدارية';
+  var q7 = q('⑦ النقطتان', 'اكتب نقطتك التربوية (آخر تفتيش) ونقطتك الإدارية، كل واحدة بين 10 و 20 (مثال: 13 أو 14.5). إن لم تعرفها اتركها 0 وسيُكملها المدير.');
+  var g = el('div', 'fx2'), ip = el('input'), ia = el('input'); [ip, ia].forEach(function(x){ x.type = 'number'; x.min = 0; x.max = 20; x.step = '0.01'; x.inputMode = 'decimal'; });
+  ip.value = f.ped; ia.value = f.adm; ip.placeholder = 'التربوية /20'; ia.placeholder = 'الإدارية /20';
   ip.oninput = function(){ f.ped = ip.value; maj(); }; ia.oninput = function(){ f.adm = ia.value; maj(); };
   g.appendChild(ip); g.appendChild(ia); q7.appendChild(g);
   choix(q('⑧ العقوبات', 'عقوبة لم تُلغَ بعد'), [[0, 'لا توجد عقوبة', '0'], [1, 'عقوبة من الدرجة 1', 'تُخصم ' + v.bar.sanction[1] + ' نقطتان'], [2, 'عقوبة من الدرجة 2', 'تُخصم ' + v.bar.sanction[2] + ' نقاط'], [3, 'عقوبة من الدرجة 3', 'تُخصم ' + v.bar.sanction[3] + ' نقاط']], 'sanc');
@@ -8444,6 +8444,18 @@ function ouvrirFxDir(an){
     b.appendChild(mk('p', 'bdesc', D.faits.length + ' من ' + (D.faits.length + D.manque.length) + ' أدخلوا بياناتهم'));
     if(D.manque.length){ b.appendChild(mk('p', 'bdesc', 'لم يدخلوها بعد :')); var l = el('div', 'fxl'); D.manque.forEach(function(m){ l.appendChild(mk('span', '', m.nom)); }); b.appendChild(l); }
     if(D.faits.length){ b.appendChild(mk('p', 'bdesc', 'أدخلوها :')); var l2 = el('div', 'fxl ok'); D.faits.slice().sort(function(a, c){ return c.c.total - a.c.total; }).forEach(function(m){ l2.appendChild(mk('span', '', m.nom + ' — ' + m.c.total)); }); b.appendChild(l2); }
+    var ob = bloc(s, 'فتح البطاقة يدويًا', 'تُفتح تلقائيًا كل سنة من 5 إلى 20 جانفي وتُغلق بعدها. هنا يمكنك فتحها خارج هذه المدة، لأستاذ واحد أو للجميع.');
+    function ouv(cible, ks, on){ call('sig_fx_dir_ouvrir', { cible: cible, ks: ks, on: on ? 1 : 0 }).then(function(r){ if(r && r.ok){ toast(on ? 'تم الفتح' : 'تم الإغلاق'); ouvrirFxDir(D.annee); } else toast(msgErr(r)); }, netErr); }
+    var ra = el('div', 'sgrow'), b1 = mk('button', 'sgbtn pri', '🔓 فتح البطاقة للجميع'), b2 = mk('button', 'sgbtn', '🔒 إغلاق الفتح اليدوي (الرجوع للتلقائي)'); b1.type = b2.type = 'button';
+    b1.onclick = function(){ ouv('tous', [], true); }; b2.onclick = function(){ ouv('tous', [], false); };
+    ra.appendChild(b1); ra.appendChild(b2); ob.appendChild(ra);
+    ob.appendChild(mk('p', 'bdesc', D.ouv.tous ? '✅ البطاقة مفتوحة الآن للجميع يدويًا.' : 'اضغط على اسم لفتح البطاقة له (أخضر = مفتوحة يدويًا، ✓ = أدخل بياناته):'));
+    var lp = el('div', 'fxch'); 
+    D.pers.forEach(function(p){
+      var x = el('button'); x.type = 'button'; x.appendChild(document.createTextNode((p.fait ? '✓ ' : '') + p.nom)); x.appendChild(mk('small', '', p.manuel ? 'مفتوحة — اضغط للإغلاق' : 'مغلقة — اضغط للفتح'));
+      x.classList.toggle('on', !!p.manuel); x.onclick = function(){ ouv('un', [p.k], !p.manuel); }; lp.appendChild(x);
+    });
+    if(!D.ouv.tous) ob.appendChild(lp);
     var dl = mk('button', 'fxsave', '⬇ تحميل ملف Excel (الجداول + الترتيب العام)'); dl.type = 'button';
     dl.onclick = function(){
       if(!D.faits.length){ toast('لا توجد بيانات بعد'); return; }
