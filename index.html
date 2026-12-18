@@ -730,6 +730,7 @@ header{background-size:200% 200%;animation:hdrmove 18s ease-in-out infinite}
 .exann:not(.lu) .exannf button{animation:ibp 1.8s ease-in-out infinite;box-shadow:0 8px 16px -8px rgba(15,118,110,.8)}
 .exlim.orange{animation:glowO 2.4s ease-in-out infinite}
 .exlim.rouge{animation:glowR 1.1s ease-in-out infinite}
+.exlim.fixe{animation:none!important}
 @keyframes glowO{0%,100%{box-shadow:0 0 0 0 rgba(234,88,12,.45)}60%{box-shadow:0 0 0 12px rgba(234,88,12,0)}}
 @keyframes glowR{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.6)}60%{box-shadow:0 0 0 14px rgba(220,38,38,0)}}
 .exanniv{animation:annglow 3s ease-in-out infinite}
@@ -4643,15 +4644,15 @@ function exEtatLim(){
   if(!L.l && !reo) reste = -1;
   if(reste > 0) return { cls: reste < 3600000 ? 'rouge' : (reste < 86400000 ? 'orange' : 'vert'), txt: (reo ? '🔓 أُعيد فتح الحجز لك · ' : '⏳ الوقت المتبقي لحجز النقاط: ') + exReste(reste), sub: 'آخر أجل: ' + exJoursAr(fin), verrou: false };
   if(!verrou) return { cls: 'rouge', txt: '⏳ لحظات أخيرة... تُحفظ آخر التغييرات', sub: '', verrou: false };
-  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'تواصل مع الإدارة إن احتجت إلى إعادة الفتح', verrou: true };
+  return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'تواصل مع الإدارة إن احتجت إلى إعادة الفتح', verrou: true, fige: !!(L.f && !L.l) };
 }
 function exMajVerrou(force){
   if(force){ EX.lim = EX.lim || {}; EX.lim.f = 0; EX.lim.r = 0; EX.lim.l = Date.now() + EX.off - 120000; }
   var e = exEtatLim(), els = document.querySelectorAll('.exlim');
   for(var i = 0; i < els.length; i++){
     var b = els[i];
-    if(!e){ b.style.display = 'none'; continue; }
-    b.style.display = 'block'; b.className = 'exlim ' + e.cls; b.innerHTML = '';
+    if(!e || (e.fige && b.id !== 'nlim')){ b.style.display = 'none'; continue; }   /* échéance annulée : plus de bandeau d'accueil, seule la feuille de notes est verrouillée */
+    b.style.display = 'block'; b.className = 'exlim ' + e.cls + (e.fige ? ' fixe' : ''); b.innerHTML = '';
     var a = el('b'), s = el('small'); a.textContent = e.txt; s.textContent = e.sub;
     if(!e.verrou && MODEUI === 'prof' && e.cls !== 'vert') s.textContent = '⚠️ آخر أجل! بعده يُقفل الحجز، وعليك طلب ملف Excel من المديرة وملؤه يدويًا. ' + e.sub; b.appendChild(a); b.appendChild(s);
   }
