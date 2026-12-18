@@ -1027,6 +1027,7 @@ table.sged{min-width:900px}
 .fxq .hint{font-size:14px;color:var(--mut);margin:0 0 10px;line-height:1.8}
 .fxq .pre{display:inline-block;background:#e0f2fe;color:#075985;border-radius:999px;font-size:13px;padding:2px 10px;margin-bottom:8px;font-weight:700}
 .fxq input,.fxq select{width:100%;min-height:58px;font-size:20px;border:2px solid var(--line2);border-radius:14px;padding:8px 12px;background:#fff;color:#111;font-family:inherit;box-sizing:border-box}
+.fx3{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:8px}.fx3 select{padding:8px 6px;text-align:center;text-align-last:center}
 .fxch{display:flex;flex-direction:column;gap:8px}
 .fxch button{min-height:60px;border-radius:14px;border:2px solid var(--line2);background:#fff;font-size:18px;font-weight:700;color:#222;font-family:inherit;padding:8px 12px;text-align:right}
 .fxch button.on{background:#16a34a;border-color:#15803d;color:#fff}
@@ -8412,9 +8413,30 @@ function rendreFx(s, v, btn){
   sel.appendChild(new Option('— اختر —', '')); v.rangs.forEach(function(r){ sel.appendChild(new Option(r, r)); }); sel.value = f.rang || '';
   sel.onchange = function(){ f.rang = sel.value; }; d1.appendChild(sel);
   var det = mk('div', 'fxdet');
-  function dt(titre, hint, cle){ var d = q(titre, hint), x = el('input'); x.type = 'date'; x.value = f[cle] || ''; x.onchange = x.oninput = function(){ f[cle] = x.value; maj(); }; d.appendChild(x); return d; }
-  dt('② تاريخ أول توظيف', 'اليوم الذي بدأت فيه العمل في التعليم لأول مرة', 'd1');
-  var q3 = dt('③ تاريخ ترقيتك إلى رتبتك الحالية', 'إن كنت قد وُظّفت مباشرة في رتبتك الحالية ولم تُرقَّ أبدًا، اكتب نفس تاريخ أول توظيف.', 'd2');
+  var MOIS = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function dt(titre, hint, cle, defaut){
+    var d = q(titre, hint), g3 = el('div', 'fx3'), sj = el('select'), sm = el('select'), sa = el('select');
+    sj.appendChild(new Option('اليوم', '')); for(var i = 1; i <= 31; i++) sj.appendChild(new Option(String(i), String(i)));
+    sm.appendChild(new Option('الشهر', '')); MOIS.forEach(function(m, i){ sm.appendChild(new Option(m, String(i + 1))); });
+    sa.appendChild(new Option('السنة', '')); for(var y = v.annee; y >= 1965; y--) sa.appendChild(new Option(String(y), String(y)));
+    function z(n){ return ('0' + n).slice(-2); }
+    function lire(){
+      var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f[cle] || '');
+      if(m){ sa.value = String(+m[1]); sm.value = String(+m[2]); sj.value = String(+m[3]); } else { sa.value = sm.value = sj.value = ''; }
+    }
+    function ecrire(){
+      if(sj.value && sm.value && sa.value){
+        var dm = new Date(+sa.value, +sm.value, 0).getDate();                      /* ex. 31 février → 28/29 */
+        if(+sj.value > dm) sj.value = String(dm);
+        f[cle] = sa.value + '-' + z(+sm.value) + '-' + z(+sj.value);
+      } else f[cle] = '';
+      maj();
+    }
+    if(!f[cle] && defaut){ f[cle] = defaut; d.insertBefore(mk('span', 'pre', 'تم ملؤه مسبقًا بتاريخ ' + defaut.split('-').reverse().join('/') + ' — غيّره إن كان تاريخك مختلفًا'), d.firstChild); }
+    lire(); [sj, sm, sa].forEach(function(x){ x.onchange = ecrire; g3.appendChild(x); }); d.appendChild(g3); return d;
+  }
+  dt('② تاريخ أول توظيف', 'اختر اليوم ثم الشهر ثم السنة — اليوم الذي بدأت فيه العمل في التعليم لأول مرة', 'd1');
+  var q3 = dt('③ تاريخ ترقيتك إلى رتبتك الحالية', 'أغلب الأساتذة تاريخ ترقيتهم 01/01/2025 (وضعناه لك). غيّره فقط إن كان تاريخك مختلفًا. وإن لم تُرقَّ أبدًا فاكتب نفس تاريخ أول توظيف.', 'd2', '2025-01-01');
   q3.appendChild(det); window.__fxdet = function(t){ det.textContent = (f.d1 && f.d2) ? ('سنوات في الرتب الأخرى: ' + t.aut + ' × ½ = ' + (t.aut / 2) + ' نقطة  ·  سنوات في رتبتك الحالية: ' + t.cur + ' × 1 = ' + t.cur + ' نقطة') : ''; };
   dt('④ تاريخ التحاقك بهذه المؤسسة', 'اليوم الذي بدأت فيه العمل في هذه المدرسة (علاوة ½ نقطة)', 'd3');
   var al = mk('div', 'fxwarn', '⚠ يجب إحضار وثيقة تثبت ذلك إلى الإدارة (شهادة عضوية / شهادة أرملة شهيد / شهادة ابن أو بنت شهيد).'); al.style.display = 'none';
