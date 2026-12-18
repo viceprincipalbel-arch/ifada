@@ -4637,15 +4637,16 @@ function exJoursAr(ts){
   return J[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()] + ' على الساعة ' + exPad(d.getHours()) + ':' + exPad(d.getMinutes());
 }
 function exEtatLim(){
-  var L = EX.lim; if(!L || !L.l) return null;
-  var now = Date.now() + EX.off, reo = L.r && L.r > now, fin = reo ? Math.max(L.l, L.r) : L.l, reste = fin - now;
-  var verrou = !reo && now > L.l + 60000;
+  var L = EX.lim; if(!L || (!L.l && !L.f)) return null;
+  var now = Date.now() + EX.off, reo = L.r && L.r > now, fin = reo ? Math.max(L.l || 0, L.r) : L.l, reste = fin - now;
+  var verrou = !reo && (L.f && !L.l ? true : now > L.l + 60000);
+  if(!L.l && !reo) reste = -1;
   if(reste > 0) return { cls: reste < 3600000 ? 'rouge' : (reste < 86400000 ? 'orange' : 'vert'), txt: (reo ? '🔓 أُعيد فتح الحجز لك · ' : '⏳ الوقت المتبقي لحجز النقاط: ') + exReste(reste), sub: 'آخر أجل: ' + exJoursAr(fin), verrou: false };
   if(!verrou) return { cls: 'rouge', txt: '⏳ لحظات أخيرة... تُحفظ آخر التغييرات', sub: '', verrou: false };
   return { cls: 'rouge', txt: '🔒 انتهى أجل حجز النقاط — الورقة مقفلة', sub: 'تواصل مع الإدارة إن احتجت إلى إعادة الفتح', verrou: true };
 }
 function exMajVerrou(force){
-  if(force){ EX.lim = EX.lim || {}; EX.lim.r = 0; EX.lim.l = Date.now() + EX.off - 120000; }
+  if(force){ EX.lim = EX.lim || {}; EX.lim.f = 0; EX.lim.r = 0; EX.lim.l = Date.now() + EX.off - 120000; }
   var e = exEtatLim(), els = document.querySelectorAll('.exlim');
   for(var i = 0; i < els.length; i++){
     var b = els[i];
@@ -4880,7 +4881,7 @@ function exSetDessiner(S){
   var b2 = bloc(s, 'الأجل الأقصى لحجز النقاط', 'يرى الأساتذة عدّادًا تنازليًا (برتقالي قبل 24 ساعة، أحمر قبل ساعة). بعد الموعد تُقفل الورقة في الخادم، مع دقيقة سماح لآخر الحفظات.');
   var inp = el('input', 'in'); inp.type = 'datetime-local'; inp.value = exLocalVal(S.limite || exProchainJeudi()); inp.style.cssText = 'width:100%;height:50px;font-size:17px;margin-bottom:10px;text-align:center';
   b2.appendChild(inp);
-  var cur = el('p', 'bdesc'); cur.textContent = S.limite ? 'الأجل الحالي: ' + exJoursAr(S.limite) : 'لا يوجد أجل محدّد (الحجز مفتوح دائمًا). المقترح: الخميس 18:00.'; b2.appendChild(cur);
+  var cur = el('p', 'bdesc'); cur.textContent = S.limite ? 'الأجل الحالي: ' + exJoursAr(S.limite) : S.fige ? '🔒 الحجز مغلق (أُلغي الأجل بعد انتهائه — لا يمكن تعديل النقاط). حدّد أجلاً جديدًا لإعادة الفتح، أو أعد فتح أستاذ واحد.' : 'لا يوجد أجل محدّد (الحجز مفتوح دائمًا). المقترح: الخميس 18:00.'; b2.appendChild(cur);
   var dg = el('div', 'deuxgo');
   var sv = el('button', 'go'); sv.type = 'button'; sv.textContent = '💾 حفظ الأجل';
   sv.onclick = function(){
@@ -4891,13 +4892,13 @@ function exSetDessiner(S){
   rm.onclick = function(){ appel({ action: 'ex_set_limite', code: CODE, ts: 0 }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('أُلغي الأجل'); exSetDessiner(r); }, function(){ toast('تعذّر الاتصال'); }); };
   dg.appendChild(sv); dg.appendChild(rm); b2.appendChild(dg);
   /* 3) réouvrir un seul prof */
-  var b3 = bloc(s, 'إعادة فتح أستاذ واحد', S.limite ? 'اختر الأستاذ(ة) ثم المدة. يُقفل تلقائيًا عند انتهائها، ويمكنك إغلاقه قبل ذلك.' : 'تُستعمل بعد تحديد أجل أقصى.');
+  var b3 = bloc(s, 'إعادة فتح أستاذ واحد', (S.limite || S.fige) ? 'اختر الأستاذ(ة) ثم المدة. يُقفل تلقائيًا عند انتهائها، ويمكنك إغلاقه قبل ذلك.' : 'تُستعمل بعد تحديد أجل أقصى.');
   var sel = el('select'); sel.style.cssText = 'width:100%;height:50px;font-size:16px;margin-bottom:10px;border-radius:14px;border:1.5px solid var(--bord);background:#fff;font-family:inherit';
   S.profs.forEach(function(n){ var o = el('option'); o.value = n; o.textContent = n; sel.appendChild(o); });
   b3.appendChild(sel);
   var hs = el('div', 'extri');
   [[6, '6 ساعات'], [24, '24 ساعة'], [72, '3 أيام']].forEach(function(z){
-    var b = el('button'); b.type = 'button'; var a = el('b'); a.textContent = z[1]; b.appendChild(a); b.disabled = !S.limite;
+    var b = el('button'); b.type = 'button'; var a = el('b'); a.textContent = z[1]; b.appendChild(a); b.disabled = !(S.limite || S.fige);
     b.onclick = function(){ appel({ action: 'ex_reouvrir', code: CODE, prof: sel.value, h: z[0] }).then(function(r){ if(!r || r.err){ toast(exMsg(r && r.err)); return; } toast('أُعيد فتح الحجز ✓'); exSetDessiner(r); }, function(){ toast('تعذّر الاتصال'); }); };
     hs.appendChild(b);
   });
